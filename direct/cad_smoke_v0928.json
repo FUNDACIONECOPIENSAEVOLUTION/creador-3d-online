@@ -1,0 +1,32 @@
+{
+  "units": "mm",
+  "parts": [
+    {
+      "id": "Base",
+      "shape": "box",
+      "size": [
+        100,
+        60,
+        10
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Pin",
+      "shape": "cylinder",
+      "size": [
+        10,
+        30
+      ],
+      "position": [
+        50,
+        30,
+        10
+      ]
+    }
+  ]
+}
