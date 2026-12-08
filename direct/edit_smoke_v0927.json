@@ -1,0 +1,30 @@
+{
+  "units": "m",
+  "operations": [
+    {
+      "op": "add",
+      "object": "QA sphere",
+      "shape": "sphere",
+      "location": [
+        0,
+        0,
+        0
+      ],
+      "dimensions": [
+        0.3,
+        0.3,
+        0.3
+      ]
+    },
+    {
+      "op": "material",
+      "object": "QA sphere",
+      "rgba": [
+        0.1,
+        0.8,
+        0.2,
+        1
+      ]
+    }
+  ]
+}
