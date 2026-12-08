@@ -1,0 +1,17 @@
+# EcoBlend — plan incremental de integración 2026-12-08
+Estado: investigación y diseño; ningún candidato externo instalado. Baseline Windows 0.9.25 intacta. Linux Blender 4.0.2 probado BLEND/GLB; FreeCAD 1.1.4 Flatpak localizado, CLI pendiente; Godot 3.5.2 y KiCad 7.0.11 versiones comprobadas.
+## Política
+ChatGPT Web dirige; Direct Engine ejecuta trabajos autorizados JSON, sin MCP para Blender/FreeCAD. No ejecutar scripts externos sin auditoría. Fijar commit, licencia de código y activos, dependencias y hashes; pruebas aisladas, opt-in, sin alterar stable_release.json ni job.json. Conservar originales y rollback desactivando adaptador. No publicar datos privados.
+## Fases y candidatos
+1. Base Linux: probar FreeCADCmd Flatpak, lanzador existente y puertos 8787-8789; prueba CAD STEP/FCStd y Blender GLB; preservar Windows.
+2. QA y skills: https://github.com/libevm/agent-skills ; https://github.com/EL4CTEO/blender-skills ; https://github.com/scenario-labs/skills ; https://github.com/remiehneppo/blender-skills ; https://github.com/mattjamo/bpy_skill ; https://github.com/tomana/agent_skills ; https://github.com/zixwei/Skillpedia . Adaptar a bpy 4.0/4.4, no ejecutar scripts 5.x sin revisión. Consultar STUDIO_SKILLS.md y SKILLS_EXTENSION.md.
+3. Architecture: https://github.com/mozman/ezdxf ; https://github.com/IfcOpenShell/IfcOpenShell ; https://github.com/nortikin/sverchok ; https://github.com/domlysz/BlenderGIS . Prueba DXF con unidades explícitas y IFC con muros/aberturas; no inventar medidas.
+4. Motion: Rigify nativo si disponible; https://github.com/Mwni/blender-animation-retargeting ; https://github.com/grgr/no_slide ; https://github.com/KBSBAUDRICE/Retarget ; https://github.com/xenoaitham/riggermortis ; https://github.com/DeepMotionEditing/deep-motion-editing . Prueba marcha, contactos y retarget; medir desplazamiento del pie en apoyo, conservar clip original.
+5. Engineering: https://github.com/gumyr/build123d ; https://github.com/CadQuery/cadquery ; https://github.com/openscad/openscad ; https://github.com/tangency-labs/solidcraft ; https://github.com/wrong-nebula/sculta . Priorizar build123d aislado, evitar motores redundantes; prueba volumen y reimportación STEP.
+6. Electronics: KiCad CLI existente primero; https://github.com/yaqwsx/KiKit ; https://github.com/yaqwsx/PcbDraw ; https://github.com/knee-koh/MarIOnette ; https://github.com/micro-ROS . Pruebas ERC/DRC; robótica solo simulada inicialmente.
+7. Web/Games: https://github.com/KhronosGroup/glTF-Validator ; https://github.com/zeux/meshoptimizer ; https://github.com/donmccurdy/glTF-Transform ; https://github.com/mrdoob/three.js ; https://github.com/google/model-viewer ; https://github.com/godotengine/godot-blender-exporter . Validar GLB antes y después, escala, materiales, animaciones, compatibilidad Godot 3 y navegador. Optimizar copia, no original.
+8. Anatomy: https://github.com/opensim-org/opensim-core ; validar licencia y anatomía de activos, no inferir aptitud clínica.
+## Gitee
+https://gitee.com/mirrors/chili3d (CAD web, evaluar licencia y privacidad); https://gitee.com/explore/cad (LibreCAD/QCAD); https://gitee.com/mirrors_godotengine (espejos). Preferir upstream original. No se certifica compatibilidad ni licencia de cada candidato todavía.
+## Aceptación
+Pruebas unitarias, regresión Windows/Linux, archivos editables y exportados, revisión visual, tiempo/RAM medidos. Perfil inicial 2 hilos, texturas 1024, ejecución secuencial. Ninguna promoción sin evidencia.
