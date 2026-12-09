@@ -24,3 +24,6 @@ Consultar antes de diagnosticar o instalar. Un probe fallido no invalida evidenc
 Todos los candidatos externos siguen pendientes de auditoría individual de licencia, versión y prueba. Complementos comerciales y activos: consultar docs/auditoria/fuentes-licencias-2026-12-08.md. Inventario complementario: INTEGRATION_ROADMAP_20261208.md e integration_phase1.py.
 ## Regla de actualización
 ChatGPT Web dirige, Direct Engine ejecuta JSON autorizado, sin MCP Blender/FreeCAD. No modificar stable_release.json ni job.json. No publicar datos privados. Una actualización no equivale a instalación de todos los candidatos. Mantener 2 hilos y pruebas secuenciales.
+
+## Confirmación local posterior — 2026-12-09
+Salida de terminal aportada por el usuario tras actualizar a 1081559: siete probes correctos (Blender, FFmpeg, FFprobe, Godot, KiCad, Node, FreeCAD); FFmpeg smoke true; SQLite test OK; FreeCAD Flatpak instalado y CLI exit 0, FreeCAD 1.1.4 Revision 45039 (Git). ECOIA integral generado y compilado; voz aún no probada. Accesos directos instalados. Puertos sin escucha durante diagnóstico; no implica fallo. No reinstalar FreeCAD por ausencia en PATH. Esta confirmación sustituye el estado pendiente del probe anterior, no constituye una nueva prueba de conversión CAD.
