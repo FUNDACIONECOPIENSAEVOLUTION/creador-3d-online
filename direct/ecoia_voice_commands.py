@@ -61,8 +61,9 @@ def main():
             speak("No estoy segura de la orden. Repitela.");continue
         cmd=TARGETS[target]
         if not shutil.which(cmd[0]):speak("Lanzador no disponible.");continue
-        print("Confirmar apertura de",target,"[s/N]",flush=True)
-        if input().strip().lower()=="s":
+        try:
             subprocess.Popen(cmd)
-            speak("Solicitando apertura de "+target)
+            speak("Abriendo "+target)
+        except OSError:
+            speak("No pude iniciar "+target)
 if __name__=="__main__":main()
