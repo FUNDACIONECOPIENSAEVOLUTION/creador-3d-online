@@ -27,3 +27,6 @@ ChatGPT Web dirige, Direct Engine ejecuta JSON autorizado, sin MCP Blender/FreeC
 
 ## Confirmación local posterior — 2026-12-09
 Salida de terminal aportada por el usuario tras actualizar a 1081559: siete probes correctos (Blender, FFmpeg, FFprobe, Godot, KiCad, Node, FreeCAD); FFmpeg smoke true; SQLite test OK; FreeCAD Flatpak instalado y CLI exit 0, FreeCAD 1.1.4 Revision 45039 (Git). ECOIA integral generado y compilado; voz aún no probada. Accesos directos instalados. Puertos sin escucha durante diagnóstico; no implica fallo. No reinstalar FreeCAD por ausencia en PATH. Esta confirmación sustituye el estado pendiente del probe anterior, no constituye una nueva prueba de conversión CAD.
+
+## QA Blender — 2026-12-09
+Usuario ejecutó studio_mesh_audit.py --self-test en Blender 4.0.2, dos hilos, commit 979ea42. Resultado ECOBLEND_QA_OK y Blender quit. Validados conteo de 12 triángulos y ausencia de bordes abiertos en cubo de prueba; no implica validación de todos los campos ni modelos complejos.
