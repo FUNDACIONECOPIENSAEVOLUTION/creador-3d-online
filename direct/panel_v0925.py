@@ -7,13 +7,19 @@ from urllib.parse import parse_qs, urlsplit
 ROOT=pathlib.Path(__file__).resolve().parent
 TOKEN=secrets.token_urlsafe(32)
 LOCK=threading.RLock()
-STATE={"status":"Listo","output":"","pending":None,"until":0,"inbox":"Desconectado"}
+STATE={"status":"Listo","output":"","pending":None,"until":0,"inbox":"Desconectado","last_poll":None,"last_success":None,"last_error":None,"last_job":None}
 HISTORY=pathlib.Path(os.environ.get("ECOBLEND_LOGS",str(ROOT.parent/"logs")))/"direct-history.jsonl"
 HISTORY.parent.mkdir(exist_ok=True)
 URL="https://raw.githubusercontent.com/FUNDACIONECOPIENSAEVOLUTION/creador-3d-online/feature/direct-engine/direct/job.json"
 def seen(jid):
     if not HISTORY.exists(): return False
-    return any(json.loads(line).get("id")==jid for line in HISTORY.read_text(encoding="utf-8").splitlines() if line.strip())
+    for line in HISTORY.read_text(encoding="utf-8").splitlines():
+        if not line.strip(): continue
+        try: row=json.loads(line)
+        except ValueError: raise ValueError("Historial danado: requiere revision local antes de ejecutar")
+        if not isinstance(row,dict): raise ValueError("Registro de historial invalido")
+        if row.get("id")==jid: return True
+    return False
 def record(data):
     with HISTORY.open("a",encoding="utf-8") as f: f.write(json.dumps(data)+"\n")
 from architecture_plus_v092 import build, DEMO
@@ -74,11 +80,13 @@ def validate(j):
     if type(j["size"]) not in (int,float) or not .01<=j["size"]<=10000: raise ValueError("Tamano invalido")
     return j
 def fetch():
+    with LOCK: STATE["last_poll"]=time.time()
     req=urllib.request.Request(URL+"?t="+str(int(time.time())),headers={"Cache-Control":"no-cache","User-Agent":"EcoBlendDirect"})
     with urllib.request.urlopen(req,timeout=15) as r: raw=r.read(32769)
     if len(raw)>32768: raise ValueError("Encargo demasiado grande")
     j=validate(json.loads(raw))
     with LOCK:
+        STATE.update(last_success=time.time(),last_error=None,last_job=j["id"])
         if STATE["inbox"]=="Encargo local validado" and STATE["pending"]: return
         if not seen(j["id"]): STATE["pending"]=j; STATE["inbox"]="Encargo disponible"
         else: STATE["pending"]=None; STATE["inbox"]="Sin encargos nuevos"
@@ -88,7 +96,7 @@ def poll():
         if active:
             try: fetch()
             except Exception as e:
-                with LOCK: STATE["inbox"]="Error de consulta: "+str(e)
+                with LOCK: STATE.update(inbox="Error de consulta: "+str(e),last_error=type(e).__name__)
         time.sleep(10)
 def run(args,jid=None):
     try:
@@ -145,8 +153,10 @@ class Handler(BaseHTTPRequestHandler):
         if urlsplit(self.path).path=="/private-import":
             return self.private_import()
         if urlsplit(self.path).path=="/health":
-            with LOCK: status=STATE["status"];inbox=STATE["inbox"]
-            return self.reply(html.escape(json.dumps({"version":"0.9.25","receiver":session_enabled(),"status":status,"inbox":inbox,"actions":["demo","architecture","roof","polygon_frame"]})))
+            with LOCK:
+                data={"version":"0.9.25-link1","receiver":session_enabled() or time.monotonic()<STATE["until"],"persistent":session_enabled(),"status":STATE["status"],"inbox":STATE["inbox"],"actions":["demo","architecture","roof","polygon_frame"],**{k:STATE[k] for k in ("last_poll","last_success","last_error","last_job")}}
+            raw=json.dumps(data).encode("utf-8")
+            self.send_response(200); self.send_header("Content-Type","application/json"); self.send_header("Cache-Control","no-store"); self.send_header("Content-Length",str(len(raw))); self.end_headers(); self.wfile.write(raw); return
         if urlsplit(self.path).path!="/": return self.reply("No encontrado",404)
         with LOCK: s=dict(STATE)
         e=html.escape
