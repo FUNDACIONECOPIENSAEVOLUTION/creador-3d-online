@@ -21,9 +21,11 @@ def main():
     modules=[(8787,"panel_v0925"),(8788,"gallery_v0926_review"),(8789,"painter_panel_v092")]
     eco=pathlib.Path.home()/"ECOAGENT"/"ECOAGENT-Open-Source-Browser-Automation"
     node=pathlib.Path.home()/".local/ecoagent-node/bin/node"
-    if not node.is_file() or not (eco/"unified.mjs").is_file(): raise SystemExit("ECOAGENT o Node 22 no encontrado")
+    eco_available=node.is_file() and (eco/"unified.mjs").is_file()
+    if not eco_available: print("EcoAgent no disponible; EcoBlend continuara",flush=True)
     os.environ["PLAYWRIGHT_BROWSERS_PATH"]=str(pathlib.Path.home()/".cache/ecoagent/browsers")
-    ports=[p for p,_ in modules]+[8790,8791,8080,8081]
+    ports=[p for p,_ in modules]
+    eco_ports=[8790,8791,8080,8081]
     if any(listening(p) for p in ports): raise SystemExit("Puertos ocupados: cierre servicios anteriores")
     children=[]
     try:
@@ -31,19 +33,21 @@ def main():
             code="import runpy,webbrowser;webbrowser.open=lambda *a,**k:False;runpy.run_module("+repr(module)+",run_name='__main__')"
             with (logs/(module+".log")).open("a") as log:
                 children.append(subprocess.Popen([sys.executable,"-u","-c",code],cwd=HERE,stdout=log,stderr=subprocess.STDOUT))
-        with (logs/"ecoagent.log").open("a") as log:
-            children.append(subprocess.Popen([str(node),str(eco/"unified.mjs")],cwd=eco,stdout=log,stderr=subprocess.STDOUT))
+        core_children=list(children)
+        if eco_available and not any(listening(p) for p in eco_ports):
+            try:
+                with (logs/"ecoagent.log").open("a") as log:
+                    children.append(subprocess.Popen([str(node),str(eco/"unified.mjs")],cwd=eco,stdout=log,stderr=subprocess.STDOUT))
+            except OSError as e: print("EcoAgent no iniciado: "+str(e),flush=True)
+        elif eco_available: print("EcoAgent: puertos ocupados; no se inicia otra instancia",flush=True)
         deadline=time.monotonic()+40
         while not all(listening(p) for p in ports):
-            if any(c.poll() is not None for c in children) or time.monotonic()>deadline: raise RuntimeError("Arranque fallido; logs: "+str(logs))
+            if any(c.poll() is not None for c in core_children) or time.monotonic()>deadline: raise RuntimeError("Arranque fallido; logs: "+str(logs))
             time.sleep(.2)
-        for port in (8080,8081):
-            with urllib.request.urlopen(f"http://127.0.0.1:{port}/health",timeout=3) as res:
-                if not json.load(res).get("ok"): raise RuntimeError("Health fallido")
-        print("EcoBlend + ECOAGENT activos; conexion remota no verificada",flush=True)
+        print("EcoBlend activo; EcoAgent independiente; conexion remota no verificada",flush=True)
         webbrowser.open("http://127.0.0.1:8787/")
         webbrowser.open("http://127.0.0.1:8788/")
-        while all(c.poll() is None for c in children): time.sleep(1)
+        while all(c.poll() is None for c in core_children): time.sleep(1)
         raise RuntimeError("Servicio detenido; consulte "+str(logs))
     finally:
         for c in children:
