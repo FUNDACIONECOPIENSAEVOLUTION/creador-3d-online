@@ -30,7 +30,12 @@ def main():
         path=probe(names)
         report["tools"][key]={"path":path,"probe":run([path,*args]) if path else None}
     if not report["tools"]["freecad"]["path"] and sys.platform.startswith("linux") and shutil.which("flatpak"):
-        report["tools"]["freecad"]["flatpak"]=run(["flatpak","info","org.freecad.FreeCAD"])
+        entry=report["tools"]["freecad"]
+        entry["flatpak"]=run(["flatpak","info","org.freecad.FreeCAD"])
+        if entry["flatpak"]["ok"] and (HERE/"freecad_linux.sh").is_file():
+            entry["adapter"]=str(HERE/"freecad_linux.sh")
+            entry["probe"]=run(["sh",entry["adapter"],"--version"],timeout=45)
+        entry["installed"]=entry["flatpak"]["ok"]
     for port in (8787,8788,8789,8790,8791,8080,8081):
         with socket.socket() as s:
             s.settimeout(.2)
