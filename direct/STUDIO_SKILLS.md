@@ -45,6 +45,7 @@ Geometría fiel, materiales PBR, iluminación de estudio, cámaras, storyboard, 
 Distinguir renders de fotografías reales. No inventar prestaciones comerciales.
 
 ## Operación autónoma y revisión EcoAgent (obligatoria)
+Aplicar el [protocolo iterativo de aceptación](ITERATIVE_WORKFLOW.md) a todos los encargos, incluyendo aplicaciones y videojuegos. La entrega inicial no constituye cierre; cada revisión requiere evidencia vigente.
 Antes de cada encargo comprobar conexión real, disponibilidad del agente, autorización y capacidades admitidas. Usar el buzón JSON autorizado para ejecución, no pedir comandos manuales como flujo habitual. Consultar ECOAGENT_STUDIO.md: generar, inspeccionar cuatro vistas y auditoría, corregir mediante revisión versionada y verificar nuevamente. Registrar ID de encargo, estado, revisión, evidencias y errores. No declarar éxito sin devolución real. Si el navegador o agente no está accesible, distinguir bloqueo de conexión de fallo del motor; no sobrescribir encargos ni publicar capturas privadas. La revisión visual automatizada sigue pendiente de implementación y validación.
 
 
