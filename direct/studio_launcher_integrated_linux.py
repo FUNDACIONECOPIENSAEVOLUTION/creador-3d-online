@@ -6,10 +6,60 @@ def listening(port):
     with socket.socket() as s:
         s.settimeout(.2)
         return s.connect_ex(("127.0.0.1",port))==0
+# Reopen only identified EcoBlend services; do not trust occupied ports alone.
+CORE_TITLES={8787:b"<title>EcoBlend Studio v",8788:b"<title>EcoBlend Studio ",8789:b"<title>Reality Painter</title>"}
+def recognized(port):
+    import http.client
+    conn=http.client.HTTPConnection("127.0.0.1",port,timeout=3)
+    try:
+        conn.request("GET","/")
+        res=conn.getresponse()
+        return res.status==200 and CORE_TITLES[port] in res.read(65536)
+    except (OSError,http.client.HTTPException):
+        return False
+    finally:
+        conn.close()
+
+def core_state(probe=listening,identify=recognized):
+    occupied=[p for p in CORE_TITLES if probe(p)]
+    if not occupied: return "stopped"
+    if len(occupied)==len(CORE_TITLES) and all(identify(p) for p in occupied):
+        return "existing"
+    return "conflict"
+
+def check_mcp(eco,node):
+    # Uses its own temporary stdio child; never changes existing services.
+    script=eco/"connector/smoke-mcp-linux.mjs"
+    if not node.is_file() or not script.is_file():
+        print("MCP Linux: prueba no disponible; no se cambia la instalacion.",flush=True)
+        return 1
+    try:
+        return subprocess.run([str(node),str(script)],cwd=eco,timeout=50).returncode
+    except (OSError,subprocess.TimeoutExpired):
+        print("MCP Linux: comprobacion local incompleta.",flush=True)
+        return 1
+
+def reopen():
+    webbrowser.open("http://127.0.0.1:8787/")
+    webbrowser.open("http://127.0.0.1:8788/")
+
 def main():
     root=HERE.parent
     projects=root/"projects"
     logs=pathlib.Path.home()/".local/state/ecoblend"
+    eco=pathlib.Path.home()/"ECOAGENT"/"ECOAGENT-Open-Source-Browser-Automation"
+    node=pathlib.Path.home()/".local/ecoagent-node/bin/node"
+    if "--check-mcp" in sys.argv:
+        raise SystemExit(check_mcp(eco,node))
+    state=core_state()
+    if state=="existing":
+        print("EcoBlend Integral ya activo; se reutilizan los servicios. Acceso remoto sin verificar.",flush=True)
+        if "--review" in sys.argv:
+            raise SystemExit(subprocess.call([sys.executable,str(HERE/"review_linux.py")],cwd=HERE))
+        reopen()
+        return
+    if state=="conflict":
+        raise SystemExit("Servicios parciales o puertos no identificados; no se detiene ni duplica ningun proceso.")
     projects.mkdir(exist_ok=True)
     logs.mkdir(parents=True,exist_ok=True)
     os.environ.update(ECOBLEND_PROJECTS=str(projects),ECOBLEND_LOGS=str(logs),ECOBLEND_THREADS="2",ECOBLEND_TEXTURE_PX="1024",LIBGL_ALWAYS_SOFTWARE="1",DRI_PRIME="0")
@@ -19,8 +69,6 @@ def main():
     wrapper=HERE/"freecad_linux.sh"
     if os.access(wrapper,os.X_OK): os.environ["ECOBLEND_FREECAD"]=str(wrapper)
     modules=[(8787,"panel_v0925"),(8788,"gallery_v0926_review"),(8789,"painter_panel_v092")]
-    eco=pathlib.Path.home()/"ECOAGENT"/"ECOAGENT-Open-Source-Browser-Automation"
-    node=pathlib.Path.home()/".local/ecoagent-node/bin/node"
     eco_available=node.is_file() and (eco/"unified.mjs").is_file()
     if not eco_available: print("EcoAgent no disponible; EcoBlend continuara",flush=True)
     os.environ["PLAYWRIGHT_BROWSERS_PATH"]=str(pathlib.Path.home()/".cache/ecoagent/browsers")
@@ -51,8 +99,7 @@ def main():
             if any(c.poll() is not None for c in core_children) or time.monotonic()>deadline: raise RuntimeError("Arranque fallido; logs: "+str(logs))
             time.sleep(.2)
         print("EcoBlend activo; EcoAgent independiente; conexion remota no verificada",flush=True)
-        webbrowser.open("http://127.0.0.1:8787/")
-        webbrowser.open("http://127.0.0.1:8788/")
+        reopen()
         if "--review" in sys.argv:
             if subprocess.call(review,cwd=HERE):
                 print("Revisión incompleta. EcoBlend sigue abierto.",flush=True)
