@@ -71,9 +71,16 @@ export async function inspect(chromium,exe){
     const out=await promisify(mkdtemp)(join(root,'review-'));
     await promisify(chmod)(out,0o700);
     const views=['front','side','top','iso'];
+    const names=await page.locator('#objects button').allTextContents();
+    if(names.includes('C01'))views.push('top_open','iso_open');
     for(const view of views){
       stage=view;
-      await page.locator('#'+view).click();
+      if(view==='top_open'){
+        const roof=page.locator('#roof');
+        await roof.click();
+        if((await roof.innerText()).trim()!=='Cubierta oculta')throw Error();
+      }
+      await page.locator('#'+view.replace('_open','')).click();
       await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
       await canvas.screenshot({path:join(out,view+'.png')});
       if(await page.locator('#activeModel').innerText()!==label)throw Error();
