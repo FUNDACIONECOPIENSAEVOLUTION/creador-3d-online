@@ -3,10 +3,11 @@
 *{box-sizing:border-box}body{margin:0;font:15px system-ui;background:#eae9e2;color:#18332f}canvas{width:100%;height:100%;position:fixed;inset:0;touch-action:none;cursor:grab}header,nav,aside,footer{position:fixed;display:flex;align-items:center;gap:6px}
 header{left:4vw;top:4vh;flex-direction:column;align-items:start;background:#ffffffea;border-radius:14px;padding:15px 20px;pointer-events:none}small{font-size:11px;letter-spacing:2px;font-weight:750;color:#367764}strong{font-size:23px;font-weight:600}button{font:inherit;color:inherit;padding:11px 15px;border:0;border-radius:10px;background:#ffffffee;cursor:pointer;touch-action:none}button:hover,button:focus-visible{background:#d7efe8}button[aria-pressed=true]{background:#173e36;color:white}nav{bottom:4vh;left:50%;transform:translateX(-50%);background:#ffffffb8;padding:5px;border-radius:14px;white-space:nowrap}aside{top:4vh;right:4vw}footer{bottom:13vh;left:50%;transform:translateX(-50%);padding:6px 12px;border-radius:10px;background:#fff;color:#365049;font-size:13px;text-align:center;pointer-events:none}#pad{display:grid;grid-template-columns:repeat(3,46px);gap:4px;position:fixed;bottom:14vh;right:4vw}#pad button{font-size:20px;padding:9px}#pad button:first-child{grid-column:2}#pad button:nth-child(2){grid-column:1}#pad[hidden]{display:none}
 @media(max-width:760px){nav{max-width:98vw;overflow:auto;bottom:2vh;gap:2px}button{font-size:12px;padding:10px 8px}header{padding:10px;top:2vh}strong{font-size:17px}aside{top:2vh}footer{bottom:11vh;left:4vw;width:43%;transform:none}#pad{bottom:11vh}}
+@media(max-width:620px){aside{flex-direction:column;align-items:end;top:3vh}header{top:3vh}strong{font-size:18px}}
 </style>
 <canvas id="scene" aria-label="Modelo navegable de la casa"></canvas>
 <header><small>ECOBLEND / 01</small><strong>Casa 48</strong><span id="place">Planta abierta</span></header>
-<aside><button id="roof">Ver techo</button></aside>
+<aside><button id="light" aria-label="Cambiar iluminación">Luz · Día</button><button id="roof">Ver techo</button></aside>
 <nav aria-label="Vistas"><button>Vista 3D</button><button>Sala</button><button>Cocina</button><button>Habitación</button><button>Estudio</button></nav>
 <footer id="help">Arrastra para girar y usa la rueda para acercar</footer>
 <div id="pad" hidden><button data-key="w">↑</button><button data-key="a">←</button><button data-key="s">↓</button><button data-key="d">→</button></div>
@@ -14,14 +15,41 @@ header{left:4vw;top:4vh;flex-direction:column;align-items:start;background:#ffff
 const $=id=>document.getElementById(id), canvas=$('scene'),gl=canvas.getContext('webgl',{antialias:true,powerPreference:'low-power'});
 if(!gl){$('help').textContent='Activa WebGL en el navegador para abrir el recorrido.';throw Error('WebGL')}
 const bytes=Uint8Array.from(atob('__MODEL__'),c=>c.charCodeAt(0)),walls=__BOXES__,cut=__ROOF__;
-const vs=`attribute vec3 p,n,col; uniform vec3 eye,fwd,side,up;uniform float aspect;varying vec3 color;
+const vs=`attribute vec3 p,n,col; uniform vec3 eye,fwd,side,up;uniform float aspect;varying mediump vec3 color,pos,N;
 void main(){
 vec3 v=p-eye;float d=dot(v,fwd);
 gl_Position=vec4(dot(v,side)*1.58/aspect,dot(v,up)*1.58,1.00125*d-.08005,d);
-vec3 light=normalize(vec3(-.6,-.35,1.));
-float k=.60+.35*max(0.,dot(light,n))+.10*n.z;
-color=pow(col*k,vec3(.4545));
-}`,fs=`precision mediump float;varying vec3 color;void main(){gl_FragColor=vec4(color,1.);}`;
+color=col;pos=p;N=n;
+}`,fs=`precision mediump float;
+varying mediump vec3 color,pos,N;
+uniform float hour;
+uniform sampler2D contact;
+float lamp(vec3 q){vec3 d=pos-q;return 1./(1.+1.25*dot(d,d));}
+void main(){
+vec3 norm=normalize(N);
+float sun=max(0.,dot(norm,normalize(vec3(-.72,-.42,1.))));
+vec3 base=color;
+if(norm.z>.94 && abs(pos.z)<.016 && base.r>.45){
+ vec2 edge=abs(fract(pos.xy*1.25)-.5);
+ base*=1.-.21*smoothstep(.491,.499,max(edge.x,edge.y));
+}
+if(base.r>.46 && base.r<.52 && base.g<.28 && base.b<.13){
+ float v=pos.y+pos.z+.012*sin(pos.x*6.+pos.y*4.);
+ base*=.965+.05*sin(v*92.)+.024*sin(v*157.);
+}
+float night=max(hour-1.,0.);
+float dusk=min(hour,1.);
+vec3 sky=mix(vec3(.63,.69,.78),vec3(.48,.37,.32),dusk);
+sky=mix(sky,vec3(.085,.115,.21),night);
+vec3 lit=sky*(.84+.22*norm.z)+sun*mix(vec3(.58,.53,.42),vec3(.89,.44,.18),dusk)*(1.-night);
+float glow=lamp(vec3(2.84,.56,.89))*1.7+lamp(vec3(5.95,5.07,1.6))*1.45+lamp(vec3(6.,2.6,2.17))*1.8+lamp(vec3(1.9,5.1,1.6));
+lit+=glow*vec3(1.,.59,.28)*(.055+.28*dusk+.62*night);
+float ao=texture2D(contact,pos.xy/vec2(8.,6.)).r;
+lit*=mix(.58+.42*ao,1.,smoothstep(.04,.55,pos.z));
+lit*=.78+.22*smoothstep(0.,.45,pos.z+max(0.,norm.z));
+vec3 c=base*lit;
+gl_FragColor=vec4(pow(c/(.91+.21*c),vec3(.4545)),1.);
+}`;
 const program=gl.createProgram();
 for(const [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
  const shader=gl.createShader(type);gl.shaderSource(shader,src);gl.compileShader(shader);
@@ -34,6 +62,18 @@ for(const [name,type,offset] of [['p',gl.FLOAT,0],['n',gl.SHORT,12],['col',gl.UN
 }
 gl.enable(gl.DEPTH_TEST);gl.clearColor(.89,.92,.90,1);
 const loc=k=>gl.getUniformLocation(program,k),set=(k,x)=>gl.uniform3fv(loc(k),x);
+// Project the existing collision rectangles onto a static contact mask.
+const mask=document.createElement('canvas');mask.width=mask.height=512;
+const ctx=mask.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,512,512);
+ctx.fillStyle='#454545';ctx.shadowColor='#101010';ctx.shadowBlur=17;
+for(const [l,t,r,b] of walls)ctx.fillRect(64*l,512*t/6,64*(r-l),512*(b-t)/6);
+gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,mask);
+for(const p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE);
+gl.generateMipmap(gl.TEXTURE_2D);
+let hour=0;
+$('light').onclick=()=>{hour=(hour+1)%3;$('light').textContent='Luz · '+['Día','Tarde','Noche'][hour];
+gl.uniform1f(loc('hour'),hour);gl.clearColor(...[[.89,.92,.90,1],[.96,.81,.67,1],[.065,.092,.16,1]][hour]);draw()};
 const stops=[[4,3,-.5,-.92],[5.25,.83,.38,-.19],[5.72,3.76,.06,-.12],[3.46,1.74,-1.77,-.28],[3.36,3.78,-.78,-.17]];
 let i=0,x,y,a,b,dist=11,roof=false,drag=null;const keys=new Set(),buttons=[...document.querySelectorAll('nav button')];
 function draw(){
