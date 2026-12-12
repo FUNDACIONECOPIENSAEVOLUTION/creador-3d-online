@@ -36,3 +36,6 @@ blender --background --factory-startup --disable-autoexec --threads 2 --python-e
 ECOBLEND_REVIEW_JOB=job-studio-uy64pzow python3 direct/review_linux.py
 ```
 Usar Node portátil de ECOAGENT si Node no está en PATH. La revisión no regenera la vivienda. No publicar PNG privados. Validar todas las vistas antes de declarar hiperrealismo. Si cambia la revisión del GLB, repetir la captura de esa revisión de forma explícita.
+
+## Segunda adaptación: contacto de pies
+Inspirada en el problema abordado por NoSlide y Retarget (implementación propia, no código copiado). contact_drift.py calcula distancia horizontal máxima, recorrido acumulado, deriva final, rango vertical y velocidad media en metros. studio_contact_audit.py muestrea el marcador de un hueso del rig en intervalos de apoyo definidos explícitamente, evalúa transformaciones mundiales, respeta unidades y restaura el fotograma. No detecta apoyos automáticamente ni modifica animaciones; el marcador no es una medición de colisión de la suela. Tres pruebas de matemáticas, una prueba Blender sintética y workflow Linux dedicado. También se restringe el visor al GLB seleccionado y se rechazan informes con errores JS. Pendiente CI y prueba de clip/modelo real.
