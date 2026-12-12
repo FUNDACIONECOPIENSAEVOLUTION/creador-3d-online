@@ -5,13 +5,13 @@ import {join} from 'node:path';
 import {mkdir,mkdtemp,chmod,writeFile,existsSync} from 'node:fs';
 import {promisify} from 'node:util';
 const base='http://127.0.0.1:8788';
-export function allowed(url,method){
+export function allowed(url,method,project=null){
  try{
   const u=new URL(url);
   if(method!=='GET'||u.origin!==base||u.username||u.password||u.hash)return false;
   if(u.pathname==='/')return !u.search||/^\?review=ortho(?:&job=job-[\w-]{1,120})?$/.test(u.search);
   if(u.search)return false;
-  return u.pathname==='/api/projects'||/^\/model\/job-[\w-]+\/demo\.glb$/.test(u.pathname)||/^\/vendor\/three\/(?:[\w-]+\/)*[\w.-]+\.js$/.test(u.pathname);
+  return u.pathname==='/api/projects'||(/^\/model\/job-[\w-]+\/demo\.glb$/.test(u.pathname)&&(!project||u.pathname==='/model/'+project+'/demo.glb'))||/^\/vendor\/three\/(?:[\w-]+\/)*[\w.-]+\.js$/.test(u.pathname);
  }catch{return false}
 }
 export function checkedRevision(rows,job){
@@ -47,10 +47,15 @@ export async function preflight(){
 export async function inspect(chromium,exe){
   const browser=await chromium.launch({headless:true,...(exe?{executablePath:exe}:{})});
   let stage='inicio';
+  const errors=[];
   try{
+    const before=await catalog();
+    const requested=process.env.ECOBLEND_REVIEW_JOB||before[0]?.id||'';
+    if(!/^job-[\w-]{1,120}$/.test(requested))throw Error();
+    const revision=checkedRevision(before,requested);
     const ctx=await browser.newContext({serviceWorkers:'block',acceptDownloads:false,viewport:{width:1100,height:760}});
     await ctx.route('**/*',async route=>{
-      if(!allowed(route.request().url(),route.request().method()))return route.abort();
+      if(!allowed(route.request().url(),route.request().method(),requested))return route.abort();
       try{
         const response=await route.fetch({maxRedirects:0,timeout:25000});
         if(response.status()>=300&&response.status()<400)return route.abort();
@@ -61,12 +66,8 @@ export async function inspect(chromium,exe){
     const page=await ctx.newPage();
     page.setDefaultTimeout(25000);
     page.on('response',r=>{if(r.status()>=400) console.log('HTTP',r.status(),new URL(r.url()).pathname.startsWith('/vendor/')?'Three.js':'visor');});
-    page.on('pageerror',e=>console.log('JS:',/webgl/i.test(e.message)?'WebGL':e.name));
+    page.on('pageerror',e=>{errors.push('pageerror');console.log('JS:',/webgl/i.test(e.message)?'WebGL':e.name)});
     stage='navegación 8788';
-    const before=await catalog();
-    const requested=process.env.ECOBLEND_REVIEW_JOB||before[0]?.id||'';
-    if(!/^job-[\w-]{1,120}$/.test(requested))throw Error();
-    const revision=checkedRevision(before,requested);
     const res=await page.goto(base+'/?review=ortho'+(requested?'&job='+requested:''),{waitUntil:'domcontentloaded'});
     stage='respuesta 8788 HTTP '+(res?.status()??'ausente');
     if(!res?.ok())throw Error();
@@ -97,7 +98,7 @@ export async function inspect(chromium,exe){
     await promisify(chmod)(out,0o700);
     const views=['front','side','top','iso'];
     const names=await page.locator('#objects button').allTextContents();
-    if(names.includes('C01'))views.push('top_open','iso_open');
+    if(names.some(n=>/^C01($|[_.-])/.test(n)))views.push('top_open','iso_open');
     for(const view of views){
       stage=view;
       if(view==='top_open'){
@@ -110,6 +111,7 @@ export async function inspect(chromium,exe){
       await canvas.screenshot({path:join(out,view+'.png')});
       if(await page.locator('#activeModel').innerText()!==label||checkedRevision(await catalog(),job)!==revision)throw Error();
     }
+    if(errors.length)throw Error('Errores JavaScript; capturas no validadas');
     await promisify(writeFile)(join(out,'report.json'),JSON.stringify({job,revision,meshes,views,projection:ortho?'orthographic':'perspective'},null,2));
     console.log('Proyección:',ortho?'ortográfica':'perspectiva');console.log('Capturas locales:',job,meshes,'mallas',out);
   }catch(e){
