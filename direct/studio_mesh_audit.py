@@ -1,6 +1,5 @@
 """Read-only Blender asset audit for all studio modules. Run inside Blender."""
 import bpy, json, sys, pathlib, math
-from mathutils import Vector
 def audit():
     rows=[]
     depsgraph=bpy.context.evaluated_depsgraph_get()
