@@ -2,6 +2,7 @@
 Estado: especificaciones de trabajo, no certificación de capacidades implementadas.
 
 ## Continuidad obligatoria
+- Aplicar [los cuatro perfiles de EcoBlend y ECOAGENT](OS_PROFILES.md) antes de elegir rama, motor, lanzador o conexión.
 Consultar CAPABILITY_LEDGER.md, INTEGRATION_ROADMAP_20261208.md y el diagnóstico local antes de proponer reinstalaciones. Distinguir evidencia histórica de pruebas actuales; registrar resultados y preservar adaptadores funcionales. Las skills externas se adaptan a JSON/CLI y se auditan antes de ejecutar.
 
 ## Núcleo común
