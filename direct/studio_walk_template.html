@@ -4,10 +4,13 @@
 header{left:4vw;top:4vh;flex-direction:column;align-items:start;background:#ffffffea;border-radius:14px;padding:15px 20px;pointer-events:none}small{font-size:11px;letter-spacing:2px;font-weight:750;color:#367764}strong{font-size:23px;font-weight:600}button{font:inherit;color:inherit;padding:11px 15px;border:0;border-radius:10px;background:#ffffffee;cursor:pointer;touch-action:none}button:hover,button:focus-visible{background:#d7efe8}button[aria-pressed=true]{background:#173e36;color:white}nav{bottom:4vh;left:50%;transform:translateX(-50%);background:#ffffffb8;padding:5px;border-radius:14px;white-space:nowrap}aside{top:4vh;right:4vw}footer{bottom:13vh;left:50%;transform:translateX(-50%);padding:6px 12px;border-radius:10px;background:#fff;color:#365049;font-size:13px;text-align:center;pointer-events:none}#pad{display:grid;grid-template-columns:repeat(3,46px);gap:4px;position:fixed;bottom:14vh;right:4vw}#pad button{font-size:20px;padding:9px}#pad button:first-child{grid-column:2}#pad button:nth-child(2){grid-column:1}#pad[hidden]{display:none}
 @media(max-width:760px){nav{max-width:98vw;overflow:auto;bottom:2vh;gap:2px}button{font-size:12px;padding:10px 8px}header{padding:10px;top:2vh}strong{font-size:17px}aside{top:2vh}footer{bottom:11vh;left:4vw;width:43%;transform:none}#pad{bottom:11vh}}
 @media(max-width:620px){aside{flex-direction:column;align-items:end;top:3vh}header{top:3vh}strong{font-size:18px}}
+#finish{position:fixed;right:4vw;top:calc(4vh + 56px);background:#fffffff5;box-shadow:0 10px 35px #112c2526;border-radius:16px;padding:16px;width:228px}#finish label{display:block;margin:10px 0}#finish button{background:#e4eee9;padding:9px}#finish small{display:block;letter-spacing:0;font-weight:500;font-size:13px;margin-top:10px}#finish input{display:block;width:100%;margin-top:5px}aside{flex-wrap:wrap;justify-content:flex-end;max-width:65vw}
+@media(max-width:760px){aside{max-width:48vw;flex-direction:column;align-items:end}#finish{top:25vh;max-height:49vh;overflow:auto}header{padding:9px}header small{font-size:9px}}
 </style>
 <canvas id="scene" aria-label="Modelo navegable de la casa"></canvas>
 <header><small>ECOBLEND / 01</small><strong>Casa 48</strong><span id="place">Planta abierta</span></header>
-<aside><button id="light" aria-label="Cambiar iluminación">Luz · Día</button><button id="roof">Ver techo</button></aside>
+<aside><button id="light" aria-label="Cambiar iluminación">Luz · Día</button><button id="roof">Ver techo</button><button id="section" aria-pressed="true">Corte</button><button id="materials">Acabados</button></aside>
+<section id="finish" hidden><b>Acabados locales</b><label>Piso <input id="floorPic" type="file" accept="image/png,image/jpeg,image/webp"></label><label>Madera <input id="woodPic" type="file" accept="image/png,image/jpeg,image/webp"></label><label>Repetición · <output id="meters">1 m</output><input type="range" min="0.3" max="3" step="0.1" value="1" id="span"></label><button id="resetMat">Restablecer</button> <button id="closeMat">Cerrar</button><small id="msg" role="status">Usa fotos cuadradas. Solo se aplican durante esta sesión.</small></section>
 <nav aria-label="Vistas"><button>Vista 3D</button><button>Sala</button><button>Cocina</button><button>Habitación</button><button>Estudio</button></nav>
 <footer id="help">Arrastra para girar y usa la rueda para acercar</footer>
 <div id="pad" hidden><button data-key="w">↑</button><button data-key="a">←</button><button data-key="s">↓</button><button data-key="d">→</button></div>
@@ -17,25 +20,35 @@ if(!gl){$('help').textContent='Activa WebGL en el navegador para abrir el recorr
 const bytes=Uint8Array.from(atob('__MODEL__'),c=>c.charCodeAt(0)),walls=__BOXES__,cut=__ROOF__;
 const vs=`attribute vec3 p,n,col; uniform vec3 eye,fwd,side,up;uniform float aspect;varying mediump vec3 color,pos,N;
 void main(){
-vec3 v=p-eye;float d=dot(v,fwd);
+vec3 world=p;
+vec3 v=world-eye;float d=dot(v,fwd);
 gl_Position=vec4(dot(v,side)*1.58/aspect,dot(v,up)*1.58,1.00125*d-.08005,d);
-color=col;pos=p;N=n;
+color=col;pos=world;N=n;
 }`,fs=`precision mediump float;
 varying mediump vec3 color,pos,N;
-uniform float hour;
-uniform sampler2D contact;
+uniform float hour,section;
+uniform vec3 viewer;
+uniform sampler2D contact, flooring, timber;
+uniform float floorOn,woodOn,meters;
 float lamp(vec3 q){vec3 d=pos-q;return 1./(1.+1.25*dot(d,d));}
 void main(){
+if(section>.5 && pos.z>.42 && ((pos.y<.245 && viewer.y<0.) || (pos.y>5.79 && viewer.y>6.) || (pos.x<.245 && viewer.x<0.) || (pos.x>7.79 && viewer.x>8.))) discard;
 vec3 norm=normalize(N);
 float sun=max(0.,dot(norm,normalize(vec3(-.72,-.42,1.))));
 vec3 base=color;
-if(norm.z>.94 && abs(pos.z)<.016 && base.r>.45){
+vec3 tile=texture2D(flooring,pos.xy/meters).rgb;
+vec2 grainUV=abs(norm.z)>.7?pos.xy:(abs(norm.y)>.7?pos.xz:pos.yz);
+vec3 grain=texture2D(timber,grainUV/meters).rgb;
+if(norm.z>.94 && abs(pos.z)<.016 && color.r>.65 && color.r<.71){
+ if(floorOn>.5) base=tile*tile;
+ else {
  vec2 edge=abs(fract(pos.xy*1.25)-.5);
- base*=1.-.21*smoothstep(.491,.499,max(edge.x,edge.y));
+ base*=1.-.21*smoothstep(.491,.499,max(edge.x,edge.y));}
 }
-if(base.r>.46 && base.r<.52 && base.g<.28 && base.b<.13){
+if(color.r>.46 && color.r<.52 && color.g<.28 && color.b<.13){
+ if(woodOn>.5) base=grain*grain; else {
  float v=pos.y+pos.z+.012*sin(pos.x*6.+pos.y*4.);
- base*=.965+.05*sin(v*92.)+.024*sin(v*157.);
+ base*=.965+.05*sin(v*92.)+.024*sin(v*157.);}
 }
 float night=max(hour-1.,0.);
 float dusk=min(hour,1.);
@@ -43,6 +56,8 @@ vec3 sky=mix(vec3(.63,.69,.78),vec3(.48,.37,.32),dusk);
 sky=mix(sky,vec3(.085,.115,.21),night);
 vec3 lit=sky*(.84+.22*norm.z)+sun*mix(vec3(.58,.53,.42),vec3(.89,.44,.18),dusk)*(1.-night);
 float glow=lamp(vec3(2.84,.56,.89))*1.7+lamp(vec3(5.95,5.07,1.6))*1.45+lamp(vec3(6.,2.6,2.17))*1.8+lamp(vec3(1.9,5.1,1.6));
+float interior=min(min(pos.x,8.-pos.x),min(pos.y,6.-pos.y));
+glow*=smoothstep(.025,.19,interior)*(1.-smoothstep(2.75,2.81,pos.z));
 lit+=glow*vec3(1.,.59,.28)*(.055+.28*dusk+.62*night);
 float ao=texture2D(contact,pos.xy/vec2(8.,6.)).r;
 lit*=mix(.58+.42*ao,1.,smoothstep(.04,.55,pos.z));
@@ -71,14 +86,45 @@ gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
 gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,mask);
 for(const p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE);
 gl.generateMipmap(gl.TEXTURE_2D);
+let sectionOn=true;
+const textures=[null,gl.createTexture(),gl.createTexture()],versions=[0,0,0];
+function upload(k,img){
+ gl.activeTexture(gl.TEXTURE0+k);gl.bindTexture(gl.TEXTURE_2D,textures[k]);
+ const tex=document.createElement('canvas');tex.width=tex.height=img?1024:1;
+ if(img){const context=tex.getContext('2d');context.translate(0,1024);context.scale(1,-1);context.drawImage(img,0,0,1024,1024)}
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,tex);gl.generateMipmap(gl.TEXTURE_2D);
+ gl.uniform1i(loc(k===1?'flooring':'timber'),k);
+ gl.uniform1f(loc(k===1?'floorOn':'woodOn'),img?1:0);gl.activeTexture(gl.TEXTURE0)
+}
+for(const k of [1,2]){
+ upload(k,null);
+ const picker=$(k===1?'floorPic':'woodPic');
+ picker.onchange=async()=>{
+ const file=picker.files[0];if(!file)return;
+ const id=++versions[k];
+ if(file.size>12000000||!['image/jpeg','image/png','image/webp'].includes(file.type)){$('msg').textContent='Usa JPG, PNG o WebP de hasta 12 MB.';return}
+ const link=URL.createObjectURL(file);
+ try{const img=new Image();img.src=link;await img.decode();if(id!==versions[k])return;
+ upload(k,img);draw();$('msg').textContent='Aplicado localmente hasta cerrar la página.'}
+ catch(err){$('msg').textContent='No se pudo leer la foto.'}finally{URL.revokeObjectURL(link)}
+ }
+}
+function scaleTex(){gl.uniform1f(loc('meters'),Number($('span').value));$('meters').textContent=$('span').value+' m'}
+scaleTex();$('span').oninput=()=>{scaleTex();draw()};
+$('materials').onclick=()=>{$('finish').hidden=!$('finish').hidden};
+$('closeMat').onclick=()=>{$('finish').hidden=true};
+$('resetMat').onclick=()=>{for(const k of [1,2]){versions[k]++;upload(k,null)}$('woodPic').value=$('floorPic').value='';$('span').value='1';scaleTex();$('msg').textContent='Acabados originales.';draw()};
+$('section').onclick=()=>{sectionOn=!sectionOn;$('section').setAttribute('aria-pressed',String(sectionOn));draw()};
 let hour=0;
 $('light').onclick=()=>{hour=(hour+1)%3;$('light').textContent='Luz · '+['Día','Tarde','Noche'][hour];
 gl.uniform1f(loc('hour'),hour);gl.clearColor(...[[.89,.92,.90,1],[.96,.81,.67,1],[.065,.092,.16,1]][hour]);draw()};
-const stops=[[4,3,-.5,-.92],[5.25,.83,.38,-.19],[5.72,3.76,.06,-.12],[3.46,1.74,-1.77,-.28],[3.36,3.78,-.78,-.17]];
+const stops=[[4,3,-.42,-1.06],[5.25,.83,.38,-.19],[5.72,3.76,.06,-.12],[3.46,1.74,-1.77,-.28],[3.36,3.78,-.78,-.17]];
 let i=0,x,y,a,b,dist=11,roof=false,drag=null;const keys=new Set(),buttons=[...document.querySelectorAll('nav button')];
 function draw(){
+ $('section').hidden=!!i||roof;gl.uniform1f(loc("section"),!i&&!roof&&sectionOn?1:0);
  const ratio=canvas.width/canvas.height,c=Math.cos(a),s=Math.sin(a),t=Math.sin(b),u=Math.cos(b);
  const f=[s*u,c*u,t],D=dist/Math.min(1,ratio);
+ set('viewer',[4-D*f[0],3-D*f[1],1.05-D*f[2]]);
  set('eye',i?[x,y,1.61]:[4-D*f[0],3-D*f[1],1.05-D*f[2]]);
  set('fwd',f);set('side',[c,-s,0]);set('up',[-s*t,-c*t,u]);gl.uniform1f(loc('aspect'),ratio);
  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.drawArrays(gl.TRIANGLES,0,roof?bytes.length/24:cut)
@@ -108,7 +154,7 @@ function tick(now){
  if(free(X,y))x=X;if(free(x,Y))y=Y;draw();requestAnimationFrame(tick)
 }
 function press(k){if(!i)return;keys.add(k);if(!running){running=true;last=performance.now();requestAnimationFrame(tick)}}
-onkeydown=e=>{if(e.key==='Escape')go(0);const k=map[e.key]||e.key.toLowerCase();if(['a','s','d','w'].includes(k)&&i){e.preventDefault();press(k)}};
+onkeydown=e=>{if(e.target.tagName==="INPUT")return;if(e.key==='Escape')go(0);const k=map[e.key]||e.key.toLowerCase();if(['a','s','d','w'].includes(k)&&i){e.preventDefault();press(k)}};
 onkeyup=e=>keys.delete(map[e.key]||e.key.toLowerCase());onblur=()=>keys.clear();
 for(const el of document.querySelectorAll('#pad button')){
  el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);press(el.dataset.key)};
