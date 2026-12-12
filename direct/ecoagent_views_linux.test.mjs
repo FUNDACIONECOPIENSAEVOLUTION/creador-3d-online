@@ -13,3 +13,8 @@ test('revision must be unique and an exact string',()=>{
  assert.equal(checkedRevision([row],row.id),row.revision);
  for(const rows of [[],[row,row],[{...row,revision:123}],[{...row,revision:null}]])assert.throws(()=>checkedRevision(rows,row.id));
 });
+
+test('review can load only its pinned project GLB',()=>{
+ assert.equal(allowed(root+'/model/job-test/demo.glb','GET','job-test'),true);
+ assert.equal(allowed(root+'/model/job-other/demo.glb','GET','job-test'),false);
+});
