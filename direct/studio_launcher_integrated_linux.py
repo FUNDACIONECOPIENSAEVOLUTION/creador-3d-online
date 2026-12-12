@@ -44,6 +44,8 @@ def reopen():
     webbrowser.open("http://127.0.0.1:8788/")
 
 def main():
+    if sys.platform != 'linux':
+        raise SystemExit('Este lanzador es exclusivo de EcoBlend Linux. Utilice el lanzador Windows correspondiente.')
     root=HERE.parent
     projects=root/"projects"
     logs=pathlib.Path.home()/".local/state/ecoblend"
@@ -69,8 +71,10 @@ def main():
     wrapper=HERE/"freecad_linux.sh"
     if os.access(wrapper,os.X_OK): os.environ["ECOBLEND_FREECAD"]=str(wrapper)
     modules=[(8787,"panel_v0925"),(8788,"gallery_v0926_review"),(8789,"painter_panel_v092")]
-    eco_available=node.is_file() and (eco/"unified.mjs").is_file()
-    if not eco_available: print("EcoAgent no disponible; EcoBlend continuara",flush=True)
+    studio_only="--studio-only" in sys.argv
+    eco_available=not studio_only and node.is_file() and (eco/"unified.mjs").is_file()
+    if studio_only: print("EcoBlend independiente; ECOAGENT no se inicia ni se detiene.",flush=True)
+    elif not eco_available: print("EcoAgent no disponible; EcoBlend continuara",flush=True)
     os.environ["PLAYWRIGHT_BROWSERS_PATH"]=str(pathlib.Path.home()/".cache/ecoagent/browsers")
     ports=[p for p,_ in modules]
     eco_ports=[8790,8791,8080,8081]
