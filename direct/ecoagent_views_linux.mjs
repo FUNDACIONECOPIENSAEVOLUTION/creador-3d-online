@@ -40,7 +40,9 @@ export async function inspect(chromium,exe){
     page.on('response',r=>{if(r.status()>=400) console.log('HTTP',r.status(),new URL(r.url()).pathname.startsWith('/vendor/')?'Three.js':'visor');});
     page.on('pageerror',e=>console.log('JS:',/webgl/i.test(e.message)?'WebGL':e.name));
     stage='navegación 8788';
-    const res=await page.goto(base+'/',{waitUntil:'domcontentloaded'});
+    const requested=process.env.ECOBLEND_REVIEW_JOB||'';
+    if(requested&&!/^job-[\w-]{1,120}$/.test(requested))throw Error();
+    const res=await page.goto(base+'/?review=ortho'+(requested?'&job='+requested:''),{waitUntil:'domcontentloaded'});
     stage='respuesta 8788 HTTP '+(res?.status()??'ausente');
     if(!res?.ok())throw Error();
     stage='título del visor';
@@ -57,6 +59,13 @@ export async function inspect(chromium,exe){
     const job=label.match(/\((job-[\w-]+)\) \|/)?.[1];
     const meshes=await page.locator('#objects button').count();
     if(!job||!meshes)throw Error();
+    stage='proyecto solicitado no disponible';
+    if(requested&&requested!==job)throw Error();
+    const ortho=await page.locator('#view').getAttribute('data-projection')==='ortho';
+    if(!ortho){
+      console.log('Visor anterior: perspectiva sin cuadrícula. Reinicia EcoBlend para activar ortográfica.');
+      await page.locator('#grid').click();
+    }
     const root=join(homedir(),'.local/state/ecoblend/reviews');
     await promisify(mkdir)(root,{recursive:true,mode:0o700});
     const out=await promisify(mkdtemp)(join(root,'review-'));
@@ -69,8 +78,8 @@ export async function inspect(chromium,exe){
       await canvas.screenshot({path:join(out,view+'.png')});
       if(await page.locator('#activeModel').innerText()!==label)throw Error();
     }
-    await promisify(writeFile)(join(out,'report.json'),JSON.stringify({job,meshes,views},null,2));
-    console.log('Capturas locales:',job,meshes,'mallas',out);
+    await promisify(writeFile)(join(out,'report.json'),JSON.stringify({job,meshes,views,projection:ortho?'orthographic':'perspective'},null,2));
+    console.log('Proyección:',ortho?'ortográfica':'perspectiva');console.log('Capturas locales:',job,meshes,'mallas',out);
   }catch(e){
     throw Error(e.message==='SIN_GLB'?'Sin GLB disponible':'Revisar '+stage+' ('+(e.message?.match(/net::ERR_[A-Z_]+/)?.[0]||e.name)+')');
   }finally{await browser.close();}
