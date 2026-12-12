@@ -26,13 +26,19 @@ def main():
     os.environ["PLAYWRIGHT_BROWSERS_PATH"]=str(pathlib.Path.home()/".cache/ecoagent/browsers")
     ports=[p for p,_ in modules]
     eco_ports=[8790,8791,8080,8081]
+    review=[sys.executable,str(HERE/"review_linux.py")]
+    if "--review" in sys.argv and listening(8788):
+        print("Revisando el visor existente sin reiniciar servicios.",flush=True)
+        raise SystemExit(subprocess.call(review,cwd=HERE))
     if any(listening(p) for p in ports): raise SystemExit("Puertos ocupados: cierre servicios anteriores")
     children=[]
+    def launch(module):
+        code="import runpy,webbrowser;webbrowser.open=lambda *a,**k:False;runpy.run_module("+repr(module)+",run_name='__main__')"
+        with (logs/(module+".log")).open("a") as log:
+            return subprocess.Popen([sys.executable,"-u","-c",code],cwd=HERE,stdout=log,stderr=subprocess.STDOUT)
     try:
         for port,module in modules:
-            code="import runpy,webbrowser;webbrowser.open=lambda *a,**k:False;runpy.run_module("+repr(module)+",run_name='__main__')"
-            with (logs/(module+".log")).open("a") as log:
-                children.append(subprocess.Popen([sys.executable,"-u","-c",code],cwd=HERE,stdout=log,stderr=subprocess.STDOUT))
+            children.append(launch(module))
         core_children=list(children)
         if eco_available and not any(listening(p) for p in eco_ports):
             try:
@@ -47,8 +53,28 @@ def main():
         print("EcoBlend activo; EcoAgent independiente; conexion remota no verificada",flush=True)
         webbrowser.open("http://127.0.0.1:8787/")
         webbrowser.open("http://127.0.0.1:8788/")
-        while all(c.poll() is None for c in core_children): time.sleep(1)
-        raise RuntimeError("Servicio detenido; consulte "+str(logs))
+        if "--review" in sys.argv:
+            if subprocess.call(review,cwd=HERE):
+                print("Revisión incompleta. EcoBlend sigue abierto.",flush=True)
+        retries=0
+        while True:
+            time.sleep(1)
+            for i,proc in enumerate(core_children):
+                if proc is None or proc.poll() is None:
+                    continue
+                port,module=modules[i]
+                print(f"{module} terminó con código {proc.returncode}. Registro {logs/(module+'.log')}",flush=True)
+                if port!=8788:
+                    raise RuntimeError("Servicio detenido: "+module)
+                if retries>=2 or listening(port):
+                    print("Visor sin recuperar. Se mantienen los otros servicios.",flush=True)
+                    core_children[i]=None
+                    continue
+                retries+=1
+                print(f"Reiniciando visor, intento {retries}/2",flush=True)
+                child=launch(module)
+                children.append(child)
+                core_children[i]=child
     finally:
         for c in children:
             if c.poll() is None: c.terminate()
