@@ -10,6 +10,24 @@ export function allowed(url,method){
   return method==='GET' && u.origin===base && !u.username && !u.password &&
     (/^\/(?:api\/projects|vendor\/three\/[\w./-]+\.js|model\/job-[\w-]+\/demo\.glb)?$/.test(u.pathname));
 }
+export async function preflight(){
+  for(const path of ['/','/api/projects','/vendor/three/build/three.module.js','/vendor/three/examples/jsm/controls/OrbitControls.js','/vendor/three/examples/jsm/loaders/GLTFLoader.js']){
+    let res;
+    try{res=await fetch(base+path,{redirect:'error',signal:AbortSignal.timeout(8000)});}
+    catch(e){throw Error('Local 8788 '+path+' '+(e.cause?.code||e.name));}
+    console.log(path,'HTTP',res.status);
+    if(!res.ok)throw Error('Local 8788 '+path+' HTTP '+res.status);
+    if(path==='/'){
+      const html=await res.text();
+      if(!html.includes('<title>EcoBlend')||!html.includes('id="jobs"'))throw Error('Local 8788: visor no reconocido');
+    }else if(path==='/api/projects'){
+      const data=await res.json();
+      if(!Array.isArray(data.projects))throw Error('Local 8788: catálogo inesperado');
+      console.log('Proyectos disponibles:',data.projects.length);
+      if(!data.projects.length)throw Error('Sin GLB disponible');
+    }else await res.body?.cancel();
+  }
+}
 export async function inspect(chromium,exe){
   const browser=await chromium.launch({headless:true,...(exe?{executablePath:exe}:{})});
   let stage='inicio';
@@ -20,16 +38,21 @@ export async function inspect(chromium,exe){
     const page=await ctx.newPage();
     page.setDefaultTimeout(25000);
     page.on('response',r=>{if(r.status()>=400) console.log('HTTP',r.status(),new URL(r.url()).pathname.startsWith('/vendor/')?'Three.js':'visor');});
-    stage='visor 8788';
+    page.on('pageerror',e=>console.log('JS:',/webgl/i.test(e.message)?'WebGL':e.name));
+    stage='navegación 8788';
     const res=await page.goto(base+'/',{waitUntil:'domcontentloaded'});
-    if(!res.ok()||!(await page.title()).includes('EcoBlend'))throw Error();
-    await page.locator('#follow').uncheck();
+    stage='respuesta 8788 HTTP '+(res?.status()??'ausente');
+    if(!res?.ok())throw Error();
+    stage='título del visor';
+    if(!(await page.title()).includes('EcoBlend'))throw Error();
     stage='Three.js o WebGL';
     const canvas=page.locator('#view canvas');
     await canvas.waitFor();
     if(!await page.locator('select option[value^="/model/"]').count())throw Error('SIN_GLB');
     stage='carga GLB';
     await page.locator('#activeModel').filter({hasText:/^Mostrando /}).waitFor();
+    stage='fijar modelo';
+    await page.locator('#follow').evaluate(el=>{el.checked=false;});
     const label=await page.locator('#activeModel').innerText();
     const job=label.match(/\((job-[\w-]+)\) \|/)?.[1];
     const meshes=await page.locator('#objects button').count();
@@ -49,10 +72,11 @@ export async function inspect(chromium,exe){
     await promisify(writeFile)(join(out,'report.json'),JSON.stringify({job,meshes,views},null,2));
     console.log('Capturas locales:',job,meshes,'mallas',out);
   }catch(e){
-    throw Error(e.message==='SIN_GLB'?'Sin GLB disponible':'Revisar '+stage+' ('+e.name+')');
+    throw Error(e.message==='SIN_GLB'?'Sin GLB disponible':'Revisar '+stage+' ('+(e.message?.match(/net::ERR_[A-Z_]+/)?.[0]||e.name)+')');
   }finally{await browser.close();}
 }
 async function main(){
+  await preflight();
   const req=createRequire(join(homedir(),'ECOAGENT/ECOAGENT-Open-Source-Browser-Automation/package.json'));
   process.env.PLAYWRIGHT_BROWSERS_PATH ||= join(homedir(),'.cache/ecoagent/browsers');
   const {chromium}=req('playwright');
@@ -61,4 +85,4 @@ async function main(){
   await inspect(chromium,exe);
 }
 if(process.argv[1] && import.meta.url===new URL('file://'+process.argv[1]).href)
-  main().catch(e=>{console.error(/^(Falta Chromium|Sin GLB|Revisar )/.test(e.message)?e.message:'Revisar Playwright e inicio de Chromium');process.exitCode=1;});
+  main().catch(e=>{console.error(/^(Local 8788|Falta Chromium|Sin GLB|Revisar )/.test(e.message)?e.message:'Revisar Playwright e inicio de Chromium');process.exitCode=1;});
