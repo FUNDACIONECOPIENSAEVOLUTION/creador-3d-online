@@ -33,6 +33,8 @@ def export(out):
     template=Path(__file__).with_name("studio_walk_template.html").read_text(encoding="utf8")
     if roof is None: raise ValueError("Falta C01")
     page=template.replace("__MODEL__",base64.b64encode(raw).decode()).replace("__BOXES__",json.dumps(boxes)).replace("__ROOF__",str(roof))
+    from studio_index import optimize
+    page=optimize(page,bytes(raw))
     (out/"recorrido.html").write_text(page,encoding="utf8")
 
 if __name__=="__main__":
