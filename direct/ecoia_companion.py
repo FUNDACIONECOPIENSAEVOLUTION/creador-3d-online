@@ -11,10 +11,12 @@ def db(path):
 TARGETS={"blender":["blender"],"freecad":["flatpak","run","org.freecad.FreeCAD"],"godot":["godot3"],"kicad":["kicad"],"ecoblend":["gtk-launch","ecoblend-integral"]}
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument("action",choices=["status","learn","open","list","forget","test"])
+    p.add_argument("action",choices=["status","learn","open","list","forget","test","architecture-rules"])
     p.add_argument("phrase",nargs="?")
     p.add_argument("target",nargs="?")
     a=p.parse_args()
+    if a.action=="architecture-rules":
+        print(json.dumps(json.loads(pathlib.Path(__file__).with_name("ecoia_architecture_rules.json").read_text(encoding="utf-8")),ensure_ascii=False,indent=2)); return
     if a.action=="test":
         with db(":memory:") as c:
             c.execute("INSERT INTO aliases VALUES (?,?)",(norm("Ábre diseño"),"blender"))
