@@ -5,10 +5,26 @@ import {join} from 'node:path';
 import {mkdir,mkdtemp,chmod,writeFile,existsSync} from 'node:fs';
 import {promisify} from 'node:util';
 const base='http://127.0.0.1:8788';
-export function allowed(url,method){
+export function allowed(url,method,project=null){
+ try{
   const u=new URL(url);
-  return method==='GET' && u.origin===base && !u.username && !u.password &&
-    (/^\/(?:api\/projects|vendor\/three\/[\w./-]+\.js|model\/job-[\w-]+\/demo\.glb)?$/.test(u.pathname));
+  if(method!=='GET'||u.origin!==base||u.username||u.password||u.hash)return false;
+  if(u.pathname==='/')return !u.search||/^\?review=ortho(?:&job=job-[\w-]{1,120})?$/.test(u.search);
+  if(u.search)return false;
+  return u.pathname==='/api/projects'||(/^\/model\/job-[\w-]+\/demo\.glb$/.test(u.pathname)&&(!project||u.pathname==='/model/'+project+'/demo.glb'))||/^\/vendor\/three\/(?:[\w-]+\/)*[\w.-]+\.js$/.test(u.pathname);
+ }catch{return false}
+}
+export function checkedRevision(rows,job){
+ const matches=Array.isArray(rows)?rows.filter(x=>x.id===job):[];
+ if(matches.length!==1||typeof matches[0].revision!=='string'||!/^\d{1,30}$/.test(matches[0].revision))throw Error('Revision no verificable');
+ return matches[0].revision;
+}
+async function catalog(){
+ const r=await fetch(base+'/api/projects',{redirect:'error',signal:AbortSignal.timeout(8000)});
+ if(!r.ok)throw Error('Catalogo HTTP '+r.status);
+ const d=await r.json();
+ if(!Array.isArray(d.projects))throw Error('Catalogo inesperado');
+ return d.projects;
 }
 export async function preflight(){
   for(const path of ['/','/api/projects','/vendor/three/build/three.module.js','/vendor/three/examples/jsm/controls/OrbitControls.js','/vendor/three/examples/jsm/loaders/GLTFLoader.js']){
@@ -31,17 +47,27 @@ export async function preflight(){
 export async function inspect(chromium,exe){
   const browser=await chromium.launch({headless:true,...(exe?{executablePath:exe}:{})});
   let stage='inicio';
+  const errors=[];
   try{
-    const ctx=await browser.newContext({serviceWorkers:'block',viewport:{width:1100,height:760}});
-    await ctx.route('**/*',route=>allowed(route.request().url(),route.request().method())?route.continue():route.abort());
+    const before=await catalog();
+    const requested=process.env.ECOBLEND_REVIEW_JOB||before[0]?.id||'';
+    if(!/^job-[\w-]{1,120}$/.test(requested))throw Error();
+    const revision=checkedRevision(before,requested);
+    const ctx=await browser.newContext({serviceWorkers:'block',acceptDownloads:false,viewport:{width:1100,height:760}});
+    await ctx.route('**/*',async route=>{
+      if(!allowed(route.request().url(),route.request().method(),requested))return route.abort();
+      try{
+        const response=await route.fetch({maxRedirects:0,timeout:25000});
+        if(response.status()>=300&&response.status()<400)return route.abort();
+        return await route.fulfill({response});
+      }catch{return route.abort()}
+    });
     await ctx.routeWebSocket('**/*',ws=>ws.close());
     const page=await ctx.newPage();
     page.setDefaultTimeout(25000);
     page.on('response',r=>{if(r.status()>=400) console.log('HTTP',r.status(),new URL(r.url()).pathname.startsWith('/vendor/')?'Three.js':'visor');});
-    page.on('pageerror',e=>console.log('JS:',/webgl/i.test(e.message)?'WebGL':e.name));
+    page.on('pageerror',e=>{errors.push('pageerror');console.log('JS:',/webgl/i.test(e.message)?'WebGL':e.name)});
     stage='navegación 8788';
-    const requested=process.env.ECOBLEND_REVIEW_JOB||'';
-    if(requested&&!/^job-[\w-]{1,120}$/.test(requested))throw Error();
     const res=await page.goto(base+'/?review=ortho'+(requested?'&job='+requested:''),{waitUntil:'domcontentloaded'});
     stage='respuesta 8788 HTTP '+(res?.status()??'ausente');
     if(!res?.ok())throw Error();
@@ -60,7 +86,7 @@ export async function inspect(chromium,exe){
     const meshes=await page.locator('#objects button').count();
     if(!job||!meshes)throw Error();
     stage='proyecto solicitado no disponible';
-    if(requested&&requested!==job)throw Error();
+    if(requested!==job||checkedRevision(await catalog(),job)!==revision)throw Error();
     const ortho=await page.locator('#view').getAttribute('data-projection')==='ortho';
     if(!ortho){
       console.log('Visor anterior: perspectiva sin cuadrícula. Reinicia EcoBlend para activar ortográfica.');
@@ -72,7 +98,7 @@ export async function inspect(chromium,exe){
     await promisify(chmod)(out,0o700);
     const views=['front','side','top','iso'];
     const names=await page.locator('#objects button').allTextContents();
-    if(names.includes('C01'))views.push('top_open','iso_open');
+    if(names.some(n=>/^C01($|[_.-])/.test(n)))views.push('top_open','iso_open');
     for(const view of views){
       stage=view;
       if(view==='top_open'){
@@ -83,9 +109,10 @@ export async function inspect(chromium,exe){
       await page.locator('#'+view.replace('_open','')).click();
       await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
       await canvas.screenshot({path:join(out,view+'.png')});
-      if(await page.locator('#activeModel').innerText()!==label)throw Error();
+      if(await page.locator('#activeModel').innerText()!==label||checkedRevision(await catalog(),job)!==revision)throw Error();
     }
-    await promisify(writeFile)(join(out,'report.json'),JSON.stringify({job,meshes,views,projection:ortho?'orthographic':'perspective'},null,2));
+    if(errors.length)throw Error('Errores JavaScript; capturas no validadas');
+    await promisify(writeFile)(join(out,'report.json'),JSON.stringify({job,revision,meshes,views,projection:ortho?'orthographic':'perspective'},null,2));
     console.log('Proyección:',ortho?'ortográfica':'perspectiva');console.log('Capturas locales:',job,meshes,'mallas',out);
   }catch(e){
     throw Error(e.message==='SIN_GLB'?'Sin GLB disponible':'Revisar '+stage+' ('+(e.message?.match(/net::ERR_[A-Z_]+/)?.[0]||e.name)+')');

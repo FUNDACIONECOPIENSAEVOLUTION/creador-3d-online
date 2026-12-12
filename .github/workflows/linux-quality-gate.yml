@@ -1,0 +1,38 @@
+name: EcoBlend Linux quality gate
+on:
+  pull_request:
+    paths:
+      - 'direct/**'
+      - '.github/workflows/linux-quality-gate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Node viewer contracts
+        run: node --test direct/ecoagent_views_linux.test.mjs
+      - name: Python contact metrics
+        run: python3 -m unittest discover -s direct -p test_contact_drift.py
+      - name: Compile modified Python
+        run: python3 -m py_compile direct/studio_mesh_audit.py direct/studio_contact_audit.py
+  blender:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install distribution Blender for isolated tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends blender
+          blender --version
+      - name: Evaluated geometry
+        run: blender --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 1 --python direct/studio_mesh_audit.py -- --self-test
+      - name: Contact drift and frame restoration
+        run: blender --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 1 --python direct/studio_contact_audit.py -- --self-test
