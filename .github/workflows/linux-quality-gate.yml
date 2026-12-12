@@ -20,6 +20,8 @@ jobs:
         run: node --test direct/ecoagent_views_linux.test.mjs
       - name: Python contact metrics
         run: python3 -m unittest discover -s direct -p test_contact_drift.py
+      - name: Integral launcher lifecycle contracts
+        run: python3 -m unittest discover -s direct -p test_integrated_launcher_linux.py
       - name: Compile modified Python
         run: python3 -m py_compile direct/studio_mesh_audit.py direct/studio_contact_audit.py
   blender:
