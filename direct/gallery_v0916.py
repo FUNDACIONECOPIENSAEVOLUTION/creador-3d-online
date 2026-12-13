@@ -167,6 +167,7 @@ function updateSection(){
 for(const id of sectionControls)document.querySelector('#'+id).addEventListener('input',updateSection);
 document.querySelector('#resetSection').onclick=resetSection;
 let clashMarker=null;
+function cadPoint(p){return new T.Vector3(p[0]/1000,p[2]/1000,-p[1]/1000);}
 function clearClash(){if(clashMarker){scene.remove(clashMarker);clashMarker.geometry.dispose();clashMarker.material.dispose();clashMarker=null;}draw();}
 document.querySelector('#clearClash').onclick=clearClash;
 function cadId(o){for(let p=o;p&&p!==model;p=p.parent){if(typeof p.userData?.eco_cad_id==='string')return p.userData.eco_cad_id;}return null;}
@@ -192,7 +193,7 @@ async function loadClashes(target,n){
     const p=issue.center_mm;
     if(Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)){
      // FreeCAD Z-up millimetres -> Blender glTF Y-up metres.
-     const point=new T.Vector3(p[0]/1000,p[2]/1000,-p[1]/1000);
+     const point=cadPoint(p);
      clashMarker=new T.Mesh(new T.SphereGeometry(.06,12,8),new T.MeshBasicMaterial({color:0xff3333,depthTest:false}));clashMarker.position.copy(point);clashMarker.renderOrder=999;scene.add(clashMarker);
      const delta=camera.position.clone().sub(controls.target);controls.target.copy(point);camera.position.copy(point).add(delta);controls.update();
     }
@@ -221,7 +222,19 @@ async function loadClearance(target,n){
    button.onclick=()=>{
     if(n!==seq||loadedCaptureModel?.path!==target)return;
     stopWalk();clearClash();
-    info.textContent=JSON.stringify(check,null,2);
+    const a=meshes.find(m=>cadId(m)===check.cad_id_a),b=meshes.find(m=>cadId(m)===check.cad_id_b);
+    const pts=check.closest_points_mm;
+    if(a&&b&&a.visible&&b.visible&&Array.isArray(pts)&&pts.length===2&&pts.every(p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite))&&Number.isFinite(check.distance_mm)&&check.distance_mm>0){
+     const [start,end]=pts.map(cadPoint);
+     if(Math.abs(start.distanceTo(end)*1000-check.distance_mm)<=.001){
+      const geometry=new T.BufferGeometry().setFromPoints([start,end]);
+      clashMarker=new T.Line(geometry,new T.LineBasicMaterial({color:check.status==='below_requirement'?0xff3333:0x36b8a0,depthTest:false}));
+      clashMarker.renderOrder=999;scene.add(clashMarker);
+      const point=start.clone().add(end).multiplyScalar(.5),delta=camera.position.clone().sub(controls.target);
+      controls.target.copy(point);camera.position.copy(point).add(delta);controls.update();
+     }
+    }
+    info.textContent=JSON.stringify(check,null,2)+(clashMarker?'':'\nSin linea verificable: compruebe capas, revision y puntos CAD.');draw();
    };
    rows.append(button);
   }
