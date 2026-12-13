@@ -28,7 +28,7 @@ def prepare(job,config):
     for name in ("cad_meshes.json","demo.FCStd","demo.glb"):
         if digest(job/name)!=hashes.get(name): raise ValueError("CAD snapshot mismatch: "+name)
     # Curved stock requires forming allowances; never silently omit it from procurement.
-    if "tube_bends.json" in hashes or (job/"tube_bends.json").exists():
+    if any(name in hashes or (job/name).exists() for name in ("tube_bends.json","tube_helices.json")):
         raise ValueError("Curved tube fabrication requires a separate forming plan; linear cut plan refused")
     pieces={}
     for name,kind,scope in (("tube_profiles.json","tube","explicit_hollow_profile_geometry"),("open_profiles.json","open","ideal_open_profile_geometry")):
