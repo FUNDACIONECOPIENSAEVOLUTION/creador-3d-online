@@ -332,3 +332,46 @@ if vertical_cuts:
         with (out/name).open("x",encoding="utf8") as f:f.write("".join(svg))
         sheets.append(dict(file=name,id=request["id"],axis=axis,coordinate_mm=cut,section_edges=edges,status="section_generated" if edges else "empty_section",sha256=hashlib.sha256((out/name).read_bytes()).hexdigest()))
     (out/"vertical_sections.json").write_text(json.dumps(dict(scope="preliminary_vertical_sections",engineering_verified=False,cad_revision=hashlib.sha256((out/"cad_meshes.json").read_bytes()).hexdigest(),sheets=sheets),indent=2),encoding="utf8")
+
+# Native TechDraw orthographic projection; optional capability, never fake HLR.
+# Directions are CAD axes, not surveyed compass bearings or approved front.
+if levels or grids or vertical_cuts:
+    import hashlib
+    elevation_report=dict(scope="preliminary_orthographic_elevations",engineering_verified=False,
+        cad_revision=hashlib.sha256((out/"cad_meshes.json").read_bytes()).hexdigest(),sheets=[],errors=[])
+    try:
+        import TechDraw
+        if not callable(getattr(TechDraw,"project",None)):
+            raise RuntimeError("TechDraw.project unavailable")
+        model_shape=Part.makeCompound([o.Shape for o in components if o.Name not in systems])
+        for name,direction in (("Yminus",(0,-1,0)),("Yplus",(0,1,0)),("Xminus",(-1,0,0)),("Xplus",(1,0,0))):
+            try:
+                visible, smooth, hidden, hidden_smooth=TechDraw.project(model_shape,App.Vector(*direction))
+                lines=[]
+                for group in (visible,smooth):
+                    if group is None or group.isNull():continue
+                    for edge in group.Edges:
+                        pts=edge.discretize(Deflection=0.5)
+                        if len(pts)>1:lines.append([(float(p.x),float(p.y)) for p in pts])
+                if not lines or any(not math.isfinite(v) for line in lines for pt in line for v in pt):
+                    raise ValueError("No finite visible projected edges")
+                xs=[x for line in lines for x,y in line];ys=[y for line in lines for x,y in line]
+                xmin,xmax,ymin,ymax=min(xs),max(xs),min(ys),max(ys)
+                if min(xmax-xmin,ymax-ymin)<=0:raise ValueError("Degenerate projection")
+                scale=min(780/(xmax-xmin),470/(ymax-ymin))
+                svg=['<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="700" viewBox="0 0 1000 700"><rect width="100%" height="100%" fill="white"/>',
+                    f'<text x="30" y="35" font-size="22">EcoBlend | Elevacion CAD {name}</text>',
+                    '<text x="30" y="60" font-size="14">TechDraw: aristas visibles. Orientacion de eje CAD; escala variable.</text>']
+                for line in lines:
+                    coords=" ".join(f"{100+(x-xmin)*scale:.3f},{100+(ymax-y)*scale:.3f}" for x,y in line)
+                    svg.append(f'<polyline points="{coords}" fill="none" stroke="#243746" stroke-width="1.2"/>')
+                svg.append('<text x="30" y="650" font-size="13">PRELIMINAR: orientacion y proyeccion requieren comprobacion local; sin MEP ni certificacion.</text></svg>')
+                filename=f"elevation_{name}.svg"
+                with (out/filename).open("x",encoding="utf8") as f:f.write("".join(svg))
+                elevation_report["sheets"].append(dict(file=filename,direction=list(direction),visible_edges=len(lines),sha256=hashlib.sha256((out/filename).read_bytes()).hexdigest()))
+            except Exception as exc:
+                elevation_report["errors"].append(dict(view=name,message=str(exc)[:500]))
+    except Exception as exc:
+        elevation_report["errors"].append(dict(view="all",message=str(exc)[:500]))
+    elevation_report["status"]="generated_unverified" if len(elevation_report["sheets"])==4 and not elevation_report["errors"] else "incomplete"
+    (out/"elevation_previews.json").write_text(json.dumps(elevation_report,indent=2,allow_nan=False),encoding="utf8")
