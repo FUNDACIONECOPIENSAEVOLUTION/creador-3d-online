@@ -5,12 +5,17 @@ import os, html, json, pathlib, re, secrets, subprocess, sys, threading, time, u
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 ROOT=pathlib.Path(__file__).resolve().parent
+LINUX=sys.platform=='linux'
+if LINUX:
+    import integral_panel_linux as integral
 TOKEN=secrets.token_urlsafe(32)
 LOCK=threading.RLock()
 STATE={"status":"Listo","output":"","pending":None,"until":0,"inbox":"Desconectado","last_poll":None,"last_success":None,"last_error":None,"last_job":None}
 HISTORY=pathlib.Path(os.environ.get("ECOBLEND_LOGS",str(ROOT.parent/"logs")))/"direct-history.jsonl"
 HISTORY.parent.mkdir(exist_ok=True)
 URL="https://raw.githubusercontent.com/FUNDACIONECOPIENSAEVOLUTION/creador-3d-online/feature/direct-engine/direct/job.json"
+if LINUX:
+    URL=URL.rsplit('/',1)[0]+'/jobs-linux.json'
 def seen(jid):
     if not HISTORY.exists(): return False
     for line in HISTORY.read_text(encoding="utf-8").splitlines():
@@ -99,7 +104,16 @@ def receive(ticket):
     req=urllib.request.Request(URL+"?t="+str(int(time.time())),headers={"Cache-Control":"no-cache","User-Agent":"EcoBlendDirect"})
     with urllib.request.urlopen(req,timeout=15) as r: raw=r.read(32769)
     if len(raw)>32768: raise ValueError("Encargo demasiado grande")
-    j=validate(json.loads(raw))
+    data=json.loads(raw)
+    if LINUX and isinstance(data,dict) and 'protocol' in data:
+        with LOCK:
+            if STATE.get("ticket")!=ticket:return
+            last=integral.import_batch(data)
+            STATE.update(last_success=time.time(),last_error=None,last_job=last,inbox="Cola Integral consultada")
+        return
+    if LINUX and (not isinstance(data,dict) or "win" in str(data.get("id","")).lower()):
+        raise ValueError("Destino de Linux incorrecto")
+    j=validate(data)
     with LOCK:
         if STATE.get("ticket") != ticket: return
         STATE.update(last_success=time.time(),last_error=None,last_job=j["id"])
@@ -169,8 +183,20 @@ class Handler(BaseHTTPRequestHandler):
         if urlsplit(self.path).path=="/health":
             with LOCK:
                 data={"version":"0.9.25-link2","receiver":session_enabled() or time.monotonic()<STATE["until"],"persistent":session_enabled(),"status":STATE["status"],"inbox":STATE["inbox"],"actions":["demo","architecture","roof","polygon_frame"],**{k:STATE[k] for k in ("last_poll","last_success","last_error","last_job")}}
+            if LINUX:
+                data.update(device=integral.queue().device,profile="ecoblend-linux",protocol=integral.PROTOCOL,
+                            integral_actions=list(integral.ACTIONS))
             raw=json.dumps(data).encode("utf-8")
             self.send_response(200); self.send_header("Content-Type","application/json"); self.send_header("Cache-Control","no-store"); self.send_header("Content-Length",str(len(raw))); self.end_headers(); self.wfile.write(raw); return
+        if LINUX and urlsplit(self.path).path=="/api/integral/projects":
+            raw=json.dumps({"device":integral.queue().device,"projects":integral.catalog(integral.queue().root)}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type","application/json")
+            self.send_header("Cache-Control","no-store")
+            self.send_header("Content-Length",str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+            return
         if urlsplit(self.path).path!="/": return self.reply("No encontrado",404)
         with LOCK: s=dict(STATE)
         e=html.escape
@@ -183,7 +209,8 @@ class Handler(BaseHTTPRequestHandler):
             pending=f'<pre>{e(json.dumps(j))}</pre><form method="post">{hidden}<input type="hidden" name="id" value="{e(j["id"])}"><input type="hidden" name="digest" value="{job_digest(j)}"><button name="action" value="approve">Autorizar y ejecutar</button><button name="action" value="reject">Descartar</button></form>'
         options="".join('<option value="'+e(p.name)+'">'+e(p.name)+'</option>' for p in frame_projects())
         refresh='<meta http-equiv="refresh" content="5">' if s["status"]=="Ejecutando" or (active and not s["pending"]) else ""
-        self.reply(f"""<!doctype html><html lang="es"><head><meta charset="utf-8">{refresh}<title>EcoBlend Studio v0.9.25-link2</title><style>body{{font:16px system-ui;background:#101923;color:#edf5f8;max-width:850px;margin:35px auto;padding:20px}}section{{background:#1e2b38;padding:24px;border-radius:14px;margin:16px 0}}button{{background:#36b8a0;border:0;padding:12px 20px;border-radius:8px;margin:8px;cursor:pointer}}pre{{white-space:pre-wrap;overflow-wrap:anywhere;color:#b5e9de}}a{{color:#8cd9ec}}</style></head><body><h1>EcoBlend Studio v0.9.25-link2</h1><p>Blender · FreeCAD · Sin MCP</p><section><h2>Visualizacion de proyectos</h2><p><a href="http://127.0.0.1:8788/" target="_blank" rel="noopener">Abrir visor 3D de EcoBlend</a></p><p>El lanzador de escritorio inicia ambos servicios.</p></section><section><h2>Buzon de ChatGPT</h2><p>{'Recepcion persistente' if session_enabled() else 'Conectado: '+str(remaining)+' segundos' if active else 'Desconectado'} · {e(s['inbox'])}</p><p>Último encargo consultado · {e(s['last_job'] or 'Sin datos')} · Último error · {e(s['last_error'] or 'Ninguno')} · <a href="/health" target="_blank" rel="noopener">Ver diagnóstico</a></p><form method="post">{hidden}<button name="action" value="persist">Mantener receptor conectado</button><button name="action" value="connect">Recibir encargos durante 20 minutos</button><button name="action" value="disconnect">Desconectar</button><button name="action" value="fetch">Consultar ahora</button></form>{pending}<p>La consulta es automatica; cada ejecucion requiere autorizacion local. No incluir datos privados en GitHub.</p></section><section><h2>Architecture / Engineering · Encargo privado y ensamblaje CAD</h2><p>Admite arquitectura, faldones y ensamblaje CAD local. Se valida antes de autorizar. No se envia a GitHub.</p><form method="post">{hidden}<textarea name="job" rows="12" style="width:100%" maxlength="20000">{e(json.dumps(dict(id="architecture-local-001",action="architecture",engine="both",spec=DEMO),ensure_ascii=False,indent=2))}</textarea><button name="action" value="preview">Validar encargo local</button></form><p><a href="http://127.0.0.1:8789/">Reality Painter</a> · <a href="http://127.0.0.1:8788/">Explorer</a></p></section><section><h2>Engineering · Cubiertas</h2><p>Ejemplo generico de cubierta a cuatro aguas. Madera existente, metal desactivado. Edite las medidas antes de validar.</p><form method="post">{hidden}<textarea name="job" rows="12" style="width:100%" maxlength="20000">{e(json.dumps(dict(id="roof-"+secrets.token_hex(6),action="roof",engine="both",spec={"pitch":.35,"useful_width":.96,"spacing":.8,"stock":11.8,"wood_spacing":.8,"wood_contact":.05,"simulate_metal":False,"roofs":[{"id":"T9","width":8,"depth":6,"x":0,"y":0}]}),indent=2))}</textarea><button name="action" value="preview">Validar cubiertas</button></form></section><section><h2>Editar proyecto · Cubiertas</h2><p>Operacion especializada sobre un proyecto CAD. Se conserva el original y se crea una revision nueva.</p><form method="post">{hidden}<select name="project">{options}</select><button name="action" value="colonial">Generar montaje y despiece</button></form></section><section><h2>Motor local</h2><form method="post">{hidden}<select name="engine"><option>blender</option><option>freecad</option></select> <input name="size" type="number" min=".01" max="10000" step="any" value="2"><button name="action" value="demo">Crear modelo</button><button name="action" value="status">Diagnostico</button></form><p>Blender: metros; FreeCAD: milimetros.</p></section><section><h2>{e(s['status'])}</h2><pre>{e(s['output'])}</pre><a href="/">Actualizar estado</a></section><p>Solo localhost. El historial permanece en tu PC. Cerrar PowerShell detiene el panel.</p></body></html>""")
+        extra=integral.section(hidden) if LINUX else ''
+        self.reply(f"""<!doctype html><html lang="es"><head><meta charset="utf-8">{refresh}<title>EcoBlend Studio v0.9.25-link2</title><style>select{{max-width:100%;padding:8px}}article{{border-top:1px solid #49606c;margin-top:15px;padding-top:12px}}body{{font:16px system-ui;background:#101923;color:#edf5f8;max-width:850px;margin:35px auto;padding:20px}}section{{background:#1e2b38;padding:24px;border-radius:14px;margin:16px 0}}button{{background:#36b8a0;border:0;padding:12px 20px;border-radius:8px;margin:8px;cursor:pointer}}pre{{white-space:pre-wrap;overflow-wrap:anywhere;color:#b5e9de}}a{{color:#8cd9ec}}</style></head><body><h1>EcoBlend Studio v0.9.25-link2</h1><p>Blender · FreeCAD · Sin MCP</p>{extra}<section><h2>Visualizacion de proyectos</h2><p><a href="http://127.0.0.1:8788/" target="_blank" rel="noopener">Abrir visor 3D de EcoBlend</a></p><p>El lanzador de escritorio inicia ambos servicios.</p></section><section><h2>Buzon de ChatGPT</h2><p>{'Recepcion persistente' if session_enabled() else 'Conectado: '+str(remaining)+' segundos' if active else 'Desconectado'} · {e(s['inbox'])}</p><p>Último encargo consultado · {e(s['last_job'] or 'Sin datos')} · Último error · {e(s['last_error'] or 'Ninguno')} · <a href="/health" target="_blank" rel="noopener">Ver diagnóstico</a></p><form method="post">{hidden}<button name="action" value="persist">Mantener receptor conectado</button><button name="action" value="connect">Recibir encargos durante 20 minutos</button><button name="action" value="disconnect">Desconectar</button><button name="action" value="fetch">Consultar ahora</button></form>{pending}<p>La consulta es automatica; cada ejecucion requiere autorizacion local. No incluir datos privados en GitHub.</p></section><section><h2>Architecture / Engineering · Encargo privado y ensamblaje CAD</h2><p>Admite arquitectura, faldones y ensamblaje CAD local. Se valida antes de autorizar. No se envia a GitHub.</p><form method="post">{hidden}<textarea name="job" rows="12" style="width:100%" maxlength="20000">{e(json.dumps(dict(id="architecture-local-001",action="architecture",engine="both",spec=DEMO),ensure_ascii=False,indent=2))}</textarea><button name="action" value="preview">Validar encargo local</button></form><p><a href="http://127.0.0.1:8789/">Reality Painter</a> · <a href="http://127.0.0.1:8788/">Explorer</a></p></section><section><h2>Engineering · Cubiertas</h2><p>Ejemplo generico de cubierta a cuatro aguas. Madera existente, metal desactivado. Edite las medidas antes de validar.</p><form method="post">{hidden}<textarea name="job" rows="12" style="width:100%" maxlength="20000">{e(json.dumps(dict(id="roof-"+secrets.token_hex(6),action="roof",engine="both",spec={"pitch":.35,"useful_width":.96,"spacing":.8,"stock":11.8,"wood_spacing":.8,"wood_contact":.05,"simulate_metal":False,"roofs":[{"id":"T9","width":8,"depth":6,"x":0,"y":0}]}),indent=2))}</textarea><button name="action" value="preview">Validar cubiertas</button></form></section><section><h2>Editar proyecto · Cubiertas</h2><p>Operacion especializada sobre un proyecto CAD. Se conserva el original y se crea una revision nueva.</p><form method="post">{hidden}<select name="project">{options}</select><button name="action" value="colonial">Generar montaje y despiece</button></form></section><section><h2>Motor local</h2><form method="post">{hidden}<select name="engine"><option>blender</option><option>freecad</option></select> <input name="size" type="number" min=".01" max="10000" step="any" value="2"><button name="action" value="demo">Crear modelo</button><button name="action" value="status">Diagnostico</button></form><p>Blender: metros; FreeCAD: milimetros.</p></section><section><h2>{e(s['status'])}</h2><pre>{e(s['output'])}</pre><a href="/">Actualizar estado</a></section><p>Solo localhost. El historial permanece en tu PC. Cerrar PowerShell detiene el panel.</p></body></html>""")
     def private_import(self):
         # Fragment never reaches HTTP logs. User must explicitly submit and approve.
         script="""const raw=location.hash.slice(1);
@@ -198,7 +225,7 @@ try{
 }catch(e){msg.textContent="Encargo invalido: "+e.message;}
 """
         nonce=secrets.token_urlsafe(24)
-        body=f'<!doctype html><html lang="es"><meta charset="utf-8"><title>EcoBlend | Encargo privado</title><style>body{{font:16px system-ui;max-width:900px;margin:32px auto}}textarea{{width:100%}}button{{padding:12px}}</style><h1>Encargo privado de ChatGPT</h1><p id="msg">Leyendo encargo...</p><form method="post" action="/"><input type="hidden" name="token" value="{TOKEN}"><textarea id="job" name="job" rows="20" readonly></textarea><button id="submit" name="action" value="preview" disabled>Validar encargo privado</button></form><p>Los datos no se publican en GitHub. La ejecucion requiere autorizacion local.</p><script nonce="{nonce}">{script}</script></html>'
+        body=f'<!doctype html><html lang="es"><meta charset="utf-8"><title>EcoBlend | Encargo privado</title><style>select{{max-width:100%;padding:8px}}article{{border-top:1px solid #49606c;margin-top:15px;padding-top:12px}}body{{font:16px system-ui;max-width:900px;margin:32px auto}}textarea{{width:100%}}button{{padding:12px}}</style><h1>Encargo privado de ChatGPT</h1><p id="msg">Leyendo encargo...</p><form method="post" action="/"><input type="hidden" name="token" value="{TOKEN}"><textarea id="job" name="job" rows="20" readonly></textarea><button id="submit" name="action" value="preview" disabled>Validar encargo privado</button></form><p>Los datos no se publican en GitHub. La ejecucion requiere autorizacion local.</p><script nonce="{nonce}">{script}</script></html>'
         b=body.encode("utf-8")
         self.send_response(200);self.send_header("Content-Type","text/html; charset=utf-8");self.send_header("Cache-Control","no-store");self.send_header("Referrer-Policy","no-referrer");self.send_header("X-Frame-Options","DENY");self.send_header("Content-Security-Policy",f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");self.send_header("Content-Length",str(len(b)));self.end_headers();self.wfile.write(b)
     def do_POST(self):
@@ -209,7 +236,9 @@ try{
             d=parse_qs(self.rfile.read(n).decode()); get=lambda k:d.get(k,[""])[0]
             if not secrets.compare_digest(get("token"),TOKEN): return self.reply("Token invalido",403)
             a=get("action")
-            if a=="persist":
+            if LINUX and a.startswith('integral-'):
+                integral.submit(get)
+            elif a=="persist":
                 set_receive(True)
                 fetch()
             elif a=="connect":
@@ -219,7 +248,12 @@ try{
                 with LOCK: STATE.update(ticket=None,until=0,pending=None,inbox="Desconectado",last_error=None)
             elif a=="fetch": fetch()
             elif a=="preview":
-                j=validate_local(json.loads(get("job")))
+                value=json.loads(get("job"))
+                if LINUX and isinstance(value,dict) and 'protocol' in value:
+                    if 'jobs' in value:integral.import_batch(value)
+                    else:integral.queue().put(value)
+                    return self.redirect()
+                j=validate_local(value)
                 with LOCK:
                     if seen(j["id"]): raise ValueError("ID ya utilizado")
                     STATE.update(pending=j,until=0,inbox="Encargo local validado")
@@ -266,6 +300,8 @@ if __name__=="__main__":
         print("PRIVATE IMPORT + DIRECT BRIDGE SELFTEST OK")
         sys.exit(0)
     server=ThreadingHTTPServer(("127.0.0.1",8787),Handler)
+    if LINUX:
+        threading.Thread(target=integral.worker,args=(LOCK,STATE),daemon=True).start()
     threading.Thread(target=poll,daemon=True).start()
     print("EcoBlend Studio v0.9.25-link2 http://127.0.0.1:8787/",flush=True)
     webbrowser.open("http://127.0.0.1:8787/")

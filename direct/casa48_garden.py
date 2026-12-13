@@ -10,7 +10,8 @@ out.mkdir(exist_ok=True,parents=True)
 if any((out/f).exists() for f in ('jardin.blend','jardin.png','demo.blend','demo.glb','audit.json','sala.png','cocina.png','habitacion.png')):raise ValueError("Usa otra carpeta")
 s=b.context.scene
 if not all(s.objects.get(k) for k in ['C01','F01_1','F01_4','I02-P','Marco entrada','Cabecero']) or abs(s.objects['F01_1'].dimensions.x-5.4)>.001: raise ValueError("Se requiere demo Casa 48 amueblada original")
-integrated=len(args)>3 and args[3]=='catalog'
+assembly=len(args)>3 and args[3]=='assembly'
+integrated=assembly or (len(args)>3 and args[3]=='catalog')
 random.seed(48)
 R=random.uniform
 for o in list(s.objects):
@@ -42,13 +43,18 @@ def box(pos,d,m,r=.006):
  if r:
   mod=o.modifiers.new('Arista','BEVEL');mod.width=r;mod.segments=2
  return o
-def wall(x,x2,z,z2):box(((x+x2)/2,.1,(z+z2)/2),(x2-x,.2,z2-z),stucco)
+def wall(x,x2,z,z2):
+ o=box(((x+x2)/2,.1,(z+z2)/2),(x2-x,.2,z2-z),stucco)
+ if assembly:o.name='F01_revestimiento'
+
 wall(0,.62,0,2.8);wall(.62,3.56,0,.71);wall(.62,3.56,2.35,2.8);wall(3.56,5.4,0,2.8);wall(5.4,6.4,2.1,2.8);wall(6.4,8,0,2.8)
 for x in [.65,1.61,2.57,3.53]:box((x,.045,1.53),(.055,.14,1.64),black)
 for z in [.74,2.32]:box((2.09,.045,z),(2.94,.14,.065),black)
-box((2.09,.08,1.53),(2.87,.009,1.53),glass)
+front_glass=box((2.09,.08,1.53),(2.87,.009,1.53),glass,0 if assembly else .006)
+if assembly:front_glass.name='Ventana frente'
 box((2.09,-.035,.693),(3.12,.36,.057),stone)
-box((.095,1.60,1.55),(.01,1.37,1.06),glass)
+side_glass=box((.095,1.60,1.55),(.01,1.37,1.06),glass,0 if assembly else .006)
+if assembly:side_glass.name='Ventana lateral'
 canopy=box((4,-.02,2.87),(9.15,1.94,.185),black);canopy.name='C01_alero'
 soffit=box((4,-.5,2.752),(9.08,.94,.055),oak[2]);soffit.name='C01_sofito'
 cap=box((4,3,2.98),(9.17,8.0,.066),stone);cap.name='C01_acabado'
@@ -154,18 +160,19 @@ if integrated:
  light('AREA',(6.0,2.8,2.55),65,(1,.84,.69),(6,2.8,.6)).data.size=1.3
  light('AREA',(5.8,5.0,2.55),70,(1,.88,.74),(5.8,5,.7)).data.size=1.0
  b.ops.object.select_all(action='DESELECT')
- sys.path.insert(0,str(Path(__file__).resolve().parent))
- from studio_mesh_audit import audit
- report=audit()
- (out/'audit.json').write_text(json.dumps(report,indent=2))
- if report['missing_images']:raise ValueError('Missing image assets')
- b.ops.wm.save_as_mainfile(filepath=str(out/'demo.blend'),compress=True)
- b.ops.export_scene.gltf(filepath=str(out/'demo.glb'),export_format='GLB',export_apply=True)
- b.ops.render.render(write_still=True)
- # Human-eye views: camera stays inside the envelope; no roof deletion.
- for name,pos,target in [('sala',(4.35,1.05,1.58),(7.1,3.25,1.05)),('cocina',(6.1,3.25,1.58),(5.9,5.5,1.3)),('habitacion',(2.85,2.8,1.58),(1.35,.65,.82))]:
-  cam.location=pos;cam.rotation_euler=(V(target)-cam.location).to_track_quat('-Z','Y').to_euler();cam.data.lens=24
-  s.render.filepath=str(out/(name+'.png'));b.ops.render.render(write_still=True)
+ if not assembly:
+  sys.path.insert(0,str(Path(__file__).resolve().parent))
+  from studio_mesh_audit import audit
+  report=audit()
+  (out/'audit.json').write_text(json.dumps(report,indent=2))
+  if report['missing_images']:raise ValueError('Missing image assets')
+  b.ops.wm.save_as_mainfile(filepath=str(out/'demo.blend'),compress=True)
+  b.ops.export_scene.gltf(filepath=str(out/'demo.glb'),export_format='GLB',export_apply=True)
+  b.ops.render.render(write_still=True)
+  # Human-eye views: camera stays inside the envelope; no roof deletion.
+  for name,pos,target in [('sala',(4.35,1.05,1.58),(7.1,3.25,1.05)),('cocina',(6.1,3.25,1.58),(5.9,5.5,1.3)),('habitacion',(2.85,2.8,1.58),(1.35,.65,.82))]:
+   cam.location=pos;cam.rotation_euler=(V(target)-cam.location).to_track_quat('-Z','Y').to_euler();cam.data.lens=24
+   s.render.filepath=str(out/(name+'.png'));b.ops.render.render(write_still=True)
 else:
  b.ops.wm.save_as_mainfile(filepath=str(out/'jardin.blend'),compress=True)
  b.ops.render.render(write_still=True)

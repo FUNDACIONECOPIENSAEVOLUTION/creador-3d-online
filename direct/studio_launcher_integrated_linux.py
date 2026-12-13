@@ -39,7 +39,10 @@ def check_mcp(eco,node):
         print("MCP Linux: comprobacion local incompleta.",flush=True)
         return 1
 
-def reopen():
+def reopen(first=False):
+    # Prefer the existing display. A deliberate --open-tabs can restore closed tabs.
+    if not first and "--open-tabs" not in sys.argv:
+        return
     webbrowser.open("http://127.0.0.1:8787/")
     webbrowser.open("http://127.0.0.1:8788/")
 
@@ -106,7 +109,7 @@ def main():
             if any(c.poll() is not None for c in core_children) or time.monotonic()>deadline: raise RuntimeError("Arranque fallido; logs: "+str(logs))
             time.sleep(.2)
         print("EcoBlend activo; EcoAgent independiente; conexion remota no verificada",flush=True)
-        reopen()
+        reopen(first=True)
         if "--review" in sys.argv:
             if subprocess.call(review,cwd=HERE):
                 print("Revisión incompleta. EcoBlend sigue abierto.",flush=True)

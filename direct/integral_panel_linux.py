@@ -1,0 +1,122 @@
+"""Linux panel controls, local consent and an isolated remote inbox."""
+import html
+import json
+import os
+import secrets
+import subprocess
+import time
+from functools import lru_cache
+from pathlib import Path
+from integral_queue_linux import ACTIONS, PROJECT, PROTOCOL, Queue, installation, validate
+from integral_runner_linux import catalog, execute
+
+
+@lru_cache(maxsize=1)
+def queue():
+    state=Path.home()/'.local/state/ecoblend'
+    root=Path(os.environ.get('ECOBLEND_PROJECTS',Path(__file__).resolve().parent.parent/'projects'))
+    return Queue(state,root.resolve(),installation(state))
+
+
+def import_batch(data):
+    if set(data)!={'protocol','jobs'} or data['protocol']!=PROTOCOL or not isinstance(data['jobs'],list) or len(data['jobs'])>20:
+        raise ValueError('Lote de Linux inválido')
+    q=queue()
+    jobs=[validate(j,q.device) for j in data['jobs']]
+    for j in jobs:
+        q.put(j)
+    return jobs[-1]['id'] if jobs else None
+
+
+def submit(get):
+    q=queue()
+    def selected(value):
+        project,sep,rev=value.partition('@')
+        if not PROJECT.fullmatch(project) or not sep or not rev.isdigit():
+            raise ValueError('Seleccione una revisión válida')
+        return project,rev
+    action=get('action')
+    if action in ('integral-approve','integral-reject'):
+        q.decide(get('id'),get('digest'),action=='integral-approve')
+    elif action=='integral-new':
+        op=get('operation')
+        job={'protocol':PROTOCOL,'action':op,'id':'local-'+secrets.token_hex(10),'device':q.device}
+        job['project'],job['revision']=('catalog','0') if op=='projects' else selected(get('source'))
+        if op in ('integral','materials'):
+            job['reference'],job['reference_revision']=selected(get('reference'))
+        if op=='recolor':
+            job.update(piece=get('piece'),color=get('color').removeprefix('#'))
+        q.put(job)
+    elif action in ('integral-grant','integral-revoke'):
+        # Existing ECOAGENT grant store, limits, expiry and revocation remain authoritative.
+        home=Path.home()
+        node=home/'.local/ecoagent-node/bin/node'
+        script=home/'ECOAGENT/ECOAGENT-Open-Source-Browser-Automation/connector/ecoblend-live-review-linux.mjs'
+        args=['revoke']
+        if action=='integral-grant':
+            pair=selected(get('source'))
+            if pair not in catalog(q.root):
+                raise ValueError('Proyecto o revisión inexistente')
+            args=['grant',pair[0],pair[1]]
+        subprocess.run([str(node),str(script),*args],check=True,capture_output=True,timeout=8)
+    else:
+        raise ValueError('Acción no reconocida')
+
+
+def section(hidden):
+    q=queue()
+    e=html.escape
+    sources=catalog(q.root)
+    def select(name):
+        return '<select name="'+name+'"><option value="">Elegir proyecto</option>'+''.join(
+            f'<option value="{k}@{r}">{k} · {r}</option>' for k,r in sources)+'</select>'
+    options=''.join(f'<option value="{op}">{label}</option>' for op,label in ACTIONS.items())
+    items=[]
+    for row in q.rows():
+        j=json.loads(row['payload'])
+        result=json.loads(row['receipt'] or '{}')
+        action=''
+        if row['state']=='pending':
+            action=f"""<form method="post">{hidden}<input type="hidden" name="id" value="{e(row['id'])}">
+            <input type="hidden" name="digest" value="{row['digest']}">
+            <button name="action" value="integral-approve">Autorizar una vez</button>
+            <button name="action" value="integral-reject">Descartar</button></form>"""
+        if result.get('viewer') and PROJECT.fullmatch(result.get('job','')):
+            action=f'<a href="{e(result["viewer"])}" target="ecoblend_gallery">Abrir revisión</a>'
+        items.append(f"""<article><b>{e(j['action'])} · {e(j['project'])} · {e(row['state'])}</b>
+          <pre>{e(json.dumps(j,ensure_ascii=False))}</pre>{action}
+          <small>{e(str(result.get('detail','')))}</small>
+          <details><summary>Evidencia local</summary><pre>{e(json.dumps(result,ensure_ascii=False,indent=2))}</pre></details></article>""")
+    return f"""<section id="integral"><h2>Integral · Linux</h2>
+    <p>Equipo <code>{q.device}</code><br>Protocolo <code>{PROTOCOL}</code> · Cola privada</p>
+    <form method="post">{hidden}<label>Operación <select name="operation">{options}</select></label>
+    <p>Origen {select('source')}</p><p>Referencia de materiales {select('reference')}</p>
+    <label>Acabado por pieza <input name="piece" maxlength="100" placeholder="ID del componente"></label>
+    <input type="color" name="color" value="#8aaea2">
+    <button name="action" value="integral-new">Agregar para revisión</button></form>
+    <details><summary>Permiso local para imágenes</summary>
+    <p>Autoriza un proyecto durante 20 minutos, hasta tres capturas. Cambiar el permiso invalida el anterior.</p>
+    <form method="post">{hidden}{select('source')}
+    <button name="action" value="integral-grant">Autorizar capturas</button>
+    <button name="action" value="integral-revoke">Revocar</button></form></details>
+    <h3>Solicitudes y resultados</h3><a href="/#integral">Actualizar estado</a>
+    {''.join(items) or '<p>Sin solicitudes.</p>'}</section>"""
+
+
+def worker(lock,state):
+    import fcntl
+    q=queue()
+    with (q.path.parent/'worker.lock').open('a') as handle:
+        fcntl.flock(handle,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        q.recover()
+        while True:
+            time.sleep(1)
+            with lock:
+                if state['status']=='Ejecutando' or not q.ready():
+                    continue
+                state['status']='Ejecutando'
+            try:
+                q.process(execute)
+            finally:
+                with lock:
+                    state.update(status='Listo',output='Consulte la evidencia en Integral')

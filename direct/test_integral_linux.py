@@ -1,0 +1,162 @@
+"""Offline protocol, consent and revision regression suite. No external access."""
+from pathlib import Path
+import json
+import tempfile
+import unittest
+from unittest.mock import patch,Mock
+import os
+import io
+import integral_queue_linux as api
+import integral_panel_linux as ui
+import integral_rules_linux as rules
+import integral_runner_linux as runner
+
+
+class Integral(unittest.TestCase):
+    def setUp(self):
+        tmp=tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root=Path(tmp.name)
+        self.state=self.root/'state'
+        self.device=api.installation(self.state)
+        self.queue=api.Queue(self.state,self.root,self.device)
+        src=self.root/'job-test'
+        src.mkdir()
+        self.blend=src/'demo.blend'
+        self.blend.write_bytes(b'original')
+        self.glb=src/'demo.glb'
+        self.glb.write_bytes(b'glb')
+        self.job=dict(id='case-1',protocol=api.PROTOCOL,device=self.device,action='audit',
+                      project=src.name,revision=str(self.glb.stat().st_mtime_ns))
+
+    def approve(self,job):
+        self.queue.put(job)
+        self.queue.decide(job['id'],api.digest(job),True)
+
+    def test_identity(self):
+        self.assertEqual(self.device,api.installation(self.state))
+        self.assertNotEqual(self.device,api.installation(self.root/'elsewhere'))
+
+    def test_action_contracts(self):
+        for k,v in [('device','windows'),('device','linux-'+'a'*32),('protocol','1'),('project','job-../x'),
+                    ('revision',3),('action','shell'),('id','../'),('approved','true'),('command','foo')]:
+            with self.subTest(k=k),self.assertRaises(ValueError):
+                self.queue.put({**self.job,k:v})
+
+    def test_reference_required(self):
+        with self.assertRaises(ValueError):
+            self.queue.put(dict(self.job,action='materials'))
+
+    def test_recolor(self):
+        proposal=dict(self.job,action='recolor',piece='Silla.01',color='047ABC')
+        self.assertEqual(self.queue.put(proposal),'pending')
+        with self.assertRaises(ValueError):
+            self.queue.put(dict(proposal,id='other',color='notvalid'))
+
+    def test_original_not_followed(self):
+        self.blend.unlink()
+        self.blend.symlink_to(self.glb)
+        with self.assertRaises(ValueError):
+            self.approve(self.job)
+
+    def test_rejected(self):
+        self.queue.put(self.job)
+        with self.assertRaises(ValueError):
+            self.queue.decide('case-1','wrong',True)
+        self.queue.decide('case-1',api.digest(self.job),False)
+        action=Mock()
+        self.assertFalse(self.queue.process(action))
+        action.assert_not_called()
+
+    def test_stale_revision(self):
+        with self.assertRaises(ValueError):
+            self.approve(dict(self.job,revision='1'))
+
+    def test_input_changed_after_approval(self):
+        self.approve(self.job)
+        self.blend.write_bytes(b'changed')
+        action=Mock()
+        self.queue.process(action)
+        action.assert_not_called()
+        self.assertEqual(self.queue.rows()[0]['state'],'blocked')
+
+    def test_idempotency_and_restart(self):
+        for jid in ('first','second'):
+            self.approve(dict(self.job,id=jid))
+        q=api.Queue(self.state,self.root,self.device)
+        calls=[]
+        def run(job,root,inputs):
+            calls.append(job['id'])
+            return {'files':['audit.json']}
+        q.process(run)
+        self.assertEqual(q.put(dict(self.job,id='first')),'done')
+        with self.assertRaises(ValueError):
+            q.put(dict(self.job,id='first',action='step'))
+        q.process(run)
+        self.assertFalse(q.process(run))
+        self.assertEqual(calls,['first','second'])
+        self.assertEqual(self.blend.read_bytes(),b'original')
+
+    def test_crash_does_not_replay(self):
+        self.approve(self.job)
+        with self.queue.db() as db:
+            db.execute("UPDATE jobs SET state='running'")
+        self.queue.recover()
+        self.assertEqual(self.queue.rows()[0]['state'],'interrupted')
+        self.assertFalse(self.queue.process(Mock()))
+
+    def test_failed_runner_does_not_retry(self):
+        self.approve(self.job)
+        self.queue.process(Mock(side_effect=RuntimeError("No engine")))
+        self.assertFalse(self.queue.ready())
+        self.assertIn('No engine',self.queue.rows()[0]['receipt'])
+
+    def test_inbox_routing(self):
+        with patch.object(ui,'queue',return_value=self.queue):
+            with self.assertRaises(ValueError):
+                ui.import_batch(dict(protocol=api.PROTOCOL,jobs=[self.job,dict(self.job,device='windows')]))
+            self.assertFalse(self.queue.rows())
+            ui.import_batch(dict(protocol=api.PROTOCOL,jobs=[self.job]))
+            self.assertEqual(self.queue.rows()[0]['state'],'pending')
+
+    def test_linux_inbox_only(self):
+        import panel_v0925 as p
+        self.assertTrue(p.URL.endswith('/jobs-linux.json'))
+        msg=dict(id='vivienda-windows-60-v01',action='demo',engine='blender',size=3)
+        with patch.dict(p.STATE,pending=None,ticket='current'),patch.object(p.urllib.request,'urlopen',return_value=io.BytesIO(json.dumps(msg).encode())):
+            with self.assertRaises(ValueError):
+                p.receive('current')
+            self.assertIsNone(p.STATE['pending'])
+
+    def test_one_repair_max(self):
+        fix=Mock()
+        with self.assertRaises(ValueError):
+            rules.correction_loop(lambda:['Desk'],fix)
+        fix.assert_called_once()
+        self.assertEqual(rules.correction_loop(lambda:[],fix)['attempts'],0)
+        self.assertEqual(fix.call_count,1)
+
+    def test_contact_is_not_penetration(self):
+        a=((0,0,0),(1,1,1))
+        b=((1,0,0),(2,1,1))
+        self.assertFalse(rules.overlap(a,b))
+        self.assertEqual(rules.partitions({'M03_1':a,'piece':a,'touch':b}),['piece'])
+
+    def test_no_duplicate_tabs(self):
+        import studio_launcher_integrated_linux as launcher
+        with patch.object(launcher.webbrowser,'open') as op,patch.object(launcher.sys,'argv',['launcher']):
+            launcher.reopen()
+            op.assert_not_called()
+            launcher.reopen(first=True)
+            self.assertEqual(op.call_count,2)
+
+    def test_blocked_export_leaves_original(self):
+        with patch.object(runner,'locate',return_value=None),self.assertRaises(RuntimeError):
+            runner.execute(self.job,self.root,api.fingerprints(self.job,self.root))
+        self.assertEqual(len(list(self.root.glob('job-*'))),1)
+        self.assertEqual(self.blend.read_bytes(),b'original')
+        self.assertEqual(len(list(self.root.glob('.working-*/blocked-reason.json'))),1)
+
+
+if __name__=='__main__':
+    unittest.main()
