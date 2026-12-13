@@ -17,7 +17,7 @@ fn valid_open(h:&Box3,o:&Box3)->bool{
 }
 fn id(s:&str)->bool{!s.is_empty()&&s.len()<=64&&s.as_bytes()[0].is_ascii_alphabetic()&&s.bytes().all(|x|x.is_ascii_alphanumeric()||x==b'_')}
 fn validate(lines:&[String])->Result<Vec<String>,String>{
- let mut cuts=BTreeMap::<String,i64>::new();let mut grids=BTreeSet::new();let mut levels=BTreeMap::<String,i64>::new();let mut assignments=BTreeMap::<String,String>::new();let mut structural=BTreeSet::new();let mut boxes=BTreeMap::new();let mut opens:Vec<(String,String,Box3)>=Vec::new();let mut ids=BTreeSet::new();let mut rows=Vec::new();
+ let mut vertical=BTreeSet::new();let mut cuts=BTreeMap::<String,i64>::new();let mut grids=BTreeSet::new();let mut levels=BTreeMap::<String,i64>::new();let mut assignments=BTreeMap::<String,String>::new();let mut structural=BTreeSet::new();let mut boxes=BTreeMap::new();let mut opens:Vec<(String,String,Box3)>=Vec::new();let mut ids=BTreeSet::new();let mut rows=Vec::new();
  for l in lines{
  if l.trim().is_empty()||l.starts_with('#'){continue;}
  let v:Vec<_>=l.split('\t').collect();
@@ -25,6 +25,7 @@ fn validate(lines:&[String])->Result<Vec<String>,String>{
  if v.first()==Some(&"AT"){if v.len()!=3||!id(v[1])||!id(v[2])||assignments.insert(v[1].into(),v[2].into()).is_some(){return Err("invalid or duplicate level assignment".into());}rows.push(l.clone());continue;}
  if v.len()<2||!id(v[1])||!ids.insert(v[1].to_string()){return Err("invalid or duplicate id".into());}
  match v[0]{
+ "VCUT" if v.len()==4=>{let pos=v[3].parse::<i64>().map_err(|_|"invalid vertical cut coordinate")?;if !["X","Y"].contains(&v[2])||!(-1000000..=1000000).contains(&pos)||!vertical.insert((v[2].to_string(),pos))||vertical.len()>20{return Err("invalid or duplicate vertical cut".into());}},
  "GRID" if v.len()==4=>{let pos=v[3].parse::<i64>().map_err(|_|"invalid grid coordinate")?;if !["X","Y"].contains(&v[2])||!(-1000000..=1000000).contains(&pos)||!grids.insert((v[2].to_string(),pos)){return Err("invalid or duplicate grid axis".into());}},
  "LEVEL" if v.len()==3=>{let z=v[2].parse::<i64>().map_err(|_|"invalid level elevation")?;if !(-1000000..=1000000).contains(&z)||levels.values().any(|&x|x==z){return Err("invalid or duplicate elevation".into());}levels.insert(v[1].into(),z);},
  "BOX" if v.len()==8=>{boxes.insert(v[1].to_string(),parse_geom(&v[2..])?);},
@@ -60,5 +61,6 @@ fn lines(a:&[&str])->Vec<String>{a.iter().map(|x|x.to_string()).collect()}
 #[test]fn levels(){assert!(validate(&lines(&["LEVEL\tL0\t0","BOX\tWall\t0\t0\t0\t8000\t200\t2600","AT\tWall\tL0"])).is_ok());assert!(validate(&lines(&["BOX\tWall\t0\t0\t0\t8000\t200\t2600","AT\tWall\tMissing"])).is_err());}
 #[test]fn grids(){let wall="BOX\tWall\t0\t0\t0\t8000\t200\t2600";assert!(validate(&lines(&[wall,"GRID\tA\tX\t0","GRID\tB\tY\t0"])).is_ok());assert!(validate(&lines(&[wall,"GRID\tA\tX\t0","GRID\tB\tX\t0"])).is_err());assert!(validate(&lines(&[wall,"GRID\tA\tZ\t0"])).is_err());}
 #[test]fn cuts(){let w="BOX\tWall\t0\t0\t0\t8000\t200\t2600";assert!(validate(&lines(&[w,"LEVEL\tL0\t0","CUT\tL0\t1200"])).is_ok());assert!(validate(&lines(&[w,"CUT\tMissing\t1200"])).is_err());assert!(validate(&lines(&[w,"LEVEL\tL0\t0","CUT\tL0\t1200","CUT\tL0\t1300"])).is_err());}
+#[test]fn vertical_cuts(){let w="BOX\tWall\t0\t0\t0\t8000\t200\t2600";assert!(validate(&lines(&[w,"VCUT\tAA\tX\t1000","VCUT\tBB\tY\t100"])).is_ok());assert!(validate(&lines(&[w,"VCUT\tAA\tZ\t100"])).is_err());assert!(validate(&lines(&[w,"VCUT\tAA\tX\t100","VCUT\tBB\tX\t100"])).is_err());}
 #[test]fn fractional(){assert!(parse_geom(&["0","0","0","1.5","200","2600"]).is_err());}
 }
