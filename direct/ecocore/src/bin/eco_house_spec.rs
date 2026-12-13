@@ -189,6 +189,17 @@ fn validate_expanded(lines:&[String])->Result<Vec<String>,String>{
  "VCUT" if v.len()==4=>{let pos=v[3].parse::<i64>().map_err(|_|"invalid vertical cut coordinate")?;if !["X","Y"].contains(&v[2])||!(-1000000..=1000000).contains(&pos)||!vertical.insert((v[2].to_string(),pos))||vertical.len()>20{return Err("invalid or duplicate vertical cut".into());}},
  "GRID" if v.len()==4=>{let pos=v[3].parse::<i64>().map_err(|_|"invalid grid coordinate")?;if !["X","Y"].contains(&v[2])||!(-1000000..=1000000).contains(&pos)||!grids.insert((v[2].to_string(),pos)){return Err("invalid or duplicate grid axis".into());}},
  "LEVEL" if v.len()==3=>{let z=v[2].parse::<i64>().map_err(|_|"invalid level elevation")?;if !(-1000000..=1000000).contains(&z)||levels.values().any(|&x|x==z){return Err("invalid or duplicate elevation".into());}levels.insert(v[1].into(),z);},
+ "UPVCROOF" if v.len()==17=>{
+ // UPVCROOF id x y z run rise span sheet_width sheet_length side_lap end_lap thickness min_slope_pct rib_height rib_pitch crest_width
+ let n=v[2..17].iter().map(|x|x.parse::<f64>().map_err(|_|"invalid UPVC roof dimension")).collect::<Result<Vec<_>,_>>()?;
+ let (run,rise,span,w,l,sl,el,t,min_slope,rh,rp,cw)=(n[3],n[4],n[5],n[6],n[7],n[8],n[9],n[10],n[11],n[12],n[13],n[14]);
+ let slope_length=run.hypot(rise);
+ if n.iter().any(|x|!x.is_finite())||n[..3].iter().any(|x|x.abs()>1000000.0)||run<=0.0||rise<=0.0||span<=0.0||run>100000.0||rise>100000.0||span>100000.0||w<=0.0||l<=0.0||sl<0.0||el<0.0||sl>=w||el>=l||t<=0.0||t>20.0||min_slope<=0.0||100.0*rise/run<min_slope||rh<=t||rp<=0.0||cw<=0.0||cw>=rp/2.0||w/rp>100.0{return Err("invalid UPVC roof geometry or minimum slope".into());}
+ let cols=(1.0+((span-w).max(0.0)/(w-sl)).ceil()) as usize;
+ let courses=(1.0+((slope_length-l).max(0.0)/(l-el)).ceil()) as usize;
+ if cols.saturating_mul(courses)>500{return Err("UPVC sheet count exceeds limit".into());}
+ tubes.insert(v[1].into());structural.insert(v[1].into());
+ },
  "FASTENER" if v.len()==13=>{
  // FASTENER id BOLT|NUT|WASHER material x y z diameter length outer_size head_height roll_deg bore
  let n=v[4..13].iter().map(|x|x.parse::<f64>().map_err(|_|"invalid fastener dimension")).collect::<Result<Vec<_>,_>>()?;
