@@ -22,3 +22,8 @@ ChatGPT Web dirige el diseño y la evaluación; Work apoya código y pruebas. Es
 Cada cambio debe registrar commit, prueba, resultado, limitaciones y siguiente paso. Mantener el registro en GitHub y sincronizar Jira únicamente si está autorizado y disponible. No modificar Windows. No confundir prueba de laboratorio con ejecución en el equipo real. No sustituir el buzón histórico compartido.
      
 Siguiente acción: verificar actualización local y catálogo; validar identidad y autorización; solicitar evidencia visual de la revisión elegida. Si el transporte falla, conservar resultados y avanzar con pruebas aisladas sin eludir controles.
+
+## Avance del catálogo
+- Commit bf4dc1a: nombres privados editables, fecha GLB, formatos detectados, enlace con revisión exacta y selectores con nombre. El API anterior conserva su contrato.
+- Se agregó una prueba de regresión para persistencia, escape HTML, revisión obsoleta y conservación de originales. Pendiente ejecutar en ASUS; no se declara validación funcional.
+- Pendiente: miniaturas, categorías, inventario de componentes y comprobación de EcoRender. No publicar nombres privados.
