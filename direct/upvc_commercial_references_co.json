@@ -40,5 +40,55 @@
       ],
       "fixing_note": "3 inch self-drilling screw, washer and cap, crest fixing with predrilling"
     }
-  ]
+  ],
+  "color_references": [
+    {
+      "supplier": "Tejas Trading",
+      "source_url": "https://tejastrading.com.co/tejas-en-upvc-termoacusticas/",
+      "colors": [
+        "blanco",
+        "azul",
+        "verde",
+        "rojo",
+        "terracota",
+        "gris humo"
+      ],
+      "scope": "según perfil; no garantiza todas las combinaciones"
+    },
+    {
+      "supplier": "Solo Tejas",
+      "source_url": "https://solotejas.com/producto/teja-upvc-cresta-alta-2-5-mm/",
+      "colors": [
+        "blanco"
+      ],
+      "lengths_mm": [
+        5900,
+        11800
+      ],
+      "width_mm": 1070,
+      "thickness_mm": 2.5
+    },
+    {
+      "supplier": "Homecenter Colombia / Klar",
+      "source_url": "https://www.homecenter.com.co/homecenter-co/category/cat47283946/tejas-termoacusticas-upvc/?f.product.attribute.Color=blanco%3A%3Aroja%3A%3Averde",
+      "colors": [
+        "verde"
+      ],
+      "lengths_mm": [
+        5900,
+        11800
+      ],
+      "width_mm": 1070,
+      "thickness_mm": 2
+    }
+  ],
+  "preview_palette_srgb": {
+    "Blanco": "E8E8DF",
+    "Azul": "285A91",
+    "Verde": "39704A",
+    "Rojo": "A32932",
+    "Terracota": "A34B35",
+    "GrisHumo": "636970"
+  },
+  "palette_note": "Colores ilustrativos, no mediciones de fábrica ni garantía de disponibilidad."
 }
