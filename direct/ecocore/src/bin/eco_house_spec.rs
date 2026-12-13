@@ -42,6 +42,15 @@ fn validate(lines:&[String])->Result<Vec<String>,String>{
  "VCUT" if v.len()==4=>{let pos=v[3].parse::<i64>().map_err(|_|"invalid vertical cut coordinate")?;if !["X","Y"].contains(&v[2])||!(-1000000..=1000000).contains(&pos)||!vertical.insert((v[2].to_string(),pos))||vertical.len()>20{return Err("invalid or duplicate vertical cut".into());}},
  "GRID" if v.len()==4=>{let pos=v[3].parse::<i64>().map_err(|_|"invalid grid coordinate")?;if !["X","Y"].contains(&v[2])||!(-1000000..=1000000).contains(&pos)||!grids.insert((v[2].to_string(),pos)){return Err("invalid or duplicate grid axis".into());}},
  "LEVEL" if v.len()==3=>{let z=v[2].parse::<i64>().map_err(|_|"invalid level elevation")?;if !(-1000000..=1000000).contains(&z)||levels.values().any(|&x|x==z){return Err("invalid or duplicate elevation".into());}levels.insert(v[1].into(),z);},
+ "PROFILE" if v.len()==15=>{
+ // PROFILE id family material x1 y1 z1 x2 y2 z2 width height web flange roll_deg
+ let n=v[4..15].iter().map(|x|x.parse::<f64>().map_err(|_|"invalid open profile dimension")).collect::<Result<Vec<_>,_>>()?;
+ let (w,h,tw,tf,roll)=(n[6],n[7],n[8],n[9],n[10]);
+ if n.iter().any(|x|!x.is_finite())||n[..6].iter().any(|x|x.abs()>1000000.0)||!["I","H","U","C","L","T"].contains(&v[2])||!id(v[3])||w<=0.0||h<=0.0||w>10000.0||h>10000.0||tw<=0.0||tf<=0.0||tw>=w||tf>=h||(["I","H","U","C"].contains(&v[2])&&2.0*tf>=h)||roll.abs()>360.0{return Err("invalid open profile geometry".into());}
+ let length=((n[3]-n[0]).powi(2)+(n[4]-n[1]).powi(2)+(n[5]-n[2]).powi(2)).sqrt();
+ if !(0.1..=100000.0).contains(&length){return Err("invalid profile length".into());}
+ tubes.insert(v[1].into());structural.insert(v[1].into());
+ },
  "TUBE" if v.len()==14=>{
  // TUBE id shape material x1 y1 z1 x2 y2 z2 outer_w outer_h wall catalog_ref
  let n=v[4..13].iter().map(|x|x.parse::<f64>().map_err(|_|"invalid tube dimension")).collect::<Result<Vec<_>,_>>()?;
@@ -122,5 +131,12 @@ fn lines(a:&[&str])->Vec<String>{a.iter().map(|x|x.to_string()).collect()}
  assert!(validate(&lines(&[a,b,"CURVEDSTAIR\tArc\t0\t0\t0\t500\t1500\t0\t720\t150\t20\tLow\tHigh"])).is_err());
 }
 #[test]fn hollow_profiles(){assert!(validate(&lines(&["TUBE\tP1\tROUND\tSteel\t0\t0\t0\t0\t0\t3000\t48.3\t48.3\t2.6\tCustom"])).is_ok());assert!(validate(&lines(&["TUBE\tP1\tROUND\tSteel\t0\t0\t0\t0\t0\t3000\t48.3\t48.3\t25\tCustom"])).is_err());}
+#[test]fn open_profiles(){
+ for k in ["I","H","U","C","L","T"]{
+ let row=format!("PROFILE\tP1\t{k}\tSteel\t0\t0\t0\t0\t0\t3000\t100\t200\t6\t10\t90");
+ assert!(validate(&[row.clone()]).is_ok());
+ assert!(validate(&[row.replace("\t6\t10\t90","\t100\t10\t90")]).is_err());
+ }
+}
 #[test]fn fractional(){assert!(parse_geom(&["0","0","0","1.5","200","2600"]).is_err());}
 }
