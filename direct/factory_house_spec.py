@@ -136,6 +136,47 @@ for row in rows:
     tube_rows.append(dict(id=ident,profile=kind,material=material,catalog_ref=reference,outer_width_mm=w,outer_height_mm=h,wall_mm=t,length_mm=length,volume_mm3=shape.Volume,corner_model="circular" if kind=="ROUND" else "ideal_sharp",catalog_verified=catalog_meta["document_verified"] if catalog_item else False,catalog_match=catalog_item is not None,catalog_provenance=catalog_meta if catalog_item else None,catalog_edition=catalog_meta["edition"] if catalog_item else None,catalog_source=catalog_meta["source_url"] if catalog_item else None,catalog_kg_m=catalog_item["catalog_kg_m"] if catalog_item else None,catalog_mass_kg=catalog_item["catalog_kg_m"]*length/1000 if catalog_item else None,stock_verified=False))
 if tube_rows:
     (out/"tube_profiles.json").write_text(json.dumps(dict(scope="explicit_hollow_profile_geometry",engineering_verified=False,profiles=tube_rows),indent=2,allow_nan=False),encoding="utf8")
+# Planar round tube bends: exact toroidal wall, no forming deformation.
+bend_rows=[]
+for row in rows:
+    if row[0]!="BENDTUBE":continue
+    ident,material=row[1:3]
+    x,y,z,radius,diameter,wall,start,sweep=map(float,row[3:11])
+    reference=row[11]
+    catalog_item=None
+    catalog_meta=None
+    if reference!="Custom":
+        if tube_catalog is None:tube_catalog=load_tube_catalogs()
+        if reference not in tube_catalog:raise ValueError("Unknown tube catalog reference "+reference)
+        catalog_item,catalog_meta=tube_catalog[reference]
+        if catalog_item["shape"]!="ROUND" or material!=catalog_item["material"] or abs(diameter-catalog_item["outer_width_mm"])>1e-6 or abs(wall-catalog_item["wall_mm"])>1e-6:raise ValueError("Bend stock dimensions do not match reference")
+    origin=App.Vector(x,y,z)
+    axis=App.Vector(0,0,1)
+    outer=Part.makeTorus(radius,diameter/2,origin,axis,-180,180,abs(sweep))
+    inner=Part.makeTorus(radius,diameter/2-wall,origin,axis,-180,180,abs(sweep))
+    shape=outer.cut(inner)
+    shape.rotate(origin,axis,start+min(0,sweep))
+    length=radius*abs(math.radians(sweep))
+    expected=math.pi*((diameter/2)**2-(diameter/2-wall)**2)*length
+    if shape.isNull() or not shape.isValid() or len(shape.Solids)!=1 or not math.isclose(shape.Volume,expected,rel_tol=1e-6,abs_tol=.01):raise ValueError("Invalid hollow bend "+ident)
+    obj=doc.addObject("Part::Feature",ident)
+    obj.Shape=shape
+    if obj.Name!=ident:raise ValueError("Renamed bend "+ident)
+    for prop,value in (("EcoComponentRole","tube_bend"),("EcoMaterial",material),("EcoCatalogRef",reference)):
+        obj.addProperty("App::PropertyString",prop,"EcoBlend")
+        setattr(obj,prop,value)
+    for prop,value in (("EcoBendRadius",radius),("EcoOuterDiameter",diameter),("EcoWallThickness",wall),("EcoCenterlineLength",length)):
+        obj.addProperty("App::PropertyLength",prop,"EcoBlend")
+        setattr(obj,prop,value)
+    for prop,value in (("EcoStartDegrees",start),("EcoSweepDegrees",sweep)):
+        obj.addProperty("App::PropertyFloat",prop,"EcoBlend")
+        setattr(obj,prop,value)
+    roles[ident]="tube_bend"
+    if ident in assignments:level_groups[assignments[ident]].addObject(obj)
+    components.append(obj)
+    bend_rows.append(dict(id=ident,material=material,catalog_ref=reference,catalog_provenance=catalog_meta,center_mm=[x,y,z],center_radius_mm=radius,outer_diameter_mm=diameter,wall_mm=wall,start_deg=start,sweep_deg=sweep,centerline_length_mm=length,volume_mm3=shape.Volume,forming_verified=False))
+if bend_rows:
+    (out/"tube_bends.json").write_text(json.dumps(dict(scope="ideal_planar_round_tube_bends",engineering_verified=False,profiles=bend_rows),indent=2,allow_nan=False),encoding="utf8")
 # Ideal sharp-corner open sections, not certified rolled products.
 open_profile_rows=[]
 for row in rows:
