@@ -1,0 +1,12 @@
+# Synthetic fixture; not for construction. All dimensions mm.
+BOX	Floor	0	0	-150	8000	6000	150
+BOX	WallFront	0	0	0	8000	200	2600
+BOX	WallBack	0	5800	0	8000	200	2600
+BOX	WallLeft	0	200	0	200	5600	2600
+BOX	WallRight	7800	200	0	200	5600	2600
+BOX	Partition	3900	200	0	100	5600	2600
+BOX	Roof	0	0	2600	8000	6000	150
+OPEN	DoorFront	WallFront	1000	-1	0	900	202	2100
+OPEN	WindowFront	WallFront	4000	-1	900	1500	202	1100
+OPEN	WindowBack	WallBack	3000	5799	900	1500	202	1100
+OPEN	DoorInterior	Partition	3899	1500	0	102	900	2100
