@@ -62,7 +62,7 @@ def digest(path):
         for chunk in iter(lambda:f.read(1048576),b""):h.update(chunk)
     return h.hexdigest()
 if digest(out/"cad_meshes.json")!=cad_digest:raise ValueError("CAD revision changed during export")
-files=["cad_meshes.json","demo.FCStd","demo.glb","mep_host_clashes.json","mep_clearance.json","grid_references.json","stair_geometry.json","stair_coordination.json"]
+files=["cad_meshes.json","demo.FCStd","demo.glb","mep_host_clashes.json","mep_clearance.json","grid_references.json","stair_geometry.json","stair_coordination.json","stair_headroom.json"]
 for index_name,scope,prefix in (
     ("section_previews.json","preliminary_horizontal_sections","section_preview_"),
     ("vertical_sections.json","preliminary_vertical_sections","vertical_section_"),
