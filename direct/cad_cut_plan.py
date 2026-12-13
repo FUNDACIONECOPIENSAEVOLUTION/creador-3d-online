@@ -34,6 +34,8 @@ def prepare(job,config):
         raise ValueError("Glass panels require a separate sheet fabrication plan")
     if "anchor_plates.json" in hashes or (job/"anchor_plates.json").exists():
         raise ValueError("Anchor plates require a separate sheet fabrication plan")
+    if "fasteners.json" in hashes or (job/"fasteners.json").exists():
+        raise ValueError("Fasteners require a separate purchased-component schedule")
     pieces={}
     for name,kind,scope in (("tube_profiles.json","tube","explicit_hollow_profile_geometry"),("open_profiles.json","open","ideal_open_profile_geometry")):
         if name not in hashes:
