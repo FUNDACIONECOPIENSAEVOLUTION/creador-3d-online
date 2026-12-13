@@ -98,8 +98,11 @@ def load_tube_catalogs():
             if item["shape"] not in ("ROUND","SQUARE","RECT") or 2*t>=min(w,h) or (item["shape"]!="RECT" and w!=h):raise ValueError("Invalid catalog section")
             result[ident]=(item,dict(country_code=country,manufacturer=catalog["manufacturer"],edition=catalog["edition"],standard=catalog["standard"],source_url=catalog["source_url"],catalog_sha256=hashlib.sha256(raw).hexdigest(),original_units=catalog.get("original_units","mm"),source_designation=item.get("source_designation"),document_verified=bool(catalog.get("document_verified",False))))
     return result
+downpipe_rows=[]
 for row in rows:
-    if row[0]!="TUBE":continue
+    if row[0] not in ("TUBE","DOWNPIPE"):continue
+    downpipe=row[0]=="DOWNPIPE"
+    role="rainwater_downpipe" if downpipe else "tube_profile"
     ident,kind,material=row[1:4]
     x,y,z,ex,ey,ez,w,h,t=map(float,row[4:13])
     reference=row[13]
@@ -126,18 +129,27 @@ for row in rows:
     obj=doc.addObject("Part::Feature",ident)
     obj.Shape=shape
     if obj.Name!=ident:raise ValueError("Renamed tube "+ident)
-    for prop,value in (("EcoComponentRole","tube_profile"),("EcoProfileType",kind),("EcoMaterial",material),("EcoCatalogRef",reference)):
+    for prop,value in (("EcoComponentRole",role),("EcoProfileType",kind),("EcoMaterial",material),("EcoCatalogRef",reference)):
         obj.addProperty("App::PropertyString",prop,"EcoBlend")
         setattr(obj,prop,value)
     for prop,value in (("EcoOuterWidth",w),("EcoOuterHeight",h),("EcoWallThickness",t),("EcoLength",length)):
         obj.addProperty("App::PropertyLength",prop,"EcoBlend")
         setattr(obj,prop,value)
-    roles[ident]="tube_profile"
+    roles[ident]=role
+    if downpipe:
+        finish_colors[ident]=upvc_colors.get(ident,"E8E8DF")
+        obj.addProperty("App::PropertyString","EcoFinishSRGB","EcoBlend");obj.EcoFinishSRGB=finish_colors[ident]
     if ident in assignments:level_groups[assignments[ident]].addObject(obj)
     components.append(obj)
+    if downpipe:
+        area=math.pi*(w/2-t)**2 if kind=="ROUND" else (w-2*t)*(h-2*t)
+        downpipe_rows.append(dict(id=ident,profile=kind,material=material,start_mm=[x,y,z],end_mm=[ex,ey,ez],outer_width_mm=w,outer_height_mm=h,wall_mm=t,length_mm=length,internal_area_mm2=area,volume_mm3=shape.Volume,color_srgb=finish_colors[ident],hydraulic_verified=False,installation_verified=False))
+        continue
     tube_rows.append(dict(id=ident,profile=kind,material=material,catalog_ref=reference,outer_width_mm=w,outer_height_mm=h,wall_mm=t,length_mm=length,volume_mm3=shape.Volume,corner_model="circular" if kind=="ROUND" else "ideal_sharp",catalog_verified=catalog_meta["document_verified"] if catalog_item else False,catalog_match=catalog_item is not None,catalog_provenance=catalog_meta if catalog_item else None,catalog_edition=catalog_meta["edition"] if catalog_item else None,catalog_source=catalog_meta["source_url"] if catalog_item else None,catalog_kg_m=catalog_item["catalog_kg_m"] if catalog_item else None,catalog_mass_kg=catalog_item["catalog_kg_m"]*length/1000 if catalog_item else None,stock_verified=False))
 if tube_rows:
     (out/"tube_profiles.json").write_text(json.dumps(dict(scope="explicit_hollow_profile_geometry",engineering_verified=False,profiles=tube_rows),indent=2,allow_nan=False),encoding="utf8")
+if downpipe_rows:
+    (out/"rainwater_downpipes.json").write_text(json.dumps(dict(scope="explicit_hollow_rainwater_downpipes",engineering_verified=False,pipes=downpipe_rows),indent=2,allow_nan=False),encoding="utf8")
 # Planar round tube bends: exact toroidal wall, no forming deformation.
 bend_rows=[]
 for row in rows:
