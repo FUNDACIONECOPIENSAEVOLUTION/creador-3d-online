@@ -6,13 +6,50 @@ param(
  [string]$Projects = 'D:\EcoBlend-Studio\ConstructionTests',
  [string]$HouseSpec = '',
  [string]$MepSpec = '',
- [switch]$MepRegression
+ [switch]$MepRegression,
+ [switch]$BimProbeOnly
 )
 $ErrorActionPreference = 'Stop'
 $Direct = $PSScriptRoot
 $Manifest = Join-Path $Direct 'ecocore\Cargo.toml'
-foreach ($p in @($FreeCADCmd,$Blender,$Manifest)) {
+$Required = if ($BimProbeOnly) { @($FreeCADCmd) } else { @($FreeCADCmd,$Blender,$Manifest) }
+foreach ($p in $Required) {
  if (!(Test-Path -LiteralPath $p -PathType Leaf)) { throw "Missing required file: $p" }
+}
+if ($BimProbeOnly) {
+ New-Item -ItemType Directory -Force -Path $Projects | Out-Null
+ $ProbeDir = Join-Path $Projects ("bim-probe-" + [Guid]::NewGuid().ToString("N"))
+ New-Item -ItemType Directory -Path $ProbeDir | Out-Null
+ $Probe = Join-Path $ProbeDir 'probe.py'
+ $env:ECO_BIM_PROBE_OUT = Join-Path $ProbeDir 'capabilities.json'
+ @'
+import FreeCAD as App
+import importlib, inspect, json, os
+from pathlib import Path
+report={"version":list(App.Version()),"gui":bool(App.GuiUp),"scope":"import_and_callable_discovery_only","geometry_verified":False,"modules":{}}
+for name in ("Part","Arch","ArchPipe","Bim","nativeifc","ifcopenshell","TechDraw"):
+    item={}
+    try:
+        mod=importlib.import_module(name)
+        item["imported"]=True
+        item["callables"]={}
+        for attr in ("makePipe","makePipeConnector","makeWall","makeStructure","makeWindow","makeOpening"):
+            func=getattr(mod,attr,None)
+            if callable(func):
+                try: item["callables"][attr]=str(inspect.signature(func))
+                except (TypeError,ValueError): item["callables"][attr]="signature unavailable"
+    except Exception as exc:
+        item={"imported":False,"error":str(exc)[:500]}
+    report["modules"][name]=item
+Path(os.environ["ECO_BIM_PROBE_OUT"]).write_text(json.dumps(report,indent=2),encoding="utf8")
+'@ | Set-Content -LiteralPath $Probe -Encoding UTF8
+ try {
+  $Process = Start-Process -FilePath $FreeCADCmd -ArgumentList ('"' + $Probe + '"') -PassThru -NoNewWindow -RedirectStandardOutput (Join-Path $ProbeDir 'stdout.log') -RedirectStandardError (Join-Path $ProbeDir 'stderr.log')
+  if (!$Process.WaitForExit(120000)) { $Process.Kill(); $Process.WaitForExit(); throw 'BIM capability probe timed out' }
+  if ($Process.ExitCode -ne 0 -or !(Test-Path -LiteralPath $env:ECO_BIM_PROBE_OUT)) { throw "BIM capability probe failed: $ProbeDir" }
+  Get-Content -LiteralPath $env:ECO_BIM_PROBE_OUT -Raw
+ } finally { Remove-Item Env:ECO_BIM_PROBE_OUT -ErrorAction SilentlyContinue }
+ return
 }
 Get-Command cargo -ErrorAction Stop | Out-Null
 New-Item -ItemType Directory -Force -Path $Projects | Out-Null
