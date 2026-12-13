@@ -6,6 +6,7 @@ param(
  [string]$Projects = 'D:\EcoBlend-Studio\ConstructionTests',
  [string]$HouseSpec = '',
  [string]$MepSpec = '',
+ [string]$ClearanceSpec = '',
  [switch]$MepRegression,
  [switch]$BimProbeOnly
 )
@@ -55,19 +56,23 @@ Get-Command cargo -ErrorAction Stop | Out-Null
 New-Item -ItemType Directory -Force -Path $Projects | Out-Null
 $Target = Join-Path $Projects 'rust-target'
 if ($MepRegression) {
- if ($HouseSpec -or $MepSpec) { throw 'MepRegression uses bundled synthetic fixtures only' }
+ if ($HouseSpec -or $MepSpec -or $ClearanceSpec) { throw 'MepRegression uses bundled synthetic fixtures only' }
  $HouseSpec = Join-Path $Direct 'construction_example_mm.tsv'
  $MepSpec = Join-Path $Direct 'construction_mep_example_m.tsv'
+ $ClearanceSpec = Join-Path $Direct 'construction_clearance_example_mm.tsv'
 }
 if ($MepSpec -and !$HouseSpec) { throw 'MEP requires HouseSpec' }
-foreach ($p in @($HouseSpec,$MepSpec)) { if ($p -and !(Test-Path -LiteralPath $p -PathType Leaf)) { throw "Missing input: $p" } }
+if ($ClearanceSpec -and !$MepSpec) { throw "Clearance requires MepSpec" }
+foreach ($p in @($HouseSpec,$MepSpec,$ClearanceSpec)) { if ($p -and !(Test-Path -LiteralPath $p -PathType Leaf)) { throw "Missing input: $p" } }
 & cargo test --offline --manifest-path $Manifest --target-dir $Target --bin eco_scale --bin eco_mep --bin ecoia_mission --bin eco_house_spec
 if ($LASTEXITCODE -ne 0) { throw 'Rust unit tests failed' }
 & cargo build --offline --release --manifest-path $Manifest --target-dir $Target --bin eco_factory --bin eco_scale --bin eco_house_spec --bin eco_mep
 if ($LASTEXITCODE -ne 0) { throw 'Rust build failed' }
 $Exe = Join-Path $Target 'release\eco_factory.exe'
 $Before = @(Get-ChildItem -LiteralPath $Projects -Directory -Filter 'job-construction-*' | ForEach-Object FullName)
-if ($MepSpec) {
+if ($ClearanceSpec) {
+ & $Exe $FreeCADCmd $Blender $Direct $Projects $HouseSpec $MepSpec $ClearanceSpec
+} elseif ($MepSpec) {
  & $Exe $FreeCADCmd $Blender $Direct $Projects $HouseSpec $MepSpec
 } elseif ($HouseSpec) {
  & $Exe $FreeCADCmd $Blender $Direct $Projects $HouseSpec
@@ -80,6 +85,15 @@ if ($MepSpec) {
  if ($New.Count -ne 1) { throw 'Cannot uniquely identify new test output' }
  $Report = Get-Content -LiteralPath (Join-Path $New[0].FullName 'mep_host_clashes.json') -Raw | ConvertFrom-Json
  if ($Report.intersection_errors -ne 0 -or $Report.engineering_verified -ne $false) { throw 'Unexpected audit status' }
+ if ($ClearanceSpec) {
+  $Clear = Get-Content -LiteralPath (Join-Path $New[0].FullName 'mep_clearance.json') -Raw | ConvertFrom-Json
+  if ($Clear.engineering_verified -ne $false -or @($Clear.checks | Where-Object status -eq 'measurement_failed').Count -gt 0) { throw 'Clearance measurement audit failed' }
+  if ($MepRegression) {
+   $Fail = @($Clear.checks | Where-Object { $_.route_a -eq 'E_Clash' -and $_.route_b -eq 'E_Opening' -and $_.status -eq 'below_requirement' -and [Math]::Abs($_.distance_mm - 1060) -lt 1 })
+   $Pass = @($Clear.checks | Where-Object { $_.route_a -eq 'W_Clear' -and $_.route_b -eq 'H_Clear' -and $_.status -eq 'meets_input_requirement' })
+   if ($Fail.Count -ne 1 -or $Pass.Count -ne 1 -or @($Clear.checks).Count -ne 2) { throw 'Synthetic clearance regression failed' }
+  }
+ }
  if ($MepRegression) {
   $Hits = @($Report.issues | Where-Object { $_.route_id -eq 'E_Clash' -and $_.host_id -eq 'Partition' -and $_.overlap_mm3 -gt 0 })
   if ($Hits.Count -ne 1 -or $Report.issue_count -ne 1) { throw 'Synthetic clash regression failed' }
