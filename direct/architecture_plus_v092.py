@@ -117,27 +117,34 @@ def main():
     if a.demo==bool(a.spec): p.error("Seleccione --demo o --spec")
     spec=DEMO if a.demo else json.loads(a.spec.read_text(encoding="utf-8-sig"))
     pieces,surfaces=build(spec)
-    ROOT.mkdir(exist_ok=True); out=pathlib.Path(tempfile.mkdtemp(prefix="job-",dir=ROOT))
+    ROOT.mkdir(exist_ok=True); out=pathlib.Path(tempfile.mkdtemp(prefix="architecture-staging-",dir=ROOT))
     report={"units":"m","demo":a.demo,"spec":spec,"surfaces":surfaces,"pieces":pieces,"limitations":["Una planta rectangular","Cubierta plana opcional; sin calculo estructural ni materiales fotograficos","No es plano de construccion"]}
     (out/"surface_inventory.json").write_text(json.dumps(report,indent=2,ensure_ascii=False),encoding="utf-8")
     w,d=spec["width"],spec["depth"]; k=340/max(w,d); X=70; Y=60; W=w*k; D=d*k
     svg=f'<svg xmlns="http://www.w3.org/2000/svg" width="500" height="470" viewBox="0 0 500 470"><rect width="500" height="470" fill="white"/><g font-family="Arial" font-size="13" fill="#173e3b"><text x="20" y="25">EcoBlend - mapa de referencias (frente abajo)</text><rect x="{X}" y="{Y}" width="{W}" height="{D}" fill="#e2f1ee" stroke="#173e3b" stroke-width="3"/><text x="{X+W/2}" y="{Y+D+20}" text-anchor="middle">F01 Frente</text><text x="{X+W/2}" y="{Y-10}" text-anchor="middle">F02 Posterior</text><text x="{X-8}" y="{Y+D/2}" text-anchor="end">F03</text><text x="{X+W+8}" y="{Y+D/2}">F04</text><text x="{X+W/2}" y="{Y+D/2}" text-anchor="middle">P01 Piso / C01 Cubierta</text></g></svg>'
     (out/"surface_map.svg").write_text(svg,encoding="utf-8")
     (out/"interior_plan.svg").write_text(interior_svg(spec,pieces),encoding="utf-8")
-    engines=["blender","freecad"] if a.engine=="both" else [a.engine]; results={}
+    engines=["freecad"] if a.engine=="freecad" else ["freecad","blender"]; results={}
+    # CAD geometry is authoritative, including when a visual-only output is requested.
     for engine in engines:
         exe=locate(engine)
-        if not exe: results[engine]=False; continue
+        if not exe: results[engine]=False; break
         if engine=="blender":
-            script=f"""import bpy, pathlib
+            script=f"""import bpy, pathlib, json, csv
 out=pathlib.Path({str(out)!r})
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.scene.unit_settings.system='METRIC'
-for p in {pieces!r}:
-    bpy.ops.mesh.primitive_cube_add(size=1,location=[x+s/2 for x,s in zip(p['xyz'],p['size'])])
-    o=bpy.context.object
-    o.name=p['id']; o.data.name=p['id']; o.dimensions=p['size']
-    bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
+bpy.context.scene.unit_settings.scale_length=1.0
+cad=json.loads((out/'cad_meshes.json').read_text(encoding='utf-8'))
+assert cad['units']=='mm'
+for p in cad['meshes']:
+    mesh=bpy.data.meshes.new(p['id'])
+    mesh.from_pydata([[v/1000 for v in point] for point in p['vertices_mm']],[],p['faces'])
+    if mesh.validate(): raise RuntimeError('Invalid CAD mesh '+p['id'])
+    mesh.update()
+    o=bpy.data.objects.new(p['id'],mesh)
+    bpy.context.scene.collection.objects.link(o)
+    o['eco_cad_id']=p['cad_id']
     key='Roof' if p['id']=='C01' else 'Floor' if p['id']=='P01' or p['id'].endswith('-P') else 'Wall'
     mat=bpy.data.materials.get(key)
     if not mat:
@@ -146,12 +153,17 @@ for p in {pieces!r}:
         mat.use_nodes=True
         mat.node_tree.nodes.get('Principled BSDF').inputs['Base Color'].default_value=(*p['color'],1)
     o.data.materials.append(mat)
+with (out/'visual_m.tsv').open('w',encoding='utf-8',newline='') as f:
+    writer=csv.writer(f,delimiter='\\t',lineterminator='\\n')
+    for o in bpy.context.scene.objects:
+        pts=[o.matrix_world @ v.co for v in o.data.vertices]
+        writer.writerow([o['eco_cad_id'],*[min(v[i] for v in pts) for i in range(3)],*[max(v[i] for v in pts) for i in range(3)]])
 bpy.ops.wm.save_as_mainfile(filepath=str(out/'demo.blend'))
 bpy.ops.export_scene.gltf(filepath=str(out/'demo.glb'),export_format='GLB',export_extras=True)
 """
-            cmd=[exe,"--background","--threads",os.environ.get("ECOBLEND_THREADS","0"),"--factory-startup","--disable-autoexec","--python-exit-code","1","--python"]; expected=["demo.blend","demo.glb"]
+            cmd=[exe,"--background","--threads",os.environ.get("ECOBLEND_THREADS","0"),"--factory-startup","--disable-autoexec","--python-exit-code","1","--python"]; expected=["demo.blend","demo.glb","visual_m.tsv"]
         else:
-            script=f"""import FreeCAD as App, Part, pathlib
+            script=f"""import FreeCAD as App, Part, pathlib, json, csv
 out=pathlib.Path({str(out)!r})
 doc=App.newDocument('Architecture')
 objects=[]
@@ -165,14 +177,36 @@ doc.recompute()
 assert all(o.Shape.isValid() and o.Shape.Volume>0 for o in objects)
 doc.saveAs(str(out/'demo.FCStd'))
 Part.export(objects,str(out/'demo.step'))
+meshes=[]
+with (out/'cad_mm.tsv').open('w',encoding='utf-8',newline='') as f:
+    writer=csv.writer(f,delimiter='\\t',lineterminator='\\n')
+    for o,p in zip(objects,{pieces!r}):
+        b=o.Shape.BoundBox
+        writer.writerow([o.Name,b.XMin,b.YMin,b.ZMin,b.XMax,b.YMax,b.ZMax])
+        v,tri=o.Shape.tessellate(0.5)
+        meshes.append(dict(id=p['id'],cad_id=o.Name,color=p['color'],vertices_mm=[list(x) for x in v],faces=[list(x) for x in tri]))
+(out/'cad_meshes.json').write_text(json.dumps(dict(units='mm',meshes=meshes),allow_nan=False),encoding='utf-8')
 """
-            cmd=[exe]; expected=["demo.FCStd","demo.step"]
+            cmd=[exe]; expected=["demo.FCStd","demo.step","cad_meshes.json","cad_mm.tsv"]
         path=out/(engine+"_build.py"); path.write_text(script,encoding="utf-8")
         with (out/(engine+".log")).open("w",encoding="utf-8") as log:
             try:
                 proc=subprocess.run(cmd+[str(path)],cwd=out,stdout=log,stderr=subprocess.STDOUT,timeout=240)
                 results[engine]=proc.returncode==0 and all((out/f).is_file() and (out/f).stat().st_size>0 for f in expected)
             except subprocess.TimeoutExpired: results[engine]=False
+        if not results[engine]: break
+    if results.get("blender"):
+        audit=pathlib.Path(__file__).resolve().parent/"ecocore"/"target"/"release"/("eco_scale.exe" if os.name=="nt" else "eco_scale")
+        if audit.is_file():
+            with (out/"scale.log").open("w",encoding="utf-8") as log:
+                results["scale"]=subprocess.run([str(audit),str(out/"cad_mm.tsv"),str(out/"visual_m.tsv"),"1"],stdout=log,stderr=subprocess.STDOUT,timeout=30).returncode==0
+        else:
+            results["scale"]=False
+            (out/"scale.log").write_text("ECO-SCALE not compiled; dimensional acceptance pending",encoding="utf-8")
+    if all(results.values()):
+        dest=ROOT/("job-"+out.name.removeprefix("architecture-staging-"))
+        if dest.exists(): raise FileExistsError(dest)
+        out.rename(dest);out=dest
     print(json.dumps({"ok":all(results.values()),"folder":str(out),"engines":results,"pieces":len(pieces),"surfaces":len(surfaces)}))
     if not all(results.values()): sys.exit(1)
 if __name__=="__main__": main()
