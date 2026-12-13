@@ -1,0 +1,8 @@
+# Synthetic coordination fixture, NOT an approved stair design.
+LEVEL	Lower	0
+LEVEL	Upper	3000
+STAIR	Flight1	0	0	0	X+	1000	280	150	20	Lower	Upper
+SLAB	Obstruction	4000	0	2500	1600	1000	200
+BOX	ClearWall	0	2000	0	5600	200	3000
+AT	Obstruction	Upper
+AT	ClearWall	Lower
