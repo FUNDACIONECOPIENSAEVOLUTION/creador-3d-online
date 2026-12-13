@@ -69,6 +69,41 @@ for ident,(v,openings) in boxes.items():
         obj.EcoLevelId=level
         level_groups[level].addObject(obj)
     components.append(obj)
+# Hollow profiles: explicit outer dimensions and wall thickness in mm.
+# Rectangular sections use ideal sharp corners until catalog corner radii are supplied.
+tube_rows=[]
+for row in rows:
+    if row[0]!="TUBE":continue
+    ident,kind,material=row[1:4]
+    x,y,z,ex,ey,ez,w,h,t=map(float,row[4:13])
+    reference=row[13]
+    start=App.Vector(x,y,z)
+    direction=App.Vector(ex,ey,ez)-start
+    length=direction.Length
+    if kind=="ROUND":
+        outer=Part.makeCylinder(w/2,length)
+        inner=Part.makeCylinder(w/2-t,length+2,App.Vector(0,0,-1))
+    else:
+        outer=Part.makeBox(w,h,length,App.Vector(-w/2,-h/2,0))
+        inner=Part.makeBox(w-2*t,h-2*t,length+2,App.Vector(-w/2+t,-h/2+t,-1))
+    shape=outer.cut(inner)
+    if shape.isNull() or not shape.isValid() or shape.Volume<=0:raise ValueError("Invalid hollow tube "+ident)
+    shape.Placement=App.Placement(start,App.Rotation(App.Vector(0,0,1),direction))
+    obj=doc.addObject("Part::Feature",ident)
+    obj.Shape=shape
+    if obj.Name!=ident:raise ValueError("Renamed tube "+ident)
+    for prop,value in (("EcoComponentRole","tube_profile"),("EcoProfileType",kind),("EcoMaterial",material),("EcoCatalogRef",reference)):
+        obj.addProperty("App::PropertyString",prop,"EcoBlend")
+        setattr(obj,prop,value)
+    for prop,value in (("EcoOuterWidth",w),("EcoOuterHeight",h),("EcoWallThickness",t),("EcoLength",length)):
+        obj.addProperty("App::PropertyLength",prop,"EcoBlend")
+        setattr(obj,prop,value)
+    roles[ident]="tube_profile"
+    if ident in assignments:level_groups[assignments[ident]].addObject(obj)
+    components.append(obj)
+    tube_rows.append(dict(id=ident,profile=kind,material=material,catalog_ref=reference,outer_width_mm=w,outer_height_mm=h,wall_mm=t,length_mm=length,volume_mm3=shape.Volume,corner_model="circular" if kind=="ROUND" else "ideal_sharp",catalog_verified=False))
+if tube_rows:
+    (out/"tube_profiles.json").write_text(json.dumps(dict(scope="explicit_hollow_profile_geometry",engineering_verified=False,profiles=tube_rows),indent=2,allow_nan=False),encoding="utf8")
 # Straight solid stair envelope from explicitly supplied dimensions.
 # This is a geometric study, not a native BIM stair or code-compliant design.
 stair_rows=[]
