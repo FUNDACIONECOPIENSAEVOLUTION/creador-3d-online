@@ -141,11 +141,32 @@ if ($LevelRegression) {
   $Sheets = @($Index.sheets | Where-Object { $_.level -eq $Level -and $_.cut_z_mm -eq $Expected[$Level] -and $_.cut_source -eq 'explicit' -and $_.section_edges -gt 0 })
   if ($Sheets.Count -ne 1) { throw "Invalid section: $Level" }
   $Sheet = $Sheets[0]
-  if ($Sheet.file -notmatch '^section_preview_[0-9]{2}\.svg
-# Does not install or replace EcoBlend, ECOdot, FreeCAD, or Blender.
-) { throw 'Invalid section filename' }
+  if ($Sheet.file -notmatch '^section_preview_[0-9]{2}\.svg$') { throw 'Invalid section filename' }
   $Hash = (Get-FileHash -LiteralPath (Join-Path $Root $Sheet.file) -Algorithm SHA256).Hash.ToLowerInvariant()
   if ($Hash -ne $Sheet.sha256 -or $Hash -ne $Snapshot.sha256.($Sheet.file)) { throw "Section hash mismatch: $Level" }
+ }
+ $Vertical = Get-Content -LiteralPath (Join-Path $Root 'vertical_sections.json') -Raw | ConvertFrom-Json
+ if ($Vertical.cad_revision -ne $CadHash -or $Vertical.engineering_verified -ne $false -or @($Vertical.sheets).Count -ne 2) { throw 'Invalid vertical section index' }
+ $Axes = @{SectionAA='X'; SectionBB='Y'}
+ foreach ($Id in $Axes.Keys) {
+  $Found = @($Vertical.sheets | Where-Object { $_.id -eq $Id -and $_.axis -eq $Axes[$Id] -and $_.coordinate_mm -eq 500 -and $_.section_edges -gt 0 })
+  if ($Found.Count -ne 1) { throw "Invalid vertical section: $Id" }
+  $Sheet = $Found[0]
+  if ($Sheet.file -notmatch '^vertical_section_[0-9]{2}\.svg$') { throw 'Invalid vertical filename' }
+  $Hash = (Get-FileHash -LiteralPath (Join-Path $Root $Sheet.file) -Algorithm SHA256).Hash.ToLowerInvariant()
+  if ($Hash -ne $Sheet.sha256 -or $Hash -ne $Snapshot.sha256.($Sheet.file)) { throw "Vertical hash mismatch: $Id" }
+ }
+ $Elev = Get-Content -LiteralPath (Join-Path $Root 'elevation_previews.json') -Raw | ConvertFrom-Json
+ if ($Elev.cad_revision -ne $CadHash -or $Elev.engineering_verified -ne $false) { throw 'Invalid elevation revision' }
+ if ($Elev.status -ne 'generated_unverified' -or @($Elev.sheets).Count -ne 4 -or @($Elev.errors).Count -ne 0) {
+  throw "TechDraw elevation regression incomplete: $Root"
+ }
+ foreach ($Name in @('Xminus','Xplus','Yminus','Yplus')) {
+  $Filename = "elevation_$Name.svg"
+  $Found = @($Elev.sheets | Where-Object { $_.file -eq $Filename -and $_.visible_edges -gt 0 })
+  if ($Found.Count -ne 1) { throw "Invalid elevation: $Name" }
+  $Hash = (Get-FileHash -LiteralPath (Join-Path $Root $Filename) -Algorithm SHA256).Hash.ToLowerInvariant()
+  if ($Hash -ne $Found[0].sha256 -or $Hash -ne $Snapshot.sha256.($Filename)) { throw "Elevation hash mismatch: $Name" }
  }
  Write-Host "Multilevel section regression completed: $Root"
 }
