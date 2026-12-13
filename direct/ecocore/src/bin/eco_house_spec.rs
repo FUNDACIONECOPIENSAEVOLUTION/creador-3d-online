@@ -176,10 +176,12 @@ fn validate(lines:&[String])->Result<Vec<String>,String>{
  validate_expanded(&expanded)
 }
 fn validate_expanded(lines:&[String])->Result<Vec<String>,String>{
+ let mut upvc_ids=BTreeSet::<String>::new();let mut upvc_colors=BTreeMap::<String,String>::new();
  let mut tubes=BTreeSet::<String>::new();let mut links=Vec::<(String,String,String)>::new();let mut linked=BTreeSet::new();let mut flights=BTreeMap::<String,Flight>::new();let mut landings=BTreeMap::<String,Box3>::new();let mut headroom=BTreeMap::<String,i64>::new();let mut stairs=BTreeSet::<String>::new();let mut stair_ends=Vec::<(String,String,i64,i64)>::new();let mut vertical=BTreeSet::new();let mut cuts=BTreeMap::<String,i64>::new();let mut grids=BTreeSet::new();let mut levels=BTreeMap::<String,i64>::new();let mut assignments=BTreeMap::<String,String>::new();let mut structural=BTreeSet::new();let mut boxes=BTreeMap::new();let mut opens:Vec<(String,String,Box3)>=Vec::new();let mut ids=BTreeSet::new();let mut rows=Vec::new();
  for l in lines{
  if l.trim().is_empty()||l.starts_with('#'){continue;}
  let v:Vec<_>=l.split('\t').collect();
+ if v.first()==Some(&"UPVCCOLOR"){if v.len()!=3||!id(v[1])||v[2].len()!=6||!v[2].bytes().all(|b|b.is_ascii_hexdigit())||upvc_colors.insert(v[1].into(),v[2].into()).is_some(){return Err("invalid or duplicate UPVC color".into());}rows.push(l.clone());continue;}
  if v.first()==Some(&"STAIRLINK"){if v.len()!=4||!v[1..].iter().all(|x|id(x))||v[1]==v[3]||!linked.insert((v[1].to_string(),v[2].to_string(),v[3].to_string())){return Err("invalid or duplicate stair link".into());}links.push((v[1].into(),v[2].into(),v[3].into()));rows.push(l.clone());continue;}
  if v.first()==Some(&"HEADROOM"){if v.len()!=3||!id(v[1]){return Err("invalid headroom record".into());}let h=v[2].parse::<i64>().map_err(|_|"invalid headroom height")?;if !(1..=10000).contains(&h)||headroom.insert(v[1].into(),h).is_some(){return Err("invalid or duplicate headroom requirement".into());}rows.push(l.clone());continue;}
  if v.first()==Some(&"CUT"){if v.len()!=3||!id(v[1]){return Err("invalid cut record".into());}let z=v[2].parse::<i64>().map_err(|_|"invalid cut elevation")?;if !(-1000000..=1000000).contains(&z)||cuts.insert(v[1].into(),z).is_some()||cuts.len()>20{return Err("invalid or duplicate cut elevation".into());}rows.push(l.clone());continue;}
@@ -190,6 +192,7 @@ fn validate_expanded(lines:&[String])->Result<Vec<String>,String>{
  "GRID" if v.len()==4=>{let pos=v[3].parse::<i64>().map_err(|_|"invalid grid coordinate")?;if !["X","Y"].contains(&v[2])||!(-1000000..=1000000).contains(&pos)||!grids.insert((v[2].to_string(),pos)){return Err("invalid or duplicate grid axis".into());}},
  "LEVEL" if v.len()==3=>{let z=v[2].parse::<i64>().map_err(|_|"invalid level elevation")?;if !(-1000000..=1000000).contains(&z)||levels.values().any(|&x|x==z){return Err("invalid or duplicate elevation".into());}levels.insert(v[1].into(),z);},
  "UPVCFIX" if v.len()==16=>{
+ upvc_ids.insert(v[1].into());
  // UPVCFIX id SELFDRILL|THROUGH material x y z screw_d screw_length head_af head_h washer_od washer_h cap_od cap_h nut_h
  let n=v[4..16].iter().map(|x|x.parse::<f64>().map_err(|_|"invalid roofing kit dimension")).collect::<Result<Vec<_>,_>>()?;
  let (d,l,af,h,wo,wh,co,ch,nh)=(n[3],n[4],n[5],n[6],n[7],n[8],n[9],n[10],n[11]);
@@ -197,6 +200,7 @@ fn validate_expanded(lines:&[String])->Result<Vec<String>,String>{
  tubes.insert(v[1].into());structural.insert(v[1].into());
  },
  "UPVCROOF" if v.len()==17=>{
+ upvc_ids.insert(v[1].into());
  // UPVCROOF id x y z run rise span sheet_width sheet_length side_lap end_lap thickness min_slope_pct rib_height rib_pitch crest_width
  let n=v[2..17].iter().map(|x|x.parse::<f64>().map_err(|_|"invalid UPVC roof dimension")).collect::<Result<Vec<_>,_>>()?;
  let (run,rise,span,w,l,sl,el,t,min_slope,rh,rp,cw)=(n[3],n[4],n[5],n[6],n[7],n[8],n[9],n[10],n[11],n[12],n[13],n[14]);
@@ -285,6 +289,7 @@ fn validate_expanded(lines:&[String])->Result<Vec<String>,String>{
  _=>return Err("invalid record".into())
  } rows.push(l.clone());
  }
+ if upvc_colors.keys().any(|k|!upvc_ids.contains(k)){return Err("UPVC color target missing".into());}
  for stair in headroom.keys(){if !stairs.contains(stair){return Err("headroom stair missing".into());}}
  for level in cuts.keys(){if !levels.contains_key(level){return Err("cut level missing".into());}}
  for (component,level) in &assignments {if (!boxes.contains_key(component)&&!tubes.contains(component))||!levels.contains_key(level){return Err("unknown component or level".into());}}
@@ -415,6 +420,14 @@ fn lines(a:&[&str])->Vec<String>{a.iter().map(|x|x.to_string()).collect()}
  let kit="UPVCFIX\tK1\tSELFDRILL\tSteel\t0\t0\t0\t6.3\t76.2\t10\t4\t16\t2\t24\t8\t0";
  assert!(validate(&lines(&[kit])).is_ok());
  assert!(validate(&lines(&[&kit.replace("SELFDRILL","THROUGH")])).is_err());
+}
+#[test]fn upvc_colors(){
+ let roof="UPVCROOF\tR1\t0\t0\t0\t5000\t1000\t3000\t1070\t5900\t70\t200\t2.5\t15\t37\t250\t40";
+ let color="UPVCCOLOR\tR1\tA34B35";
+ assert!(validate(&lines(&[roof,color])).is_ok());
+ assert!(validate(&lines(&[roof,color,color])).is_err());
+ assert!(validate(&lines(&[roof,"UPVCCOLOR\tR2\tFFFFFF"])).is_err());
+ assert!(validate(&lines(&[roof,"UPVCCOLOR\tR1\tZZZZZZ"])).is_err());
 }
 #[test]fn fractional(){assert!(parse_geom(&["0","0","0","1.5","200","2600"]).is_err());}
 }
