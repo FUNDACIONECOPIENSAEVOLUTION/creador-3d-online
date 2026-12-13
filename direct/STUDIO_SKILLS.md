@@ -86,3 +86,8 @@ Distinguir renders de fotografías reales. No inventar prestaciones comerciales.
 - Piloto Studio Roguelike Cosmic VFX (https://assetstore.unity.com/packages/vfx/particles/spells/roguelike-cosmic-vfx-412630): activo comercial bajo EULA, solo referencia; no redistribuir en EcoBlend ni GitHub.
 - Effekseer (https://github.com/effekseer/Effekseer) y Godot: candidatos abiertos para VFX reutilizables en Games, Product y ECOdot. Verificar licencias individuales de assets y compatibilidad de runtime. Preferir partículas CPU limitadas, atlas pequeños, efectos bajo demanda y apagado al salir; probar WebGL/Godot en Intel HD antes de habilitar. GLB conserva geometría/animaciones compatibles, no sistemas de partículas de motor; mantener receta y exportaciones por destino.
 - Estado: procedimientos adoptados, motores externos no instalados ni probados. No promover a estable sin regresiones y auditoría de licencia, versiones y rendimiento.
+
+## Construction — niveles explícitos
+- TSV `LEVEL id elevation_mm` define una cota de referencia; `AT component_id level_id` asigna un sólido existente. Las coordenadas geométricas siguen siendo absolutas en mm; no sumar la elevación al sólido.
+- La asignación es explícita, no inferida por altura; elementos que atraviesan varios pisos requieren revisión. Las rutas MEP todavía no reciben asignaciones de nivel en este formato. El agrupamiento CAD no equivale a IFC BuildingStorey ni a navegación multinivel validada.
+- Usar construction_levels_example_mm.tsv como regresión sintética; comprobar grupos, propiedades y extras GLB antes de promoción estable.
