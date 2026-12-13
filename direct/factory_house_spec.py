@@ -34,7 +34,7 @@ for ident,z in levels.items():
     group.EcoElevation=z
     level_groups[ident]=group
 for row in rows:
-    if row[0] in ("BOX","FOUNDATION","COLUMN","BEAM","SLAB"):
+    if row[0] in ("BOX","FOUNDATION","COLUMN","BEAM","SLAB","LANDING"):
         boxes[row[1]]=(list(map(int,row[2:])),[])
         roles[row[1]]=row[0].lower() if row[0]!="BOX" else "architecture"
 for row in rows:
