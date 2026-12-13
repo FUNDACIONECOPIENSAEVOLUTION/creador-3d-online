@@ -72,11 +72,21 @@ for ident,(v,openings) in boxes.items():
 # Hollow profiles: explicit outer dimensions and wall thickness in mm.
 # Rectangular sections use ideal sharp corners until catalog corner radii are supplied.
 tube_rows=[]
+tube_catalog=None
 for row in rows:
     if row[0]!="TUBE":continue
     ident,kind,material=row[1:4]
     x,y,z,ex,ey,ez,w,h,t=map(float,row[4:13])
     reference=row[13]
+    catalog_item=None
+    if reference!="Custom":
+        if tube_catalog is None:
+            tube_catalog=json.loads(Path(__file__).with_name("tube_catalog_co.json").read_text(encoding="utf8"))
+        matches=[p for p in tube_catalog["profiles"] if p["id"]==reference]
+        if len(matches)!=1:raise ValueError("Unknown tube catalog reference "+reference)
+        catalog_item=matches[0]
+        if kind!=catalog_item["shape"] or material!=catalog_item["material"] or any(abs(v-catalog_item[k])>1e-6 for v,k in ((w,"outer_width_mm"),(h,"outer_height_mm"),(t,"wall_mm"))):
+            raise ValueError("Tube dimensions do not match catalog reference "+reference)
     start=App.Vector(x,y,z)
     direction=App.Vector(ex,ey,ez)-start
     length=direction.Length
@@ -101,7 +111,7 @@ for row in rows:
     roles[ident]="tube_profile"
     if ident in assignments:level_groups[assignments[ident]].addObject(obj)
     components.append(obj)
-    tube_rows.append(dict(id=ident,profile=kind,material=material,catalog_ref=reference,outer_width_mm=w,outer_height_mm=h,wall_mm=t,length_mm=length,volume_mm3=shape.Volume,corner_model="circular" if kind=="ROUND" else "ideal_sharp",catalog_verified=False))
+    tube_rows.append(dict(id=ident,profile=kind,material=material,catalog_ref=reference,outer_width_mm=w,outer_height_mm=h,wall_mm=t,length_mm=length,volume_mm3=shape.Volume,corner_model="circular" if kind=="ROUND" else "ideal_sharp",catalog_verified=catalog_item is not None,catalog_edition=tube_catalog["edition"] if catalog_item else None,catalog_source=tube_catalog["source_url"] if catalog_item else None,catalog_kg_m=catalog_item["catalog_kg_m"] if catalog_item else None,catalog_mass_kg=catalog_item["catalog_kg_m"]*length/1000 if catalog_item else None,stock_verified=False))
 if tube_rows:
     (out/"tube_profiles.json").write_text(json.dumps(dict(scope="explicit_hollow_profile_geometry",engineering_verified=False,profiles=tube_rows),indent=2,allow_nan=False),encoding="utf8")
 # Straight solid stair envelope from explicitly supplied dimensions.
