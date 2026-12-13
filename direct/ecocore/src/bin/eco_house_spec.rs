@@ -189,6 +189,13 @@ fn validate_expanded(lines:&[String])->Result<Vec<String>,String>{
  "VCUT" if v.len()==4=>{let pos=v[3].parse::<i64>().map_err(|_|"invalid vertical cut coordinate")?;if !["X","Y"].contains(&v[2])||!(-1000000..=1000000).contains(&pos)||!vertical.insert((v[2].to_string(),pos))||vertical.len()>20{return Err("invalid or duplicate vertical cut".into());}},
  "GRID" if v.len()==4=>{let pos=v[3].parse::<i64>().map_err(|_|"invalid grid coordinate")?;if !["X","Y"].contains(&v[2])||!(-1000000..=1000000).contains(&pos)||!grids.insert((v[2].to_string(),pos)){return Err("invalid or duplicate grid axis".into());}},
  "LEVEL" if v.len()==3=>{let z=v[2].parse::<i64>().map_err(|_|"invalid level elevation")?;if !(-1000000..=1000000).contains(&z)||levels.values().any(|&x|x==z){return Err("invalid or duplicate elevation".into());}levels.insert(v[1].into(),z);},
+ "UPVCFIX" if v.len()==16=>{
+ // UPVCFIX id SELFDRILL|THROUGH material x y z screw_d screw_length head_af head_h washer_od washer_h cap_od cap_h nut_h
+ let n=v[4..16].iter().map(|x|x.parse::<f64>().map_err(|_|"invalid roofing kit dimension")).collect::<Result<Vec<_>,_>>()?;
+ let (d,l,af,h,wo,wh,co,ch,nh)=(n[3],n[4],n[5],n[6],n[7],n[8],n[9],n[10],n[11]);
+ if !id(v[3])||n.iter().any(|x|!x.is_finite())||n[..3].iter().any(|x|x.abs()>1000000.0)||d<=0.0||d>50.0||l<=0.0||l>500.0||af<=d||af>100.0||h<=0.0||wo<=d||wh<=0.0||co<=wo||co<=af*2.0/3.0_f64.sqrt()||ch<h||co>200.0||l<=wh+nh||!((v[2]=="SELFDRILL"&&nh==0.0)||(v[2]=="THROUGH"&&nh>0.0&&nh<=50.0)){return Err("invalid roofing kit geometry".into());}
+ tubes.insert(v[1].into());structural.insert(v[1].into());
+ },
  "UPVCROOF" if v.len()==17=>{
  // UPVCROOF id x y z run rise span sheet_width sheet_length side_lap end_lap thickness min_slope_pct rib_height rib_pitch crest_width
  let n=v[2..17].iter().map(|x|x.parse::<f64>().map_err(|_|"invalid UPVC roof dimension")).collect::<Result<Vec<_>,_>>()?;
@@ -399,6 +406,15 @@ fn lines(a:&[&str])->Vec<String>{a.iter().map(|x|x.to_string()).collect()}
  let washer="FASTENER\tW1\tWASHER\tSteel\t0\t0\t0\t12\t0\t24\t2\t0\t13";
  assert!(validate(&lines(&[bolt,nut,washer])).is_ok());
  assert!(validate(&lines(&[&washer.replace("\t13","\t25")])).is_err());
+}
+#[test]fn upvc_long_sheets_and_kits(){
+ let roof="UPVCROOF\tR1\t0\t0\t0\t11000\t2200\t3000\t1070\t11800\t70\t200\t2.5\t15\t37\t250\t40";
+ assert!(validate(&lines(&[roof])).is_ok());
+ let short=roof.replace("11800","5900");
+ assert!(validate(&lines(&[&short])).is_ok());
+ let kit="UPVCFIX\tK1\tSELFDRILL\tSteel\t0\t0\t0\t6.3\t76.2\t10\t4\t16\t2\t24\t8\t0";
+ assert!(validate(&lines(&[kit])).is_ok());
+ assert!(validate(&lines(&[&kit.replace("SELFDRILL","THROUGH")])).is_err());
 }
 #[test]fn fractional(){assert!(parse_geom(&["0","0","0","1.5","200","2600"]).is_err());}
 }
