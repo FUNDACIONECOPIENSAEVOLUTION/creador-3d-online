@@ -99,8 +99,28 @@ def interior_svg(spec,pieces):
         if p["id"]=="P01" or p["id"].endswith('-P') or p["xyz"][2]>.01:continue
         x,y,z=p["xyz"];a,b,c=p["size"];elements.append(f'<rect x="{X+x*k}" y="{Y+(d-y-b)*k}" width="{a*k}" height="{b*k}" fill="#29464a"/>')
     return '<svg xmlns="http://www.w3.org/2000/svg" width="620" height="620"><rect width="620" height="620" fill="white"/><g font-family="Arial" font-size="12"><text x="20" y="25">EcoBlend - anteproyecto conceptual, no constructivo</text>'+''.join(elements)+'</g></svg>'
+def revision_impact(previous,current):
+    """Compare CAD tessellation records conservatively; never certify equal solids."""
+    def index(data):
+        if data.get("units")!="mm": raise ValueError("CAD units must be mm")
+        result={}
+        for m in data["meshes"]:
+            key=m["id"]
+            if key in result: raise ValueError("Duplicate component ID")
+            result[key]={k:m[k] for k in ("vertices_mm","faces")}
+        return result
+    a,b=index(previous),index(current)
+    added=sorted(b.keys()-a.keys())
+    removed=sorted(a.keys()-b.keys())
+    changed=sorted(k for k in a.keys()&b.keys() if a[k]!=b[k])
+    retained=sorted(k for k in a.keys()&b.keys() if a[k]==b[k])
+    return dict(added=added,removed=removed,changed=changed,unchanged_mesh_records=retained,
+        comparison="exact_tessellation_records_not_solid_equivalence",
+        review_required=["architectural_drawings","structure","mep","quantities","costs","materials_uv","cameras_collision","glb_ar"],
+        engineering_verified=False)
+
 def main():
-    p=argparse.ArgumentParser(); p.add_argument("--demo",action="store_true"); p.add_argument("--spec",type=pathlib.Path); p.add_argument("--selftest",action="store_true"); p.add_argument("--approved-cad",type=pathlib.Path); p.add_argument("--engine",choices=["blender","freecad","both"],default="both"); a=p.parse_args()
+    p=argparse.ArgumentParser(); p.add_argument("--demo",action="store_true"); p.add_argument("--spec",type=pathlib.Path); p.add_argument("--selftest",action="store_true"); p.add_argument("--approved-cad",type=pathlib.Path); p.add_argument("--revision-of",type=pathlib.Path); p.add_argument("--engine",choices=["blender","freecad","both"],default="both"); a=p.parse_args()
     if a.selftest:
         pieces,surfaces=build(DEMO)
         assert len(surfaces)==18 and len({o["id"] for o in pieces})==len(pieces)
@@ -114,6 +134,11 @@ def main():
         except ValueError: pass
         else: raise AssertionError("Invalid wall accepted")
         print("SELFTEST OK: dimensiones, volumen, identificadores, rechazo de datos invalidos"); return
+    previous=None
+    if a.revision_of:
+        previous=a.revision_of.resolve()
+        if a.approved_cad or previous.parent!=ROOT.resolve() or not re.fullmatch(r"job-[A-Za-z0-9_-]+",previous.name) or not (previous/"cad_meshes.json").is_file(): p.error("Revision anterior invalida")
+        if a.engine!="freecad": p.error("Revise primero en FreeCAD: --engine freecad")
     if a.approved_cad:
         if a.demo or a.spec or a.engine=="freecad": p.error("Use --approved-cad alone")
         source=a.approved_cad.resolve()
@@ -137,6 +162,7 @@ def main():
     (out/"interior_plan.svg").write_text(interior_svg(spec,pieces),encoding="utf-8")
     if a.approved_cad:
         for n in names+("cad_review.json",): shutil.copy2(source/n,out/n)
+        if (source/"revision_impact.json").is_file(): shutil.copy2(source/"revision_impact.json",out/"revision_impact.json")
         if any(hashlib.sha256((out/n).read_bytes()).hexdigest()!=review["sha256"].get(n) for n in names): p.error("CAD snapshot changed during copy")
     engines=["blender"] if a.approved_cad else ["freecad"] if a.engine=="freecad" else ["freecad","blender"]; results={}
     # CAD geometry is authoritative, including when a visual-only output is requested.
@@ -224,8 +250,12 @@ with (out/'cad_mm.tsv').open('w',encoding='utf-8',newline='') as f:
         if a.approved_cad and hashes!=review["sha256"]:
             raise RuntimeError("CAD snapshot changed during transfer")
         (out/"cad_snapshot.json").write_text(json.dumps({"sha256":hashes,"engineering_verified":False},indent=2),encoding="utf-8")
+        if previous is not None:
+            impact=revision_impact(json.loads((previous/"cad_meshes.json").read_text(encoding="utf-8")),json.loads((out/"cad_meshes.json").read_text(encoding="utf-8")))
+            impact["parent"]=previous.name
+            (out/"revision_impact.json").write_text(json.dumps(impact,indent=2),encoding="utf-8")
         state="visualized" if results.get("blender") else "cad_ready_for_review"
-        (out/"construction_state.json").write_text(json.dumps(dict(stage=state,engineering_verified=False,parent=source.name if a.approved_cad else None)),encoding="utf-8")
+        (out/"construction_state.json").write_text(json.dumps(dict(stage=state,engineering_verified=False,parent=source.name if a.approved_cad else previous.name if previous is not None else None)),encoding="utf-8")
         dest=ROOT/("job-"+out.name.removeprefix("architecture-staging-"))
         if dest.exists(): raise FileExistsError(dest)
         out.rename(dest);out=dest
