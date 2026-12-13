@@ -1,0 +1,51 @@
+//! Validates local rectangular CAD component schedule, not structural design.
+//! TSV: BOX id x y z width depth height; OPEN id host x y z width depth height.
+//! All coordinates integer millimetres. Output normalized TSV only after validation.
+use std::{collections::{BTreeMap,BTreeSet},io::{self,BufRead}};
+#[derive(Clone,Debug)]
+struct Box3{p:[i64;3],s:[i64;3]}
+fn parse_geom(v:&[&str])->Result<Box3,String>{
+ if v.len()!=6{return Err("expected six dimensions".into());}
+ let n=v.iter().map(|x|x.parse::<i64>().map_err(|_|"integer mm required".to_string())).collect::<Result<Vec<_>,_>>()?;
+ if n[..3].iter().any(|x|!(-1000000..=1000000).contains(x))||n[3..].iter().any(|x|!(1..=100000).contains(x)){return Err("dimension outside supported range".into());}
+ Ok(Box3{p:[n[0],n[1],n[2]],s:[n[3],n[4],n[5]]})
+}
+fn overlap(a:&Box3,b:&Box3)->bool{(0..3).all(|i|a.p[i]<b.p[i]+b.s[i]&&b.p[i]<a.p[i]+a.s[i])}
+fn valid_open(h:&Box3,o:&Box3)->bool{
+ // Rectangular through-opening along exactly one horizontal axis.
+ (0..2).any(|axis|(0..3).all(|i|if i==axis{o.p[i]<=h.p[i]&&o.p[i]+o.s[i]>=h.p[i]+h.s[i]}else{o.p[i]>=h.p[i]&&o.p[i]+o.s[i]<=h.p[i]+h.s[i]})&&o.s[1-axis]<h.s[1-axis]&&o.s[2]<h.s[2])
+}
+fn id(s:&str)->bool{!s.is_empty()&&s.len()<=64&&s.as_bytes()[0].is_ascii_alphabetic()&&s.bytes().all(|x|x.is_ascii_alphanumeric()||x==b'_')}
+fn validate(lines:&[String])->Result<Vec<String>,String>{
+ let mut boxes=BTreeMap::new();let mut opens:Vec<(String,String,Box3)>=Vec::new();let mut ids=BTreeSet::new();let mut rows=Vec::new();
+ for l in lines{
+ if l.trim().is_empty()||l.starts_with('#'){continue;}
+ let v:Vec<_>=l.split('\t').collect();
+ if v.len()<2||!id(v[1])||!ids.insert(v[1].to_string()){return Err("invalid or duplicate id".into());}
+ match v[0]{
+ "BOX" if v.len()==8=>{boxes.insert(v[1].to_string(),parse_geom(&v[2..])?);},
+ "OPEN" if v.len()==9=>{opens.push((v[1].into(),v[2].into(),parse_geom(&v[3..])?));},
+ _=>return Err("invalid record".into())
+ } rows.push(l.clone());
+ }
+ if boxes.is_empty(){return Err("no components".into());}
+ for (i,(_,host,o)) in opens.iter().enumerate(){
+ let h=boxes.get(host).ok_or("opening host missing")?;
+ if !valid_open(h,o){return Err("opening outside host or not through".into());}
+ if opens[..i].iter().any(|(_,other,p)|other==host&&overlap(o,p)){return Err("overlapping openings".into());}
+ }
+ Ok(rows)
+}
+fn run()->Result<(),String>{
+ let lines=io::stdin().lock().lines().take(2001).collect::<Result<Vec<_>,_>>().map_err(|e|e.to_string())?;
+ if lines.len()>2000{return Err("record limit exceeded".into());}
+ for row in validate(&lines)?{println!("{row}");}Ok(())
+}
+fn main(){if let Err(e)=run(){eprintln!("{e}");std::process::exit(2);}}
+#[cfg(test)]mod tests{use super::*;
+fn lines(a:&[&str])->Vec<String>{a.iter().map(|x|x.to_string()).collect()}
+#[test]fn valid(){assert!(validate(&lines(&["BOX\tWall\t0\t0\t0\t8000\t200\t2600","OPEN\tDoor\tWall\t1000\t-1\t0\t900\t202\t2100"])).is_ok());}
+#[test]fn missing(){assert!(validate(&lines(&["BOX\tWall\t0\t0\t0\t8000\t200\t2600","OPEN\tDoor\tOther\t1000\t-1\t0\t900\t202\t2100"])).is_err());}
+#[test]fn outside(){assert!(validate(&lines(&["BOX\tWall\t0\t0\t0\t8000\t200\t2600","OPEN\tDoor\tWall\t7900\t-1\t0\t900\t202\t2100"])).is_err());}
+#[test]fn fractional(){assert!(parse_geom(&["0","0","0","1.5","200","2600"]).is_err());}
+}
