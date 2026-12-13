@@ -30,18 +30,33 @@ def solid(v):
     return Part.makeBox(*v[3:],App.Vector(*v[:3]))
 components=[]
 for ident,(v,openings) in boxes.items():
-    shape=solid(v)
-    for o in openings:
-        shape=shape.cut(solid(o))
-    if shape.isNull() or not shape.isValid() or shape.Volume<=0:
-        raise ValueError("Invalid component: "+ident)
-    obj=doc.addObject("Part::Feature",ident)
-    obj.Shape=shape
+    def native_box(name, dims):
+        obj=doc.addObject("Part::Box",name)
+        obj.Length,obj.Width,obj.Height=dims[3:]
+        obj.Placement.Base=App.Vector(*dims[:3])
+        return obj
+    obj=native_box(ident if not openings else ident+"_Base",v)
+    for i,o in enumerate(openings):
+        tool=native_box(ident+"_Opening_"+str(i+1),o)
+        cut=doc.addObject("Part::Cut",ident if i==len(openings)-1 else ident+"_Cut_"+str(i+1))
+        cut.Base=obj
+        cut.Tool=tool
+        if obj.ViewObject: obj.ViewObject.Visibility=False
+        if tool.ViewObject: tool.ViewObject.Visibility=False
+        obj=cut
+    doc.recompute()
+    if obj.Name!=ident or obj.Shape.isNull() or not obj.Shape.isValid() or obj.Shape.Volume<=0:
+        raise ValueError("Invalid or renamed component: "+ident)
     components.append(obj)
 doc.recompute()
 doc.saveAs(str(out/"demo.FCStd"))
 Part.export(components,str(out/"demo.step"))
 (out/"source_mm.tsv").write_bytes(raw)
+with (out/"quantities.csv").open("x",encoding="utf8",newline="") as f:
+    writer=csv.writer(f)
+    writer.writerow(["component_id","solid_volume_m3","total_surface_m2"])
+    for obj in components:
+        writer.writerow([obj.Name,format(obj.Shape.Volume/1e9,".9f"),format(obj.Shape.Area/1e6,".6f")])
 meshes=[]
 with (out/"cad_mm.tsv").open("x",encoding="utf8",newline="") as f:
     writer=csv.writer(f,delimiter="\t",lineterminator="\n")
