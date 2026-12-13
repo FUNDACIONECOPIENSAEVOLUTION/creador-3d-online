@@ -29,7 +29,7 @@ fn touches_landing(f:&Flight,g:&Box3,end:bool)->bool{
  coordinate==landing_face && g.p[other]<=f.p[other] && g.p[other]+g.s[other]>=f.p[other]+f.width
 }
 fn validate(lines:&[String])->Result<Vec<String>,String>{
- let mut links=Vec::<(String,String,String)>::new();let mut linked=BTreeSet::new();let mut flights=BTreeMap::<String,Flight>::new();let mut landings=BTreeMap::<String,Box3>::new();let mut headroom=BTreeMap::<String,i64>::new();let mut stairs=BTreeSet::<String>::new();let mut stair_ends=Vec::<(String,String,i64,i64)>::new();let mut vertical=BTreeSet::new();let mut cuts=BTreeMap::<String,i64>::new();let mut grids=BTreeSet::new();let mut levels=BTreeMap::<String,i64>::new();let mut assignments=BTreeMap::<String,String>::new();let mut structural=BTreeSet::new();let mut boxes=BTreeMap::new();let mut opens:Vec<(String,String,Box3)>=Vec::new();let mut ids=BTreeSet::new();let mut rows=Vec::new();
+ let mut tubes=BTreeSet::<String>::new();let mut links=Vec::<(String,String,String)>::new();let mut linked=BTreeSet::new();let mut flights=BTreeMap::<String,Flight>::new();let mut landings=BTreeMap::<String,Box3>::new();let mut headroom=BTreeMap::<String,i64>::new();let mut stairs=BTreeSet::<String>::new();let mut stair_ends=Vec::<(String,String,i64,i64)>::new();let mut vertical=BTreeSet::new();let mut cuts=BTreeMap::<String,i64>::new();let mut grids=BTreeSet::new();let mut levels=BTreeMap::<String,i64>::new();let mut assignments=BTreeMap::<String,String>::new();let mut structural=BTreeSet::new();let mut boxes=BTreeMap::new();let mut opens:Vec<(String,String,Box3)>=Vec::new();let mut ids=BTreeSet::new();let mut rows=Vec::new();
  for l in lines{
  if l.trim().is_empty()||l.starts_with('#'){continue;}
  let v:Vec<_>=l.split('\t').collect();
@@ -42,6 +42,14 @@ fn validate(lines:&[String])->Result<Vec<String>,String>{
  "VCUT" if v.len()==4=>{let pos=v[3].parse::<i64>().map_err(|_|"invalid vertical cut coordinate")?;if !["X","Y"].contains(&v[2])||!(-1000000..=1000000).contains(&pos)||!vertical.insert((v[2].to_string(),pos))||vertical.len()>20{return Err("invalid or duplicate vertical cut".into());}},
  "GRID" if v.len()==4=>{let pos=v[3].parse::<i64>().map_err(|_|"invalid grid coordinate")?;if !["X","Y"].contains(&v[2])||!(-1000000..=1000000).contains(&pos)||!grids.insert((v[2].to_string(),pos)){return Err("invalid or duplicate grid axis".into());}},
  "LEVEL" if v.len()==3=>{let z=v[2].parse::<i64>().map_err(|_|"invalid level elevation")?;if !(-1000000..=1000000).contains(&z)||levels.values().any(|&x|x==z){return Err("invalid or duplicate elevation".into());}levels.insert(v[1].into(),z);},
+ "TUBE" if v.len()==14=>{
+ // TUBE id shape material x1 y1 z1 x2 y2 z2 outer_w outer_h wall catalog_ref
+ let n=v[4..13].iter().map(|x|x.parse::<f64>().map_err(|_|"invalid tube dimension")).collect::<Result<Vec<_>,_>>()?;
+ if n.iter().any(|x|!x.is_finite())||n[..6].iter().any(|x|x.abs()>1000000.0)||!["ROUND","SQUARE","RECT"].contains(&v[2])||!id(v[3])||!id(v[13])||n[6]<=0.0||n[7]<=0.0||n[6]>10000.0||n[7]>10000.0||n[8]<=0.0||2.0*n[8]>=n[6].min(n[7])||(["ROUND","SQUARE"].contains(&v[2])&&n[6]!=n[7]){return Err("invalid hollow profile".into());}
+ let length=((n[3]-n[0]).powi(2)+(n[4]-n[1]).powi(2)+(n[5]-n[2]).powi(2)).sqrt();
+ if !(0.1..=100000.0).contains(&length){return Err("invalid tube length".into());}
+ tubes.insert(v[1].into());
+ },
  "CURVEDSTAIR" if v.len()==13=>{
  let n=v[2..11].iter().map(|x|x.parse::<i64>().map_err(|_|"invalid curved stair parameter")).collect::<Result<Vec<_>,_>>()?;
  let (inner,outer,start,sweep,rise,count)=(n[3],n[4],n[5],n[6],n[7],n[8]);
@@ -65,7 +73,7 @@ fn validate(lines:&[String])->Result<Vec<String>,String>{
  }
  for stair in headroom.keys(){if !stairs.contains(stair){return Err("headroom stair missing".into());}}
  for level in cuts.keys(){if !levels.contains_key(level){return Err("cut level missing".into());}}
- for (component,level) in &assignments {if !boxes.contains_key(component)||!levels.contains_key(level){return Err("unknown component or level".into());}}
+ for (component,level) in &assignments {if (!boxes.contains_key(component)&&!tubes.contains(component))||!levels.contains_key(level){return Err("unknown component or level".into());}}
  for (ident,g) in &landings {let level=assignments.get(ident).ok_or("landing requires level assignment")?;if levels.get(level)!=Some(&(g.p[2]+g.s[2])){return Err("landing top elevation mismatch".into());}}
  for (lower,upper,start,end) in &stair_ends{if levels.get(lower)!=Some(start)||levels.get(upper)!=Some(end){return Err("stair endpoint elevation mismatch".into());}}
  for (a,l,b) in &links{
@@ -75,7 +83,7 @@ fn validate(lines:&[String])->Result<Vec<String>,String>{
  let level=assignments.get(l).ok_or("linked landing level missing")?;
  if &first.upper!=level||&second.lower!=level||!touches_landing(first,landing,true)||!touches_landing(second,landing,false){return Err("stair link elevation or boundary discontinuity".into());}
  }
- if boxes.is_empty()&&stairs.is_empty(){return Err("no components".into());}
+ if boxes.is_empty()&&stairs.is_empty()&&tubes.is_empty(){return Err("no components".into());}
  for (i,(_,host,o)) in opens.iter().enumerate(){
  if structural.contains(host){return Err("structural openings require separate specialist design".into());}
  let h=boxes.get(host).ok_or("opening host missing")?;
@@ -113,5 +121,6 @@ fn lines(a:&[&str])->Vec<String>{a.iter().map(|x|x.to_string()).collect()}
  assert!(validate(&lines(&[a,b,"CURVEDSTAIR\tArc\t0\t0\t0\t1500\t500\t0\t360\t150\t20\tLow\tHigh"])).is_err());
  assert!(validate(&lines(&[a,b,"CURVEDSTAIR\tArc\t0\t0\t0\t500\t1500\t0\t720\t150\t20\tLow\tHigh"])).is_err());
 }
+#[test]fn hollow_profiles(){assert!(validate(&lines(&["TUBE\tP1\tROUND\tSteel\t0\t0\t0\t0\t0\t3000\t48.3\t48.3\t2.6\tCustom"])).is_ok());assert!(validate(&lines(&["TUBE\tP1\tROUND\tSteel\t0\t0\t0\t0\t0\t3000\t48.3\t48.3\t25\tCustom"])).is_err());}
 #[test]fn fractional(){assert!(parse_geom(&["0","0","0","1.5","200","2600"]).is_err());}
 }
