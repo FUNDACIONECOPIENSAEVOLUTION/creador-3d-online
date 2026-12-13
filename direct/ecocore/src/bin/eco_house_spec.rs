@@ -17,10 +17,11 @@ fn valid_open(h:&Box3,o:&Box3)->bool{
 }
 fn id(s:&str)->bool{!s.is_empty()&&s.len()<=64&&s.as_bytes()[0].is_ascii_alphabetic()&&s.bytes().all(|x|x.is_ascii_alphanumeric()||x==b'_')}
 fn validate(lines:&[String])->Result<Vec<String>,String>{
- let mut stairs=BTreeSet::<String>::new();let mut stair_ends=Vec::<(String,String,i64,i64)>::new();let mut vertical=BTreeSet::new();let mut cuts=BTreeMap::<String,i64>::new();let mut grids=BTreeSet::new();let mut levels=BTreeMap::<String,i64>::new();let mut assignments=BTreeMap::<String,String>::new();let mut structural=BTreeSet::new();let mut boxes=BTreeMap::new();let mut opens:Vec<(String,String,Box3)>=Vec::new();let mut ids=BTreeSet::new();let mut rows=Vec::new();
+ let mut headroom=BTreeMap::<String,i64>::new();let mut stairs=BTreeSet::<String>::new();let mut stair_ends=Vec::<(String,String,i64,i64)>::new();let mut vertical=BTreeSet::new();let mut cuts=BTreeMap::<String,i64>::new();let mut grids=BTreeSet::new();let mut levels=BTreeMap::<String,i64>::new();let mut assignments=BTreeMap::<String,String>::new();let mut structural=BTreeSet::new();let mut boxes=BTreeMap::new();let mut opens:Vec<(String,String,Box3)>=Vec::new();let mut ids=BTreeSet::new();let mut rows=Vec::new();
  for l in lines{
  if l.trim().is_empty()||l.starts_with('#'){continue;}
  let v:Vec<_>=l.split('\t').collect();
+ if v.first()==Some(&"HEADROOM"){if v.len()!=3||!id(v[1]){return Err("invalid headroom record".into());}let h=v[2].parse::<i64>().map_err(|_|"invalid headroom height")?;if !(1..=10000).contains(&h)||headroom.insert(v[1].into(),h).is_some(){return Err("invalid or duplicate headroom requirement".into());}rows.push(l.clone());continue;}
  if v.first()==Some(&"CUT"){if v.len()!=3||!id(v[1]){return Err("invalid cut record".into());}let z=v[2].parse::<i64>().map_err(|_|"invalid cut elevation")?;if !(-1000000..=1000000).contains(&z)||cuts.insert(v[1].into(),z).is_some()||cuts.len()>20{return Err("invalid or duplicate cut elevation".into());}rows.push(l.clone());continue;}
  if v.first()==Some(&"AT"){if v.len()!=3||!id(v[1])||!id(v[2])||assignments.insert(v[1].into(),v[2].into()).is_some(){return Err("invalid or duplicate level assignment".into());}rows.push(l.clone());continue;}
  if v.len()<2||!id(v[1])||!ids.insert(v[1].to_string()){return Err("invalid or duplicate id".into());}
@@ -41,6 +42,7 @@ fn validate(lines:&[String])->Result<Vec<String>,String>{
  _=>return Err("invalid record".into())
  } rows.push(l.clone());
  }
+ for stair in headroom.keys(){if !stairs.contains(stair){return Err("headroom stair missing".into());}}
  for level in cuts.keys(){if !levels.contains_key(level){return Err("cut level missing".into());}}
  for (component,level) in &assignments {if !boxes.contains_key(component)||!levels.contains_key(level){return Err("unknown component or level".into());}}
  for (lower,upper,start,end) in &stair_ends{if levels.get(lower)!=Some(start)||levels.get(upper)!=Some(end){return Err("stair endpoint elevation mismatch".into());}}
