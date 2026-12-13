@@ -310,6 +310,48 @@ for row in rows:
     fastener_rows.append(dict(id=ident,kind=kind,material=material,origin_mm=[x,y,z],diameter_mm=d,shank_length_mm=length,outer_size_mm=size,height_mm=height,bore_mm=bore,roll_deg=roll,volume_mm3=shape.Volume,threads_modeled=False,standard_verified=False))
 if fastener_rows:
     (out/"fasteners.json").write_text(json.dumps(dict(scope="simplified_fastener_geometry",engineering_verified=False,components=fastener_rows),indent=2,allow_nan=False),encoding="utf8")
+# UPVC fixing kit: visual envelopes, vertical axis, explicit installation location.
+# Separate solids preserve material identity; no thread, drilling or sealing simulation.
+upvc_fix_rows=[]
+for row in rows:
+    if row[0]!="UPVCFIX":continue
+    ident,kind,material=row[1:4]
+    x,y,z,d,l,af,h,wo,wh,co,ch,nh=map(float,row[4:16])
+    def hexagon(size,height,base):
+        r=size/math.sqrt(3)
+        pts=[App.Vector(r*math.cos(i*math.pi/3),r*math.sin(i*math.pi/3),base) for i in range(6)]
+        return Part.Face(Part.makePolygon(pts+[pts[0]])).extrude(App.Vector(0,0,height))
+    def ring(outer,inner,height,base):
+        return Part.makeCylinder(outer/2,height,App.Vector(0,0,base)).cut(Part.makeCylinder(inner/2,height+2,App.Vector(0,0,base-1)))
+    # z denotes the underside of the sealing washer. The screw extends down.
+    screw=Part.makeCylinder(d/2,l,App.Vector(0,0,wh-l)).fuse(hexagon(af,h,wh)).removeSplitter()
+    seal=ring(wo,d,wh,0)
+    # Open-bottom protective cap; wall thickness is only a visual approximation.
+    cap_wall=min(1.0,(co-max(wo,af*2/math.sqrt(3)))/4,ch/4)
+    cap=Part.makeCylinder(co/2,ch+cap_wall,App.Vector(0,0,wh)).cut(Part.makeCylinder(co/2-cap_wall,ch,App.Vector(0,0,wh)))
+    parts=[("Screw",screw,"upvc_screw",material),("Seal",seal,"upvc_seal","Elastomer"),("Cap",cap,"upvc_cap","UPVC")]
+    if kind=="THROUGH":
+        nut=hexagon(af,nh,wh-l).cut(Part.makeCylinder(d/2,nh+2,App.Vector(0,0,wh-l-1)))
+        parts.append(("Nut",nut,"upvc_nut",material))
+    names=[]
+    for suffix,shape,role,mat in parts:
+        if shape.isNull() or not shape.isValid() or len(shape.Solids)!=1 or shape.Volume<=0:raise ValueError("Invalid UPVC fixing component")
+        shape.translate(App.Vector(x,y,z))
+        name=ident+"_"+suffix
+        obj=doc.addObject("Part::Feature",name)
+        if obj.Name!=name:raise ValueError("UPVC fixing ID collision")
+        obj.Shape=shape
+        for prop,value in (("EcoComponentRole",role),("EcoMaterial",mat)):
+            obj.addProperty("App::PropertyString",prop,"EcoBlend");setattr(obj,prop,value)
+        roles[name]=role
+        if ident in assignments:
+            assignments[name]=assignments[ident]
+            level_groups[assignments[ident]].addObject(obj)
+        components.append(obj)
+        names.append(name)
+    upvc_fix_rows.append(dict(id=ident,kind=kind,origin_mm=[x,y,z],screw_diameter_mm=d,screw_length_mm=l,head_af_mm=af,head_height_mm=h,washer_outer_mm=wo,washer_height_mm=wh,cap_outer_mm=co,cap_height_mm=ch,nut_height_mm=nh,components=names,installation_verified=False))
+if upvc_fix_rows:
+    (out/"upvc_fixings.json").write_text(json.dumps(dict(scope="visual_roof_fixing_kits",engineering_verified=False,kits=upvc_fix_rows),indent=2,allow_nan=False),encoding="utf8")
 # UPVC preliminary sheet layout: one sloping plane, trapezoidal ideal ribs.
 roof_rows=[]
 for row in rows:
