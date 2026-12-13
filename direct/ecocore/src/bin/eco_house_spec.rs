@@ -176,11 +176,18 @@ fn validate(lines:&[String])->Result<Vec<String>,String>{
  validate_expanded(&expanded)
 }
 fn validate_expanded(lines:&[String])->Result<Vec<String>,String>{
+ let mut gutter_ids=BTreeSet::<String>::new();let mut gutter_caps=BTreeMap::<(String,String),f64>::new();
  let mut upvc_ids=BTreeSet::<String>::new();let mut upvc_colors=BTreeMap::<String,String>::new();
  let mut tubes=BTreeSet::<String>::new();let mut links=Vec::<(String,String,String)>::new();let mut linked=BTreeSet::new();let mut flights=BTreeMap::<String,Flight>::new();let mut landings=BTreeMap::<String,Box3>::new();let mut headroom=BTreeMap::<String,i64>::new();let mut stairs=BTreeSet::<String>::new();let mut stair_ends=Vec::<(String,String,i64,i64)>::new();let mut vertical=BTreeSet::new();let mut cuts=BTreeMap::<String,i64>::new();let mut grids=BTreeSet::new();let mut levels=BTreeMap::<String,i64>::new();let mut assignments=BTreeMap::<String,String>::new();let mut structural=BTreeSet::new();let mut boxes=BTreeMap::new();let mut opens:Vec<(String,String,Box3)>=Vec::new();let mut ids=BTreeSet::new();let mut rows=Vec::new();
  for l in lines{
  if l.trim().is_empty()||l.starts_with('#'){continue;}
  let v:Vec<_>=l.split('\t').collect();
+ if v.first()==Some(&"GUTTERCAP"){
+ if v.len()!=4||!id(v[1])||!["START","END"].contains(&v[2]){return Err("invalid gutter cap reference".into());}
+ let t=v[3].parse::<f64>().map_err(|_|"invalid cap thickness")?;
+ if !(0.1..=20.0).contains(&t)||gutter_caps.insert((v[1].into(),v[2].into()),t).is_some(){return Err("invalid or duplicate gutter cap".into());}
+ rows.push(l.clone());continue;
+ }
  if v.first()==Some(&"UPVCCOLOR"){if v.len()!=3||!id(v[1])||v[2].len()!=6||!v[2].bytes().all(|b|b.is_ascii_hexdigit())||upvc_colors.insert(v[1].into(),v[2].into()).is_some(){return Err("invalid or duplicate UPVC color".into());}rows.push(l.clone());continue;}
  if v.first()==Some(&"STAIRLINK"){if v.len()!=4||!v[1..].iter().all(|x|id(x))||v[1]==v[3]||!linked.insert((v[1].to_string(),v[2].to_string(),v[3].to_string())){return Err("invalid or duplicate stair link".into());}links.push((v[1].into(),v[2].into(),v[3].into()));rows.push(l.clone());continue;}
  if v.first()==Some(&"HEADROOM"){if v.len()!=3||!id(v[1]){return Err("invalid headroom record".into());}let h=v[2].parse::<i64>().map_err(|_|"invalid headroom height")?;if !(1..=10000).contains(&h)||headroom.insert(v[1].into(),h).is_some(){return Err("invalid or duplicate headroom requirement".into());}rows.push(l.clone());continue;}
@@ -207,6 +214,7 @@ fn validate_expanded(lines:&[String])->Result<Vec<String>,String>{
  upvc_ids.insert(v[1].into());tubes.insert(v[1].into());structural.insert(v[1].into());
  },
  "UPVCGUTTER" if v.len()==14=>{
+ gutter_ids.insert(v[1].into());
  // UPVCGUTTER id ROUND|RECT x y z azimuth slope_pct span stock_length joint_gap width depth thickness
  let n=v[3..14].iter().map(|x|x.parse::<f64>().map_err(|_|"invalid gutter dimension")).collect::<Result<Vec<_>,_>>()?;
  let (az,slope,span,l,gap,w,h,t)=(n[3],n[4],n[5],n[6],n[7],n[8],n[9],n[10]);
@@ -337,6 +345,7 @@ fn validate_expanded(lines:&[String])->Result<Vec<String>,String>{
  _=>return Err("invalid record".into())
  } rows.push(l.clone());
  }
+ if gutter_caps.keys().any(|(k,_)|!gutter_ids.contains(k)){return Err("gutter cap host missing".into());}
  if upvc_colors.keys().any(|k|!upvc_ids.contains(k)){return Err("UPVC color target missing".into());}
  for stair in headroom.keys(){if !stairs.contains(stair){return Err("headroom stair missing".into());}}
  for level in cuts.keys(){if !levels.contains_key(level){return Err("cut level missing".into());}}
@@ -518,6 +527,13 @@ fn lines(a:&[&str])->Vec<String>{a.iter().map(|x|x.to_string()).collect()}
  assert!(validate(&lines(&[coupling,reducer,"UPVCCOLOR\tC1\tE8E8DF"])).is_ok());
  assert!(validate(&lines(&[&coupling.replace("COUPLING","REDUCER")])).is_err());
  assert!(validate(&lines(&[&reducer.replace("\t86\t3","\t86\t44")])).is_err());
+}
+#[test]fn gutter_cap_refs(){
+ let gutter="UPVCGUTTER\tG1\tROUND\t0\t0\t3000\t90\t-0.5\t8000\t3000\t3\t150\t75\t3";
+ let cap="GUTTERCAP\tG1\tSTART\t3";
+ assert!(validate(&lines(&[gutter,cap,"GUTTERCAP\tG1\tEND\t3"])).is_ok());
+ assert!(validate(&lines(&[gutter,cap,cap])).is_err());
+ assert!(validate(&lines(&[cap])).is_err());
 }
 #[test]fn fractional(){assert!(parse_geom(&["0","0","0","1.5","200","2600"]).is_err());}
 }
