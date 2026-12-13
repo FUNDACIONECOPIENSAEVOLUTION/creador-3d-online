@@ -440,6 +440,51 @@ for row in rows:
     flashing_rows.append(dict(id=ident,kind=kind,origin_mm=[x,y,z],azimuth_deg=az,slope_deg=slope,span_mm=span,stock_length_mm=length,lap_mm=lap,flange_mm=w,return_height_mm=h,thickness_mm=t,piece_count=count,purchased_length_mm=count*length,color_srgb=upvc_colors.get(ident,"E8E8DF"),pieces=pieces,installation_verified=False))
 if flashing_rows:
     (out/"upvc_flashings.json").write_text(json.dumps(dict(scope="ideal_folded_upvc_flashings",engineering_verified=False,flashings=flashing_rows),indent=2,allow_nan=False),encoding="utf8")
+# Open rainwater gutters, ideal cross sections. Local X runs along gutter.
+gutter_rows=[]
+for row in rows:
+    if row[0]!="UPVCGUTTER":continue
+    ident,kind=row[1:3]
+    x,y,z,az,slope,span,length,gap,w,h,t=map(float,row[3:14])
+    count=math.ceil((span+gap)/(length+gap))
+    rotation=App.Rotation(App.Vector(0,0,1),az).multiply(App.Rotation(App.Vector(0,1,0),-math.degrees(math.atan(slope/100))))
+    pieces=[]
+    for i in range(count):
+        start=i*(length+gap)
+        cut=min(length,span-start)
+        if cut<0.1:raise ValueError("Invalid gutter coverage")
+        if kind=="RECT":
+            shape=Part.makeBox(cut,w,h,App.Vector(0,-w/2,0)).cut(Part.makeBox(cut+2,w-2*t,h,App.Vector(-1,-w/2+t,t)))
+            area=w*h-(w-2*t)*(h-t)
+            flow_area=(w-2*t)*(h-t)
+        else:
+            # Cylindrical shell clipped at the horizontal diameter.
+            r=w/2
+            axis=App.Vector(1,0,0)
+            center=App.Vector(0,0,r)
+            shell=Part.makeCylinder(r,cut,center,axis).cut(Part.makeCylinder(r-t,cut+2,App.Vector(-1,0,r),axis))
+            shape=shell.common(Part.makeBox(cut,w,r,App.Vector(0,-r,0)))
+            area=math.pi*(r*r-(r-t)**2)/2
+            flow_area=math.pi*(r-t)**2/2
+        if shape.isNull() or not shape.isValid() or len(shape.Solids)!=1 or not math.isclose(shape.Volume,area*cut,rel_tol=1e-7,abs_tol=.01):raise ValueError("Invalid gutter solid")
+        shape.translate(App.Vector(start,0,0))
+        shape.Placement=App.Placement(App.Vector(x,y,z),rotation).multiply(shape.Placement)
+        name=f"{ident}_G{i:03}"
+        obj=doc.addObject("Part::Feature",name)
+        if obj.Name!=name:raise ValueError("Gutter ID collision")
+        obj.Shape=shape
+        obj.addProperty("App::PropertyString","EcoComponentRole","EcoBlend");obj.EcoComponentRole="upvc_gutter"
+        roles[name]="upvc_gutter"
+        finish_colors[name]=upvc_colors.get(ident,"E8E8DF")
+        obj.addProperty("App::PropertyString","EcoFinishSRGB","EcoBlend");obj.EcoFinishSRGB=finish_colors[name]
+        if ident in assignments:
+            assignments[name]=assignments[ident]
+            level_groups[assignments[ident]].addObject(obj)
+        components.append(obj)
+        pieces.append(dict(id=name,start_mm=start,cut_length_mm=cut,stock_length_mm=length))
+    gutter_rows.append(dict(id=ident,kind=kind,origin_mm=[x,y,z],azimuth_deg=az,slope_pct=slope,span_mm=span,stock_length_mm=length,joint_gap_mm=gap,width_mm=w,depth_mm=h,thickness_mm=t,piece_count=count,purchased_length_mm=count*length,geometric_full_section_area_mm2=flow_area,color_srgb=upvc_colors.get(ident,"E8E8DF"),pieces=pieces,hydraulic_verified=False,installation_verified=False))
+if gutter_rows:
+    (out/"upvc_gutters.json").write_text(json.dumps(dict(scope="ideal_open_rainwater_gutters",engineering_verified=False,gutters=gutter_rows),indent=2,allow_nan=False),encoding="utf8")
 # UPVC preliminary sheet layout: one sloping plane, trapezoidal ideal ribs.
 roof_rows=[]
 for row in rows:
