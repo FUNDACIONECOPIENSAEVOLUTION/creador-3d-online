@@ -11,9 +11,11 @@ param(
  [switch]$StructureRegression,
  [switch]$LevelRegression,
  [switch]$StairRegression,
+ [switch]$BendRegression,
  [switch]$BimProbeOnly
 )
 $ErrorActionPreference = 'Stop'
+if ($BendRegression -and ($StairRegression -or $LevelRegression -or $StructureRegression -or $MepRegression -or $BimProbeOnly -or $HouseSpec -or $MepSpec -or $ClearanceSpec)) { throw 'BendRegression uses its own fixture only' }
 $Direct = $PSScriptRoot
 $Manifest = Join-Path $Direct 'ecocore\Cargo.toml'
 $Required = if ($BimProbeOnly) { @($FreeCADCmd) } else { @($FreeCADCmd,$Blender,$Manifest) }
@@ -58,6 +60,7 @@ Path(os.environ["ECO_BIM_PROBE_OUT"]).write_text(json.dumps(report,indent=2),enc
 Get-Command cargo -ErrorAction Stop | Out-Null
 New-Item -ItemType Directory -Force -Path $Projects | Out-Null
 $Target = Join-Path $Projects 'rust-target'
+if ($BendRegression) { $HouseSpec = Join-Path $Direct 'construction_bend_example_mm.tsv' }
 if ($StairRegression) {
  if ($LevelRegression -or $StructureRegression -or $MepRegression -or $HouseSpec -or $MepSpec -or $ClearanceSpec -or $BimProbeOnly) { throw 'StairRegression uses bundled fixtures only' }
  $HouseSpec = Join-Path $Direct 'construction_stair_example_mm.tsv'
@@ -80,7 +83,7 @@ if ($MepRegression) {
 if ($MepSpec -and !$HouseSpec) { throw 'MEP requires HouseSpec' }
 if ($ClearanceSpec -and !$MepSpec) { throw "Clearance requires MepSpec" }
 foreach ($p in @($HouseSpec,$MepSpec,$ClearanceSpec)) { if ($p -and !(Test-Path -LiteralPath $p -PathType Leaf)) { throw "Missing input: $p" } }
-& cargo test --offline --manifest-path $Manifest --target-dir $Target --bin eco_scale --bin eco_mep --bin ecoia_mission --bin eco_house_spec
+& cargo test --offline --manifest-path $Manifest --target-dir $Target --bin eco_scale --bin eco_mep --bin ecoia_mission --bin eco_house_spec --bin eco_cut_plan
 if ($LASTEXITCODE -ne 0) { throw 'Rust unit tests failed' }
 & cargo build --offline --release --manifest-path $Manifest --target-dir $Target --bin eco_factory --bin eco_scale --bin eco_house_spec --bin eco_mep
 if ($LASTEXITCODE -ne 0) { throw 'Rust build failed' }
@@ -203,6 +206,31 @@ if ($StairRegression) {
   if (@($Hits | Where-Object step -eq $Step).Count -ne 1) { throw "Missing obstructed tread: $Step" }
  }
  Write-Host "Synthetic stair regression completed (not engineering approval): $Root"
+}
+if ($BendRegression) {
+ $New = @(Get-ChildItem -LiteralPath $Projects -Directory -Filter 'job-construction-*' | Where-Object { $_.FullName -notin $Before })
+ if ($New.Count -ne 1) { throw 'Cannot uniquely identify bend regression output' }
+ $Root = $New[0].FullName
+ $Snapshot = Get-Content -LiteralPath (Join-Path $Root 'coordination_snapshot.json') -Raw | ConvertFrom-Json
+ foreach ($Name in @('cad_meshes.json','demo.FCStd','demo.glb','tube_bends.json')) {
+  $Hash = (Get-FileHash -LiteralPath (Join-Path $Root $Name) -Algorithm SHA256).Hash.ToLowerInvariant()
+  if ($Hash -ne $Snapshot.sha256.($Name)) { throw "Bend snapshot mismatch: $Name" }
+ }
+ $Report = Get-Content -LiteralPath (Join-Path $Root 'tube_bends.json') -Raw | ConvertFrom-Json
+ if ($Report.scope -ne 'ideal_planar_round_tube_bends' -or $Report.engineering_verified -ne $false -or @($Report.profiles).Count -ne 3) { throw 'Invalid bend report' }
+ $Angles = @{Quarter=90; Reverse=-180; Ring=360}
+ $Mesh = Get-Content -LiteralPath (Join-Path $Root 'cad_meshes.json') -Raw | ConvertFrom-Json
+ foreach ($Id in $Angles.Keys) {
+  $Found = @($Report.profiles | Where-Object id -eq $Id)
+  if ($Found.Count -ne 1) { throw "Missing bend: $Id" }
+  $B = $Found[0]
+  $Length = 500 * [Math]::Abs($Angles[$Id]) * [Math]::PI / 180
+  $Area = [Math]::PI * ( [Math]::Pow(48.3/2,2) - [Math]::Pow(48.3/2-2.6,2) )
+  $Volume = $Area * $Length
+  if ($B.sweep_deg -ne $Angles[$Id] -or $B.forming_verified -ne $false -or [Math]::Abs($B.centerline_length_mm-$Length) -gt 0.001 -or [Math]::Abs($B.volume_mm3-$Volume) -gt ($Volume*0.000001)) { throw "Bend geometry mismatch: $Id" }
+  if (@($Mesh.meshes | Where-Object { $_.id -eq $Id -and $_.component_role -eq 'tube_bend' }).Count -ne 1) { throw "Missing bend mesh metadata: $Id" }
+ }
+ Write-Host "Synthetic bend regression completed (not manufacturing approval): $Root"
 }
 Write-Host "CAD-first bounds acceptance completed. Reports: $Projects"
 # Does not install or replace EcoBlend, ECOdot, FreeCAD, or Blender.
