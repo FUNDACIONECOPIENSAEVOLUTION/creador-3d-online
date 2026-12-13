@@ -16,11 +16,24 @@ fn valid_open(h:&Box3,o:&Box3)->bool{
  (0..2).any(|axis|(0..3).all(|i|if i==axis{o.p[i]<=h.p[i]&&o.p[i]+o.s[i]>=h.p[i]+h.s[i]}else{o.p[i]>=h.p[i]&&o.p[i]+o.s[i]<=h.p[i]+h.s[i]})&&o.s[1-axis]<h.s[1-axis]&&o.s[2]<h.s[2])
 }
 fn id(s:&str)->bool{!s.is_empty()&&s.len()<=64&&s.as_bytes()[0].is_ascii_alphabetic()&&s.bytes().all(|x|x.is_ascii_alphanumeric()||x==b'_')}
+// Flight boundary at the start/end: (axis, coordinate, transverse min/max).
+#[derive(Clone)]
+struct Flight { p:[i64;3], direction:String, width:i64, run:i64, lower:String, upper:String }
+fn touches_landing(f:&Flight,g:&Box3,end:bool)->bool{
+ let axis=if f.direction.starts_with('X'){0}else{1};
+ let other=1-axis;
+ let positive=f.direction.ends_with('+');
+ let coordinate=f.p[axis]+if end{if positive{f.run}else{-f.run}}else{0};
+ // Landing must be outside the flight footprint and cover its entire width.
+ let landing_face=if positive==end{g.p[axis]}else{g.p[axis]+g.s[axis]};
+ coordinate==landing_face && g.p[other]<=f.p[other] && g.p[other]+g.s[other]>=f.p[other]+f.width
+}
 fn validate(lines:&[String])->Result<Vec<String>,String>{
- let mut landings=BTreeMap::<String,Box3>::new();let mut headroom=BTreeMap::<String,i64>::new();let mut stairs=BTreeSet::<String>::new();let mut stair_ends=Vec::<(String,String,i64,i64)>::new();let mut vertical=BTreeSet::new();let mut cuts=BTreeMap::<String,i64>::new();let mut grids=BTreeSet::new();let mut levels=BTreeMap::<String,i64>::new();let mut assignments=BTreeMap::<String,String>::new();let mut structural=BTreeSet::new();let mut boxes=BTreeMap::new();let mut opens:Vec<(String,String,Box3)>=Vec::new();let mut ids=BTreeSet::new();let mut rows=Vec::new();
+ let mut links=Vec::<(String,String,String)>::new();let mut linked=BTreeSet::new();let mut flights=BTreeMap::<String,Flight>::new();let mut landings=BTreeMap::<String,Box3>::new();let mut headroom=BTreeMap::<String,i64>::new();let mut stairs=BTreeSet::<String>::new();let mut stair_ends=Vec::<(String,String,i64,i64)>::new();let mut vertical=BTreeSet::new();let mut cuts=BTreeMap::<String,i64>::new();let mut grids=BTreeSet::new();let mut levels=BTreeMap::<String,i64>::new();let mut assignments=BTreeMap::<String,String>::new();let mut structural=BTreeSet::new();let mut boxes=BTreeMap::new();let mut opens:Vec<(String,String,Box3)>=Vec::new();let mut ids=BTreeSet::new();let mut rows=Vec::new();
  for l in lines{
  if l.trim().is_empty()||l.starts_with('#'){continue;}
  let v:Vec<_>=l.split('\t').collect();
+ if v.first()==Some(&"STAIRLINK"){if v.len()!=4||!v[1..].iter().all(|x|id(x))||v[1]==v[3]||!linked.insert((v[1].to_string(),v[2].to_string(),v[3].to_string())){return Err("invalid or duplicate stair link".into());}links.push((v[1].into(),v[2].into(),v[3].into()));rows.push(l.clone());continue;}
  if v.first()==Some(&"HEADROOM"){if v.len()!=3||!id(v[1]){return Err("invalid headroom record".into());}let h=v[2].parse::<i64>().map_err(|_|"invalid headroom height")?;if !(1..=10000).contains(&h)||headroom.insert(v[1].into(),h).is_some(){return Err("invalid or duplicate headroom requirement".into());}rows.push(l.clone());continue;}
  if v.first()==Some(&"CUT"){if v.len()!=3||!id(v[1]){return Err("invalid cut record".into());}let z=v[2].parse::<i64>().map_err(|_|"invalid cut elevation")?;if !(-1000000..=1000000).contains(&z)||cuts.insert(v[1].into(),z).is_some()||cuts.len()>20{return Err("invalid or duplicate cut elevation".into());}rows.push(l.clone());continue;}
  if v.first()==Some(&"AT"){if v.len()!=3||!id(v[1])||!id(v[2])||assignments.insert(v[1].into(),v[2].into()).is_some(){return Err("invalid or duplicate level assignment".into());}rows.push(l.clone());continue;}
@@ -34,6 +47,7 @@ fn validate(lines:&[String])->Result<Vec<String>,String>{
  let dims=v[6..10].iter().map(|x|x.parse::<i64>().map_err(|_|"invalid stair dimensions")).collect::<Result<Vec<_>,_>>()?;
  let (width,tread,rise,count)=(dims[0],dims[1],dims[2],dims[3]);
  if xyz.iter().any(|x|!(-1000000..=1000000).contains(x))||!["X+","X-","Y+","Y-"].contains(&v[5])||!(1..=10000).contains(&width)||!(1..=2000).contains(&tread)||!(1..=2000).contains(&rise)||!(2..=100).contains(&count)||!id(v[10])||!id(v[11])||v[10]==v[11]||tread*count>100000||rise*count>100000{return Err("invalid stair parameters".into());}
+ flights.insert(v[1].into(),Flight{p:[xyz[0],xyz[1],xyz[2]],direction:v[5].into(),width,run:tread*count,lower:v[10].into(),upper:v[11].into()});
  stairs.insert(v[1].into());stair_ends.push((v[10].into(),v[11].into(),xyz[2],xyz[2]+rise*count));
  },
  "LANDING" if v.len()==8=>{let g=parse_geom(&v[2..])?;landings.insert(v[1].into(),g.clone());structural.insert(v[1].into());boxes.insert(v[1].into(),g);},
@@ -48,6 +62,13 @@ fn validate(lines:&[String])->Result<Vec<String>,String>{
  for (component,level) in &assignments {if !boxes.contains_key(component)||!levels.contains_key(level){return Err("unknown component or level".into());}}
  for (ident,g) in &landings {let level=assignments.get(ident).ok_or("landing requires level assignment")?;if levels.get(level)!=Some(&(g.p[2]+g.s[2])){return Err("landing top elevation mismatch".into());}}
  for (lower,upper,start,end) in &stair_ends{if levels.get(lower)!=Some(start)||levels.get(upper)!=Some(end){return Err("stair endpoint elevation mismatch".into());}}
+ for (a,l,b) in &links{
+ let first=flights.get(a).ok_or("incoming flight missing")?;
+ let second=flights.get(b).ok_or("outgoing flight missing")?;
+ let landing=landings.get(l).ok_or("linked landing missing")?;
+ let level=assignments.get(l).ok_or("linked landing level missing")?;
+ if &first.upper!=level||&second.lower!=level||!touches_landing(first,landing,true)||!touches_landing(second,landing,false){return Err("stair link elevation or boundary discontinuity".into());}
+ }
  if boxes.is_empty()&&stairs.is_empty(){return Err("no components".into());}
  for (i,(_,host,o)) in opens.iter().enumerate(){
  if structural.contains(host){return Err("structural openings require separate specialist design".into());}
@@ -76,5 +97,9 @@ fn lines(a:&[&str])->Vec<String>{a.iter().map(|x|x.to_string()).collect()}
 #[test]fn vertical_cuts(){let w="BOX\tWall\t0\t0\t0\t8000\t200\t2600";assert!(validate(&lines(&[w,"VCUT\tAA\tX\t1000","VCUT\tBB\tY\t100"])).is_ok());assert!(validate(&lines(&[w,"VCUT\tAA\tZ\t100"])).is_err());assert!(validate(&lines(&[w,"VCUT\tAA\tX\t100","VCUT\tBB\tX\t100"])).is_err());}
 #[test]fn stairs(){let a="LEVEL\tL0\t0";let b="LEVEL\tL1\t3000";assert!(validate(&lines(&[a,b,"STAIR\tS1\t0\t0\t0\tX+\t1000\t280\t150\t20\tL0\tL1"])).is_ok());assert!(validate(&lines(&[a,b,"STAIR\tS1\t0\t0\t0\tX+\t1000\t280\t150\t19\tL0\tL1"])).is_err());}
 #[test]fn landings(){let l="LEVEL\tMid\t1500";let p="LANDING\tLanding1\t2800\t0\t1300\t1000\t1000\t200";assert!(validate(&lines(&[l,p,"AT\tLanding1\tMid"])).is_ok());assert!(validate(&lines(&[l,p])).is_err());assert!(validate(&lines(&["LEVEL\tMid\t1600",p,"AT\tLanding1\tMid"])).is_err());}
+#[test]fn stair_links(){
+ let data=lines(&["LEVEL\tLow\t0","LEVEL\tMid\t1500","LEVEL\tHigh\t3000","STAIR\tA\t0\t0\t0\tX+\t1000\t280\t150\t10\tLow\tMid","LANDING\tL\t2800\t0\t1300\t1000\t2200\t200","AT\tL\tMid","STAIR\tB\t2800\t1200\t1500\tX-\t1000\t280\t150\t10\tMid\tHigh","STAIRLINK\tA\tL\tB"]);
+ assert!(validate(&data).is_ok());let mut bad=data.clone();bad[6]=bad[6].replace("2800\t1200","2799\t1200");assert!(validate(&bad).is_err());
+}
 #[test]fn fractional(){assert!(parse_geom(&["0","0","0","1.5","200","2600"]).is_err());}
 }
