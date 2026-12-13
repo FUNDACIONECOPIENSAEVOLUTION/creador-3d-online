@@ -65,16 +65,45 @@ def transition(db,ident,action,project,actor):
         if cur.rowcount!=1:raise ValueError("Unavailable offcut or wrong reservation")
         db.execute("INSERT INTO events(offcut_id,action,actor,project) VALUES(?,?,?,?)",(ident,action,actor,project))
 
+def split_consumed(db,ident,project,actor,used_mm,loss_mm,remaining_mm,location):
+    """Record measured partial consumption and a single inspected child offcut atomically."""
+    project=label(project);actor=label(actor);location=label(location)
+    used=positive_um(used_mm)
+    def nonnegative(value):
+        n=Decimal(str(value))
+        if n==0:return 0
+        return positive_um(value)
+    loss=nonnegative(loss_mm)
+    remainder=positive_um(remaining_mm)
+    child=hashlib.sha256(("eco-offcut-child-v1:"+ident).encode()).hexdigest()
+    with db:
+        # Acquire write lock before reading the reserved parent.
+        db.execute("BEGIN IMMEDIATE")
+        row=db.execute("SELECT plan_sha256,profile,measured_um,material_grade,batch FROM offcuts WHERE id=? AND status='reserved' AND project=?",(ident,project)).fetchone()
+        if row is None:raise ValueError("Parent is not reserved for this project")
+        sha,profile,measured,grade,batch=row
+        if used+loss+remainder!=measured:raise ValueError("Physical material balance mismatch")
+        cur=db.execute("UPDATE offcuts SET status='consumed' WHERE id=? AND status='reserved' AND project=?",(ident,project))
+        if cur.rowcount!=1:raise ValueError("Reservation changed")
+        db.execute("INSERT INTO offcuts(id,plan_sha256,profile,predicted_um,measured_um,material_grade,batch,location,inspector,status) VALUES(?,?,?,?,?,?,?,?,?,'available')",(child,sha,profile,remainder,remainder,grade,batch,location,actor))
+        db.execute("CREATE TABLE IF NOT EXISTS offcut_splits(parent_id TEXT PRIMARY KEY REFERENCES offcuts(id),child_id TEXT UNIQUE NOT NULL REFERENCES offcuts(id),used_um INTEGER NOT NULL,loss_um INTEGER NOT NULL,remaining_um INTEGER NOT NULL,project TEXT NOT NULL,actor TEXT NOT NULL)")
+        db.execute("INSERT INTO offcut_splits VALUES(?,?,?,?,?,?,?)",(ident,child,used,loss,remainder,project,actor))
+        db.execute("INSERT INTO events(offcut_id,action,actor,project) VALUES(?,'split_consume',?,?)",(ident,actor,project))
+        db.execute("INSERT INTO events(offcut_id,action,actor,project) VALUES(?,'split_receive',?,?)",(child,actor,project))
+    return child
+
 def main():
     p=argparse.ArgumentParser();p.add_argument("database",type=Path)
     sub=p.add_subparsers(dest="action",required=True)
     r=sub.add_parser("receive");r.add_argument("folder",type=Path);r.add_argument("id");r.add_argument("measured_mm");r.add_argument("grade");r.add_argument("batch");r.add_argument("location");r.add_argument("actor")
     for name in ("reserve","release","consume"):
         s=sub.add_parser(name);s.add_argument("id");s.add_argument("project");s.add_argument("actor")
+    s=sub.add_parser("split");s.add_argument("id");s.add_argument("project");s.add_argument("actor");s.add_argument("used_mm");s.add_argument("loss_mm");s.add_argument("remaining_mm");s.add_argument("location")
     sub.add_parser("list")
     a=p.parse_args();db=connect(a.database)
     try:
         if a.action=="receive":receive(db,a.folder,a.id,a.measured_mm,a.grade,a.batch,a.location,a.actor)
+        elif a.action=="split":print(split_consumed(db,a.id,a.project,a.actor,a.used_mm,a.loss_mm,a.remaining_mm,a.location))
         elif a.action=="list":
             db.row_factory=sqlite3.Row
             print(json.dumps([dict(r) for r in db.execute("SELECT * FROM offcuts ORDER BY id")],indent=2))
