@@ -150,6 +150,40 @@ if tube_rows:
     (out/"tube_profiles.json").write_text(json.dumps(dict(scope="explicit_hollow_profile_geometry",engineering_verified=False,profiles=tube_rows),indent=2,allow_nan=False),encoding="utf8")
 if downpipe_rows:
     (out/"rainwater_downpipes.json").write_text(json.dumps(dict(scope="explicit_hollow_rainwater_downpipes",engineering_verified=False,pipes=downpipe_rows),indent=2,allow_nan=False),encoding="utf8")
+# Rainwater fittings: ideal hollow cylinder/frustum, without sockets or seals.
+rain_fitting_rows=[]
+for row in rows:
+    if row[0]!="RAINFITTING":continue
+    ident,kind,material=row[1:4]
+    x,y,z,ex,ey,ez,d1,d2,t=map(float,row[4:13])
+    start=App.Vector(x,y,z)
+    direction=App.Vector(ex,ey,ez)-start
+    length=direction.Length
+    r1,r2=d1/2,d2/2
+    a,b=r1-t,r2-t
+    if kind=="COUPLING":
+        outer=Part.makeCylinder(r1,length)
+        inner=Part.makeCylinder(a,length)
+    else:
+        outer=Part.makeCone(r1,r2,length)
+        inner=Part.makeCone(a,b,length)
+    shape=outer.cut(inner)
+    expected=math.pi*length*(r1*r1+r1*r2+r2*r2-a*a-a*b-b*b)/3
+    if shape.isNull() or not shape.isValid() or len(shape.Solids)!=1 or not math.isclose(shape.Volume,expected,rel_tol=1e-7,abs_tol=.01):raise ValueError("Invalid rain fitting "+ident)
+    shape.Placement=App.Placement(start,App.Rotation(App.Vector(0,0,1),direction))
+    obj=doc.addObject("Part::Feature",ident)
+    if obj.Name!=ident:raise ValueError("Rain fitting ID collision")
+    obj.Shape=shape
+    role="rainwater_coupling" if kind=="COUPLING" else "rainwater_reducer"
+    roles[ident]=role
+    finish_colors[ident]=upvc_colors.get(ident,"E8E8DF")
+    for prop,value in (("EcoComponentRole",role),("EcoMaterial",material),("EcoFinishSRGB",finish_colors[ident])):
+        obj.addProperty("App::PropertyString",prop,"EcoBlend");setattr(obj,prop,value)
+    if ident in assignments:level_groups[assignments[ident]].addObject(obj)
+    components.append(obj)
+    rain_fitting_rows.append(dict(id=ident,kind=kind,material=material,ports_mm=[[x,y,z],[ex,ey,ez]],outer_diameters_mm=[d1,d2],inner_diameters_mm=[d1-2*t,d2-2*t],length_mm=length,radial_wall_mm=t,volume_mm3=shape.Volume,color_srgb=finish_colors[ident],installation_verified=False,hydraulic_verified=False))
+if rain_fitting_rows:
+    (out/"rainwater_fittings.json").write_text(json.dumps(dict(scope="ideal_coaxial_rainwater_fittings",engineering_verified=False,fittings=rain_fitting_rows),indent=2,allow_nan=False),encoding="utf8")
 # Planar round tube bends: exact toroidal wall, no forming deformation.
 bend_rows=[]
 rain_elbow_rows=[]
