@@ -1,0 +1,19 @@
+# Synthetic storey metadata fixture; world coordinates mm; not a construction design.
+LEVEL	Base	-500
+LEVEL	Ground	0
+LEVEL	Upper	3000
+LEVEL	Roof	6000
+FOUNDATION	F1	0	0	-500	1000	1000	500
+COLUMN	C1	350	350	0	300	300	3000
+COLUMN	C2	350	350	3000	300	300	3000
+SLAB	S1	0	0	2850	4000	3000	150
+SLAB	S2	0	0	6000	4000	3000	150
+BOX	Wall1	0	2800	0	4000	200	2850
+BOX	Wall2	0	2800	3000	4000	200	3000
+AT	F1	Base
+AT	C1	Ground
+AT	C2	Upper
+AT	S1	Upper
+AT	S2	Roof
+AT	Wall1	Ground
+AT	Wall2	Upper
