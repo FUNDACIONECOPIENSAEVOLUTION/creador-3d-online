@@ -9,6 +9,13 @@ Estado: especificaciones de trabajo, no certificación de capacidades implementa
 - Previsualizar bajo demanda, CPU preferida, preservar editables. Validar exportaciones y registrar errores.
 - Las habilidades son guías Markdown del repositorio; no plugins instalados automáticamente.
 
+## Política de especialidades y compatibilidad
+- Construction es la prioridad de desarrollo actual, no un sustituto de las demás especialidades. Preservar Anatomy, Engineering, Games, Product Studio, modelado 3D y EcoBiónica; no eliminar ni desactivar sus funciones, activos, rutas o proyectos por cambios de Construction.
+- Antes de modificar un módulo, revisar las implementaciones existentes y sus consumidores. Reutilizar panel, visor, almacenamiento, historial y motores; evitar duplicación.
+- Compartir validadores, controles de archivos, revisión de versiones, optimización y renderizado cuando sean compatibles. Mantener controles específicos por disciplina: CAD-first obligatorio para construcción e ingeniería dimensional, no imponer FreeCAD a personajes, anatomía o animación de mallas.
+- Conservar las interfaces existentes y las versiones estables. Probar regresiones de las especialidades afectadas antes de promover una rama experimental.
+- La aprobación de una visualización no es aprobación estructural, clínica ni de fabricación.
+
 ## Architecture
 **CAD-first mandatory:** FreeCAD FCStd is the dimensional source of truth. Model all disciplines at real-world size in millimetres; TechDraw sheets may use presentation scales without changing geometry. Unverified dimensions remain unresolved, never silently inferred. Blender receives a versioned CAD export with stable component IDs and explicit mm-to-m conversion; no dimensional edits in Blender. Compare corresponding component dimensions against a declared project tolerance before accepting visual exports. MEP, structural and safety designs require specialist review. Preserve originals and separate conceptual from approved construction models.
 1. Interpretar plano y escala; separar medidas verificadas, supuestas y faltantes.
@@ -27,6 +34,9 @@ Inventariar activos existentes, licencia, fuente anatómica, lateralidad, estruc
 Usar terminología anatómica normalizada, IDs estables, capas y etiquetas.
 Separar modelos educativos de modelos clínicos; revisión por especialistas. No presentar reconstrucción generativa como anatomía verificada.
 Libro: capítulo, estructura, texto, referencia, modelo, hotspot, QR/enlace AR. Telemedicina requiere evaluación clínica, privacidad y validación.
+
+## EcoBiónica (perfil de bioingeniería e ingeniería)
+Conservar activos y funciones existentes. Integrar inventario de componentes, geometría dimensional, revisiones, materiales y documentación de prototipos. Distinguir prototipo educativo de dispositivo médico; no declarar aptitud clínica sin evaluación especializada. Mantener datos de pacientes locales y protegidos.
 
 ## Engineering
 Definir requisitos, materiales, unidades, interfaces, tolerancias y supuestos. CAD paramétrico, despiece, verificación geométrica y documentación.
