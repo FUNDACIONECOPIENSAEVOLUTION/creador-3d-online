@@ -198,6 +198,13 @@ fn validate_expanded(lines:&[String])->Result<Vec<String>,String>{
  if !["WALL","EDGE"].contains(&v[2])||n.iter().any(|x|!x.is_finite())||n[..3].iter().any(|x|x.abs()>1000000.0)||az.abs()>360.0||slope.abs()>75.0||!(1.0..=100000.0).contains(&span)||!(1.0..=12000.0).contains(&l)||lap<0.0||lap>=l||w<=0.0||w>2000.0||h<=0.0||h>2000.0||t<=0.0||t>20.0||t>=w.min(h)||1.0+((span-l).max(0.0)/(l-lap)).ceil()>500.0{return Err("invalid flashing geometry or coverage".into());}
  upvc_ids.insert(v[1].into());tubes.insert(v[1].into());structural.insert(v[1].into());
  },
+ "UPVCFOLD" if v.len()==16=>{
+ // UPVCFOLD id HIP|VALLEY x y z azimuth slope span stock_length lap left_run left_height right_run right_height thickness
+ let n=v[3..16].iter().map(|x|x.parse::<f64>().map_err(|_|"invalid roof fold dimension")).collect::<Result<Vec<_>,_>>()?;
+ let (az,slope,span,l,lap,lr,lh,rr,rh,t)=(n[3],n[4],n[5],n[6],n[7],n[8],n[9],n[10],n[11],n[12]);
+ if !["HIP","VALLEY"].contains(&v[2])||n.iter().any(|x|!x.is_finite())||n[..3].iter().any(|x|x.abs()>1000000.0)||az.abs()>360.0||slope.abs()>75.0||(v[2]=="VALLEY"&&slope==0.0)||!(1.0..=100000.0).contains(&span)||!(1.0..=12000.0).contains(&l)||lap<0.0||lap>=l||!(1.0..=2000.0).contains(&lr)||!(1.0..=2000.0).contains(&rr)||lh<=0.0||rh<=0.0||lh>3.0*lr||rh>3.0*rr||t<=0.0||t>20.0||1.0+((span-l).max(0.0)/(l-lap)).ceil()>500.0{return Err("invalid roof fold geometry or coverage".into());}
+ upvc_ids.insert(v[1].into());tubes.insert(v[1].into());structural.insert(v[1].into());
+ },
  "UPVCRIDGE" if v.len()==13=>{
  // UPVCRIDGE id x y z span stock_length lap left_run left_drop right_run right_drop thickness
  let n=v[2..13].iter().map(|x|x.parse::<f64>().map_err(|_|"invalid ridge dimension")).collect::<Result<Vec<_>,_>>()?;
@@ -453,6 +460,13 @@ fn lines(a:&[&str])->Vec<String>{a.iter().map(|x|x.to_string()).collect()}
  assert!(validate(&lines(&[wall,"UPVCCOLOR\tF1\t39704A"])).is_ok());
  assert!(validate(&lines(&[&wall.replace("WALL","EDGE")])).is_ok());
  assert!(validate(&lines(&[&wall.replace("\t1000\t100\t","\t1000\t1000\t")])).is_err());
+}
+#[test]fn upvc_fold(){
+ let hip="UPVCFOLD\tH1\tHIP\t0\t0\t3000\t45\t20\t5000\t1000\t100\t200\t40\t250\t60\t2.5";
+ assert!(validate(&lines(&[hip,"UPVCCOLOR\tH1\t39704A"])).is_ok());
+ let valley=hip.replace("HIP","VALLEY");
+ assert!(validate(&lines(&[&valley])).is_ok());
+ assert!(validate(&lines(&[&valley.replace("\t45\t20\t","\t45\t0\t")])).is_err());
 }
 #[test]fn fractional(){assert!(parse_geom(&["0","0","0","1.5","200","2600"]).is_err());}
 }
