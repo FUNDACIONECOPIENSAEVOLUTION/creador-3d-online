@@ -139,7 +139,7 @@ if systems:
             if a==b or a not in by_route or b not in by_route or pair in seen or not math.isfinite(minimum) or not 0<minimum<=100000 or not reference or len(reference)>500:
                 raise ValueError("Invalid or duplicate clearance pair")
             seen.add(pair)
-            result=dict(route_a=a,route_b=b,minimum_mm=minimum,reference=reference)
+            result=dict(route_a=a,route_b=b,cad_id_a=by_route[a].Name,cad_id_b=by_route[b].Name,minimum_mm=minimum,reference=reference)
             try:
                 sa,sb=by_route[a].Shape,by_route[b].Shape
                 overlap=sa.common(sb)
@@ -147,10 +147,20 @@ if systems:
                     raise ValueError("Invalid overlap")
                 volume=0.0 if overlap.isNull() else float(overlap.Volume)
                 # distToShape measures boundary distance, not solid containment.
-                distance=0.0 if volume>0 else float(sa.distToShape(sb)[0])
+                points=None
+                if volume>0:
+                    distance=0.0
+                else:
+                    distance,pairs,_=sa.distToShape(sb)
+                    distance=float(distance)
+                    if pairs:
+                        pa,pb=pairs[0]
+                        candidate=[[float(p.x),float(p.y),float(p.z)] for p in (pa,pb)]
+                        if all(math.isfinite(x) for p in candidate for x in p) and abs(math.dist(*candidate)-distance)<=0.001:
+                            points=candidate
                 if not math.isfinite(distance) or distance<0:
                     raise ValueError("Invalid distance")
-                result.update(distance_mm=distance,overlap_mm3=volume,status="below_requirement" if distance<minimum else "meets_input_requirement")
+                result.update(distance_mm=distance,closest_points_mm=points,overlap_mm3=volume,status="below_requirement" if distance<minimum else "meets_input_requirement")
             except Exception as exc:
                 result.update(status="measurement_failed",message=str(exc)[:500])
             checks.append(result)
