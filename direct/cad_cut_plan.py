@@ -38,6 +38,8 @@ def prepare(job,config):
         raise ValueError("Fasteners require a separate purchased-component schedule")
     if "upvc_roofs.json" in hashes or (job/"upvc_roofs.json").exists():
         raise ValueError("UPVC roofs require a separate sheet and accessory schedule")
+    if "upvc_fixings.json" in hashes or (job/"upvc_fixings.json").exists():
+        raise ValueError("Roof fixing kits require a purchased-component schedule")
     pieces={}
     for name,kind,scope in (("tube_profiles.json","tube","explicit_hollow_profile_geometry"),("open_profiles.json","open","ideal_open_profile_geometry")):
         if name not in hashes:
