@@ -116,7 +116,12 @@ def approve_cad(name):
     p=next((x for x in cad_review_projects() if x.name==name),None)
     if p is None: raise ValueError("Revision CAD no disponible")
     names=("demo.FCStd","demo.step","cad_meshes.json","cad_mm.tsv","surface_inventory.json")
-    review={"state":"approved_for_visualization","engineering_verified":False,"sha256":{n:hashlib.sha256((p/n).read_bytes()).hexdigest() for n in names}}
+    snapshot=p/"cad_snapshot.json"
+    if not snapshot.is_file() or snapshot.is_symlink(): raise ValueError("CAD sin registro de fabricacion; genere una nueva revision")
+    original=json.loads(snapshot.read_text(encoding="utf-8"))["sha256"]
+    current={n:hashlib.sha256((p/n).read_bytes()).hexdigest() for n in names}
+    if current!=original: raise ValueError("CAD o exportaciones modificados; vuelva a generar la revision antes de aprobar")
+    review={"state":"approved_for_visualization","engineering_verified":False,"sha256":current}
     tmp=p/(".cad-review-"+secrets.token_hex(8))
     tmp.write_text(json.dumps(review),encoding="utf-8")
     os.replace(tmp,p/"cad_review.json")
