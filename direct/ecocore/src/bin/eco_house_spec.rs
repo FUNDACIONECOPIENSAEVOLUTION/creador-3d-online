@@ -32,8 +32,18 @@ fn touches_landing(f:&Flight,g:&Box3,end:bool)->bool{
 // RAILING id material x1 y1 z1 x2 y2 z2 height max_spacing rail_d rail_wall post_d post_wall rail_ref post_ref
 fn expand_railings(lines:&[String])->Result<Vec<String>,String>{
  let mut out=Vec::new();let mut assembly_ids=BTreeSet::new();
+ // RAILINFILL assembly_id material diameter wall max_center_spacing bottom_offset catalog_ref
+ let mut infills=BTreeMap::<String,(String,f64,f64,f64,f64,String)>::new();
  for l in lines{
  let v:Vec<_>=l.split('\t').collect();
+ if v.first()!=Some(&"RAILINFILL"){continue;}
+ if v.len()!=8||!id(v[1])||!id(v[2])||!id(v[7]){return Err("invalid railing infill record".into());}
+ let n=v[3..7].iter().map(|x|x.parse::<f64>().map_err(|_|"invalid infill dimension")).collect::<Result<Vec<_>,_>>()?;
+ if n.iter().any(|x|!x.is_finite())||n[0]<=0.0||n[1]<=0.0||2.0*n[1]>=n[0]||n[2]<=n[0]||n[2]>10000.0||n[3]<0.0||infills.insert(v[1].into(),(v[2].into(),n[0],n[1],n[2],n[3],v[7].into())).is_some(){return Err("invalid or duplicate railing infill".into());}
+ }
+ for l in lines{
+ let v:Vec<_>=l.split('\t').collect();
+ if v.first()==Some(&"RAILINFILL"){continue;}
  if v.first()==Some(&"ARCRAIL"){
  // ARCRAIL id material cx cy cz radius start sweep rise height spacing rail_d rail_wall post_d post_wall rail_ref post_ref
  if v.len()!=18||v[1].len()>48||!id(v[1])||!id(v[2])||!id(v[16])||!id(v[17])||!assembly_ids.insert(v[1].to_string()){return Err("invalid arc railing record".into());}
@@ -48,7 +58,20 @@ fn expand_railings(lines:&[String])->Result<Vec<String>,String>{
  let top=cz+height;
  if rise==0.0{out.push(format!("BENDTUBE\t{name}_Rail\t{mat}\t{cx}\t{cy}\t{top}\t{r}\t{rd}\t{rt}\t{start}\t{sweep}\t{rail_ref}"));}
  else{out.push(format!("HELIXTUBE\t{name}_Rail\t{mat}\t{cx}\t{cy}\t{top}\t{r}\t{rd}\t{rt}\t{start}\t{sweep}\t{rise}\t{rail_ref}"));}
- let count=if closed{intervals}else{intervals+1};
+ if let Some((im,diam,wall,max_gap,bottom,reference))=infills.get(name){
+ let sub=(arc/intervals as f64/max_gap).ceil() as usize;
+ if sub>200||intervals*sub>1000||*bottom>=height||*bottom+0.1>height{return Err("invalid arc infill count or height".into());}
+ let total=intervals*sub;
+ let chord=2.0*r*(sweep.abs().to_radians()/(2.0*total as f64)).sin();
+ if sub>1&&(chord<*diam||chord<(*diam+pd)/2.0){return Err("overlapping arc infill".into());}
+ for j in 1..total{
+ if j%sub==0{continue;}
+ let f=j as f64/total as f64;let ang=(start+f*sweep).to_radians();
+ let x=cx+r*ang.cos();let y=cy+r*ang.sin();let z=cz+f*rise;
+ out.push(format!("TUBE\t{name}_Fill{j:04}\tROUND\t{im}\t{x}\t{y}\t{}\t{x}\t{y}\t{}\t{diam}\t{diam}\t{wall}\t{reference}",z+bottom,z+height));
+ }
+ }
+  let count=if closed{intervals}else{intervals+1};
  for i in 0..count{
  let f=i as f64/intervals as f64;
  let ang=(start+f*sweep).to_radians();
@@ -69,13 +92,26 @@ fn expand_railings(lines:&[String])->Result<Vec<String>,String>{
  if intervals>200||horizontal/(intervals as f64)<pd{return Err("too many or overlapping railing posts".into());}
  let name=v[1];let mat=v[2];let rail_ref=v[15];let post_ref=v[16];
  out.push(format!("TUBE\t{name}_Rail\tROUND\t{mat}\t{}\t{}\t{}\t{}\t{}\t{}\t{rd}\t{rd}\t{rt}\t{rail_ref}",n[0],n[1],n[2]+height,n[3],n[4],n[5]+height));
- for i in 0..=intervals{
+ if let Some((im,diam,wall,max_gap,bottom,reference))=infills.get(name){
+ let sub=(horizontal/intervals as f64/max_gap).ceil() as usize;
+ if sub>200||intervals*sub>1000||*bottom+0.1>height{return Err("invalid infill count or height".into());}
+ let total=intervals*sub;let gap=horizontal/total as f64;
+ if sub>1&&(gap<*diam||gap<(*diam+pd)/2.0){return Err("overlapping infill".into());}
+ for j in 1..total{
+ if j%sub==0{continue;}
+ let f=j as f64/total as f64;
+ let x=n[0]+f*(n[3]-n[0]);let y=n[1]+f*(n[4]-n[1]);let z=n[2]+f*(n[5]-n[2]);
+ out.push(format!("TUBE\t{name}_Fill{j:04}\tROUND\t{im}\t{x}\t{y}\t{}\t{x}\t{y}\t{}\t{diam}\t{diam}\t{wall}\t{reference}",z+bottom,z+height));
+ }
+ }
+  for i in 0..=intervals{
  let f=i as f64/intervals as f64;
  let x=n[0]+f*(n[3]-n[0]);let y=n[1]+f*(n[4]-n[1]);let z=n[2]+f*(n[5]-n[2]);
  out.push(format!("TUBE\t{name}_Post{i:03}\tROUND\t{mat}\t{x}\t{y}\t{z}\t{x}\t{y}\t{}\t{pd}\t{pd}\t{pt}\t{post_ref}",z+height));
  }
  if out.len()>2000{return Err("expanded record limit exceeded".into());}
  }
+ if infills.keys().any(|k|!assembly_ids.contains(k)){return Err("infill assembly missing".into());}
  for l in &out {let v:Vec<_>=l.split('\t').collect();if v.len()>1&&assembly_ids.contains(v[1]){return Err("railing assembly id collision or unsupported assembly reference".into());}}
  Ok(out)
 }
@@ -233,6 +269,14 @@ fn lines(a:&[&str])->Vec<String>{a.iter().map(|x|x.to_string()).collect()}
  let rows=validate(&lines(&[helix])).unwrap();
  assert_eq!(rows.len(),8);
  assert!(rows[0].starts_with("HELIXTUBE\tSpiral_Rail\t"));
+}
+#[test]fn railing_infill(){
+ let rail="RAILING\tR1\tSteel\t0\t0\t0\t3000\t0\t0\t1000\t1200\t48.3\t2.6\t40\t2\tCustom\tCustom";
+ let fill="RAILINFILL\tR1\tSteel\t20\t1.5\t100\t100\tCustom";
+ let rows=validate(&lines(&[rail,fill])).unwrap();
+ assert_eq!(rows.iter().filter(|r|r.starts_with("TUBE\tR1_Fill")).count(),27);
+ assert!(validate(&lines(&[rail,fill,fill])).is_err());
+ assert!(validate(&lines(&[fill])).is_err());
 }
 #[test]fn fractional(){assert!(parse_geom(&["0","0","0","1.5","200","2600"]).is_err());}
 }
