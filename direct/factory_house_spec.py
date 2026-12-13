@@ -249,6 +249,34 @@ for row in rows:
     glass_rows.append(dict(id=ident,horizontal_span_mm=span,vertical_height_mm=height,thickness_mm=thick,area_mm2=area,volume_mm3=shape.Volume,glass_grade_verified=False))
 if glass_rows:
     (out/"glass_panels.json").write_text(json.dumps(dict(scope="ideal_flat_glass_geometry",engineering_verified=False,panels=glass_rows),indent=2,allow_nan=False),encoding="utf8")
+# Horizontal four-hole anchor plates, geometric study only.
+plate_rows=[]
+for row in rows:
+    if row[0]!="ANCHORPLATE":continue
+    ident,material=row[1:3]
+    x,y,z,w,h,t,d,px,py,roll=map(float,row[3:13])
+    shape=Part.makeBox(w,h,t,App.Vector(-w/2,-h/2,0))
+    for hx in (-px/2,px/2):
+        for hy in (-py/2,py/2):
+            shape=shape.cut(Part.makeCylinder(d/2,t+2,App.Vector(hx,hy,-1)))
+    expected=(w*h-math.pi*d*d)*t
+    if shape.isNull() or not shape.isValid() or len(shape.Solids)!=1 or not math.isclose(shape.Volume,expected,rel_tol=1e-7,abs_tol=.01):raise ValueError("Invalid anchor plate "+ident)
+    shape.rotate(App.Vector(0,0,0),App.Vector(0,0,1),roll)
+    shape.translate(App.Vector(x,y,z))
+    obj=doc.addObject("Part::Feature",ident)
+    obj.Shape=shape
+    if obj.Name!=ident:raise ValueError("Renamed anchor plate "+ident)
+    for prop,value in (("EcoComponentRole","anchor_plate"),("EcoMaterial",material)):
+        obj.addProperty("App::PropertyString",prop,"EcoBlend");setattr(obj,prop,value)
+    for prop,value in (("EcoWidth",w),("EcoDepth",h),("EcoThickness",t),("EcoHoleDiameter",d),("EcoHolePitchX",px),("EcoHolePitchY",py)):
+        obj.addProperty("App::PropertyLength",prop,"EcoBlend");setattr(obj,prop,value)
+    obj.addProperty("App::PropertyFloat","EcoRollDegrees","EcoBlend");obj.EcoRollDegrees=roll
+    roles[ident]="anchor_plate"
+    if ident in assignments:level_groups[assignments[ident]].addObject(obj)
+    components.append(obj)
+    plate_rows.append(dict(id=ident,material=material,center_bottom_mm=[x,y,z],width_mm=w,depth_mm=h,thickness_mm=t,hole_diameter_mm=d,hole_count=4,pitch_x_mm=px,pitch_y_mm=py,roll_deg=roll,volume_mm3=shape.Volume,connection_verified=False))
+if plate_rows:
+    (out/"anchor_plates.json").write_text(json.dumps(dict(scope="ideal_four_hole_anchor_plates",engineering_verified=False,plates=plate_rows),indent=2,allow_nan=False),encoding="utf8")
 # Ideal sharp-corner open sections, not certified rolled products.
 open_profile_rows=[]
 for row in rows:
