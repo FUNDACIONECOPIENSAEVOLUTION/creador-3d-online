@@ -137,6 +137,7 @@ def main():
     (out/"interior_plan.svg").write_text(interior_svg(spec,pieces),encoding="utf-8")
     if a.approved_cad:
         for n in names+("cad_review.json",): shutil.copy2(source/n,out/n)
+        if any(hashlib.sha256((out/n).read_bytes()).hexdigest()!=review["sha256"].get(n) for n in names): p.error("CAD snapshot changed during copy")
     engines=["blender"] if a.approved_cad else ["freecad"] if a.engine=="freecad" else ["freecad","blender"]; results={}
     # CAD geometry is authoritative, including when a visual-only output is requested.
     for engine in engines:
@@ -217,6 +218,12 @@ with (out/'cad_mm.tsv').open('w',encoding='utf-8',newline='') as f:
             results["scale"]=False
             (out/"scale.log").write_text("ECO-SCALE not compiled; dimensional acceptance pending",encoding="utf-8")
     if all(results.values()):
+        import hashlib
+        tracked=("demo.FCStd","demo.step","cad_meshes.json","cad_mm.tsv","surface_inventory.json")
+        hashes={n:hashlib.sha256((out/n).read_bytes()).hexdigest() for n in tracked}
+        if a.approved_cad and hashes!=review["sha256"]:
+            raise RuntimeError("CAD snapshot changed during transfer")
+        (out/"cad_snapshot.json").write_text(json.dumps({"sha256":hashes,"engineering_verified":False},indent=2),encoding="utf-8")
         state="visualized" if results.get("blender") else "cad_ready_for_review"
         (out/"construction_state.json").write_text(json.dumps(dict(stage=state,engineering_verified=False,parent=source.name if a.approved_cad else None)),encoding="utf-8")
         dest=ROOT/("job-"+out.name.removeprefix("architecture-staging-"))
