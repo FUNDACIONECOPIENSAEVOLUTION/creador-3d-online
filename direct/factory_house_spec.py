@@ -360,27 +360,37 @@ if upvc_fix_rows:
 # Ridge caps: ideal folded cross section, ridge axis +Y.
 ridge_rows=[]
 for row in rows:
-    if row[0]!="UPVCRIDGE":continue
+    if row[0] not in ("UPVCRIDGE","UPVCFOLD"):continue
     ident=row[1]
-    x,y,z,span,length,lap,lr,ld,rr,rd,t=map(float,row[2:13])
+    if row[0]=="UPVCRIDGE":
+        x,y,z,span,length,lap,lr,ld,rr,rd,t=map(float,row[2:13])
+        kind="RIDGE";az=90.0;slope=0.0
+    else:
+        kind=row[2]
+        x,y,z,az,slope,span,length,lap,lr,ld,rr,rd,t=map(float,row[3:16])
+    sign=1 if kind=="VALLEY" else -1
+    # Existing local +Y extrusion; rotate it to requested plan azimuth and pitch.
+    rotation=App.Rotation(App.Vector(0,0,1),az-90).multiply(App.Rotation(App.Vector(1,0,0),slope))
+    role={"RIDGE":"upvc_ridge","HIP":"upvc_hip","VALLEY":"upvc_valley"}[kind]
     count=1+math.ceil(max(0,span-length)/(length-lap))
     pieces=[]
     for i in range(count):
         start=i*(length-lap)
         cut=min(length,span-start)
         if cut<=0:raise ValueError("Invalid ridge coverage")
-        pts=[App.Vector(-lr,0,-ld),App.Vector(0,0,0),App.Vector(rr,0,-rd)]
+        pts=[App.Vector(-lr,0,sign*ld),App.Vector(0,0,0),App.Vector(rr,0,sign*rd)]
         outline=pts+[p+App.Vector(0,0,t) for p in reversed(pts)]
         shape=Part.Face(Part.makePolygon(outline+[outline[0]])).extrude(App.Vector(0,cut,0))
         expected=(lr+rr)*t*cut
         if shape.isNull() or not shape.isValid() or len(shape.Solids)!=1 or not math.isclose(shape.Volume,expected,rel_tol=1e-7,abs_tol=.01):raise ValueError("Invalid ridge cap")
-        shape.translate(App.Vector(x,y+start,z+t*(i%2)))
+        shape.translate(App.Vector(0,start,t*(i%2)))
+        shape.Placement=App.Placement(App.Vector(x,y,z),rotation).multiply(shape.Placement)
         name=f"{ident}_R{i:03}"
         obj=doc.addObject("Part::Feature",name)
         if obj.Name!=name:raise ValueError("Ridge ID collision")
         obj.Shape=shape
-        obj.addProperty("App::PropertyString","EcoComponentRole","EcoBlend");obj.EcoComponentRole="upvc_ridge"
-        roles[name]="upvc_ridge"
+        obj.addProperty("App::PropertyString","EcoComponentRole","EcoBlend");obj.EcoComponentRole=role
+        roles[name]=role
         finish_colors[name]=upvc_colors.get(ident,"E8E8DF")
         obj.addProperty("App::PropertyString","EcoFinishSRGB","EcoBlend");obj.EcoFinishSRGB=finish_colors[name]
         if ident in assignments:
@@ -388,7 +398,7 @@ for row in rows:
             level_groups[assignments[ident]].addObject(obj)
         components.append(obj)
         pieces.append(dict(id=name,cut_length_mm=cut,stock_length_mm=length,start_mm=start))
-    ridge_rows.append(dict(id=ident,span_mm=span,stock_length_mm=length,lap_mm=lap,left_run_mm=lr,left_drop_mm=ld,right_run_mm=rr,right_drop_mm=rd,thickness_mm=t,piece_count=count,purchased_length_mm=count*length,color_srgb=upvc_colors.get(ident,"E8E8DF"),pieces=pieces,installation_verified=False))
+    ridge_rows.append(dict(id=ident,kind=kind,azimuth_deg=az,slope_deg=slope,origin_mm=[x,y,z],span_mm=span,stock_length_mm=length,lap_mm=lap,left_run_mm=lr,left_drop_mm=ld,right_run_mm=rr,right_drop_mm=rd,thickness_mm=t,piece_count=count,purchased_length_mm=count*length,color_srgb=upvc_colors.get(ident,"E8E8DF"),pieces=pieces,installation_verified=False))
 if ridge_rows:
     (out/"upvc_ridges.json").write_text(json.dumps(dict(scope="ideal_folded_ridge_caps",engineering_verified=False,ridges=ridge_rows),indent=2,allow_nan=False),encoding="utf8")
 # Folded L-section flashing; local X along accessory, Y toward roof.
