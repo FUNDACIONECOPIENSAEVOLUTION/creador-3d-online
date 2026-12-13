@@ -39,6 +39,7 @@ fn run()->Result<(),String>{
  let status=bounded(&mut command,600)?;
  if !status.success(){return Err(format!("CAD failed; see {}",logs.display()));}
  for name in ["demo.FCStd","demo.step","cad_meshes.json","cad_mm.tsv"]{file(&out.join(name))?;}
+ if spec.is_some(){file(&out.join("quantities.csv"))?;file(&out.join("source_mm.tsv"))?;}
  use std::ffi::OsStr;
  invoke(blender,&[OsStr::new("--background"),OsStr::new("--factory-startup"),OsStr::new("--disable-autoexec"),OsStr::new("--python-exit-code"),OsStr::new("1"),OsStr::new("--python"),blend_script.as_os_str()],&out,"blender.log")?;
  for name in ["demo.blend","demo.glb","visual_m.tsv"]{let p=out.join(name);file(&p)?;if fs::metadata(&p).map_err(|e|e.to_string())?.len()==0{return Err("Empty output".into());}}
