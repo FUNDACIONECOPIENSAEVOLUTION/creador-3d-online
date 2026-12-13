@@ -34,6 +34,30 @@ fn expand_railings(lines:&[String])->Result<Vec<String>,String>{
  let mut out=Vec::new();let mut assembly_ids=BTreeSet::new();
  for l in lines{
  let v:Vec<_>=l.split('\t').collect();
+ if v.first()==Some(&"ARCRAIL"){
+ // ARCRAIL id material cx cy cz radius start sweep rise height spacing rail_d rail_wall post_d post_wall rail_ref post_ref
+ if v.len()!=18||v[1].len()>48||!id(v[1])||!id(v[2])||!id(v[16])||!id(v[17])||!assembly_ids.insert(v[1].to_string()){return Err("invalid arc railing record".into());}
+ let n=v[3..16].iter().map(|x|x.parse::<f64>().map_err(|_|"invalid arc railing parameter")).collect::<Result<Vec<_>,_>>()?;
+ let (cx,cy,cz,r,start,sweep,rise,height,spacing,rd,rt,pd,pt)=(n[0],n[1],n[2],n[3],n[4],n[5],n[6],n[7],n[8],n[9],n[10],n[11],n[12]);
+ if n.iter().any(|x|!x.is_finite())||n[..3].iter().any(|x|x.abs()>1000000.0)||r<=rd.max(pd)||r>100000.0||!(0.0..360.0).contains(&start)||!(1.0..=720.0).contains(&sweep.abs())||rise<0.0||rise>100000.0||(rise==0.0&&sweep.abs()>360.0)||!(100.0..=5000.0).contains(&height)||!(10.0..=10000.0).contains(&spacing)||rd<=0.0||pd<=0.0||rt<=0.0||pt<=0.0||2.0*rt>=rd||2.0*pt>=pd{return Err("invalid arc railing geometry".into());}
+ let arc=r*sweep.abs().to_radians();
+ let intervals=(arc/spacing).ceil() as usize;
+ let closed=rise==0.0&&sweep.abs()==360.0;
+ if intervals==0||intervals>200||(closed&&intervals<3)||2.0*r*(sweep.abs().to_radians()/(2.0*intervals as f64)).sin()<pd{return Err("invalid arc railing post spacing".into());}
+ let name=v[1];let mat=v[2];let rail_ref=v[16];let post_ref=v[17];
+ let top=cz+height;
+ if rise==0.0{out.push(format!("BENDTUBE\t{name}_Rail\t{mat}\t{cx}\t{cy}\t{top}\t{r}\t{rd}\t{rt}\t{start}\t{sweep}\t{rail_ref}"));}
+ else{out.push(format!("HELIXTUBE\t{name}_Rail\t{mat}\t{cx}\t{cy}\t{top}\t{r}\t{rd}\t{rt}\t{start}\t{sweep}\t{rise}\t{rail_ref}"));}
+ let count=if closed{intervals}else{intervals+1};
+ for i in 0..count{
+ let f=i as f64/intervals as f64;
+ let ang=(start+f*sweep).to_radians();
+ let x=cx+r*ang.cos();let y=cy+r*ang.sin();let z=cz+f*rise;
+ out.push(format!("TUBE\t{name}_Post{i:03}\tROUND\t{mat}\t{x}\t{y}\t{z}\t{x}\t{y}\t{}\t{pd}\t{pd}\t{pt}\t{post_ref}",z+height));
+ }
+ if out.len()>2000{return Err("expanded record limit exceeded".into());}
+ continue;
+ }
  if v.first()!=Some(&"RAILING"){out.push(l.clone());continue;}
  if v.len()!=17||v[1].len()>48||!id(v[1])||!id(v[2])||!id(v[15])||!id(v[16])||!assembly_ids.insert(v[1].to_string()){return Err("invalid railing record".into());}
  let n=v[3..15].iter().map(|x|x.parse::<f64>().map_err(|_|"invalid railing dimensions")).collect::<Result<Vec<_>,_>>()?;
@@ -199,6 +223,16 @@ fn lines(a:&[&str])->Vec<String>{a.iter().map(|x|x.to_string()).collect()}
  assert_eq!(result.len(),5);
  assert!(result.iter().any(|r|r.starts_with("TUBE\tR1_Post003\t")));
  assert!(validate(&lines(&[row,"TUBE\tR1_Rail\tROUND\tSteel\t0\t0\t0\t0\t0\t1000\t40\t40\t2\tCustom"])).is_err());
+}
+#[test]fn arc_railing_expansion(){
+ let ring="ARCRAIL\tRing\tSteel\t0\t0\t0\t1000\t0\t360\t0\t1000\t1200\t48.3\t2.6\t40\t2\tCustom\tCustom";
+ let rows=validate(&lines(&[ring])).unwrap();
+ assert_eq!(rows.len(),7);
+ assert!(rows[0].starts_with("BENDTUBE\tRing_Rail\t"));
+ let helix="ARCRAIL\tSpiral\tSteel\t0\t0\t0\t1000\t0\t-360\t3000\t1000\t1200\t48.3\t2.6\t40\t2\tCustom\tCustom";
+ let rows=validate(&lines(&[helix])).unwrap();
+ assert_eq!(rows.len(),8);
+ assert!(rows[0].starts_with("HELIXTUBE\tSpiral_Rail\t"));
 }
 #[test]fn fractional(){assert!(parse_geom(&["0","0","0","1.5","200","2600"]).is_err());}
 }
