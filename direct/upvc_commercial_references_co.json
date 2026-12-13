@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "country": "CO",
+  "scope": "commercial_reference_only",
+  "installation_verified": false,
+  "references": [
+    {
+      "supplier": "Superagro SAS",
+      "source_url": "https://www.superagro.com.co/product-page/teja-upvc",
+      "lengths_mm": [
+        5900
+      ],
+      "widths_mm": [
+        1070,
+        1130
+      ],
+      "fixing_note": "T37 2-1/2 inch for high crest; verify exact product"
+    },
+    {
+      "supplier": "Tus Techos",
+      "source_url": "https://tustechos.com/product/teja-upvc-cresta-alta/",
+      "lengths_mm": [
+        5900,
+        11800
+      ],
+      "widths_mm": [
+        1070
+      ]
+    },
+    {
+      "supplier": "La Casa de las Tejas",
+      "source_url": "https://lacasadelastejas.com.co/tejas/termoacusticas/",
+      "lengths_mm": [
+        5900,
+        11800
+      ],
+      "thickness_options_mm": [
+        2,
+        2.5
+      ],
+      "fixing_note": "3 inch self-drilling screw, washer and cap, crest fixing with predrilling"
+    }
+  ]
+}
