@@ -391,6 +391,45 @@ for row in rows:
     ridge_rows.append(dict(id=ident,span_mm=span,stock_length_mm=length,lap_mm=lap,left_run_mm=lr,left_drop_mm=ld,right_run_mm=rr,right_drop_mm=rd,thickness_mm=t,piece_count=count,purchased_length_mm=count*length,color_srgb=upvc_colors.get(ident,"E8E8DF"),pieces=pieces,installation_verified=False))
 if ridge_rows:
     (out/"upvc_ridges.json").write_text(json.dumps(dict(scope="ideal_folded_ridge_caps",engineering_verified=False,ridges=ridge_rows),indent=2,allow_nan=False),encoding="utf8")
+# Folded L-section flashing; local X along accessory, Y toward roof.
+flashing_rows=[]
+for row in rows:
+    if row[0]!="UPVCFLASH":continue
+    ident,kind=row[1:3]
+    x,y,z,az,slope,span,length,lap,w,h,t=map(float,row[3:14])
+    count=1+math.ceil(max(0,span-length)/(length-lap))
+    rot=App.Rotation(App.Vector(0,0,1),az).multiply(App.Rotation(App.Vector(0,1,0),-slope))
+    origin=App.Vector(x,y,z)
+    pieces=[]
+    for i in range(count):
+        start=i*(length-lap)
+        cut=min(length,span-start)
+        if cut<=0:raise ValueError("Invalid flashing coverage")
+        # Two rectangular legs sharing a thickness-square corner.
+        floor=Part.makeBox(cut,w,t)
+        base=0 if kind=="WALL" else t-h
+        lip=Part.makeBox(cut,t,h,App.Vector(0,0,base))
+        shape=floor.fuse(lip).removeSplitter()
+        expected=cut*t*(w+h-t)
+        if shape.isNull() or not shape.isValid() or len(shape.Solids)!=1 or not math.isclose(shape.Volume,expected,rel_tol=1e-7,abs_tol=.01):raise ValueError("Invalid UPVC flashing")
+        shape.translate(App.Vector(start,0,t*(i%2)))
+        shape.Placement=App.Placement(origin,rot).multiply(shape.Placement)
+        name=f"{ident}_F{i:03}"
+        obj=doc.addObject("Part::Feature",name)
+        if obj.Name!=name:raise ValueError("Flashing ID collision")
+        obj.Shape=shape
+        obj.addProperty("App::PropertyString","EcoComponentRole","EcoBlend");obj.EcoComponentRole="upvc_flashing"
+        roles[name]="upvc_flashing"
+        finish_colors[name]=upvc_colors.get(ident,"E8E8DF")
+        obj.addProperty("App::PropertyString","EcoFinishSRGB","EcoBlend");obj.EcoFinishSRGB=finish_colors[name]
+        if ident in assignments:
+            assignments[name]=assignments[ident]
+            level_groups[assignments[ident]].addObject(obj)
+        components.append(obj)
+        pieces.append(dict(id=name,start_mm=start,cut_length_mm=cut,stock_length_mm=length))
+    flashing_rows.append(dict(id=ident,kind=kind,origin_mm=[x,y,z],azimuth_deg=az,slope_deg=slope,span_mm=span,stock_length_mm=length,lap_mm=lap,flange_mm=w,return_height_mm=h,thickness_mm=t,piece_count=count,purchased_length_mm=count*length,color_srgb=upvc_colors.get(ident,"E8E8DF"),pieces=pieces,installation_verified=False))
+if flashing_rows:
+    (out/"upvc_flashings.json").write_text(json.dumps(dict(scope="ideal_folded_upvc_flashings",engineering_verified=False,flashings=flashing_rows),indent=2,allow_nan=False),encoding="utf8")
 # UPVC preliminary sheet layout: one sloping plane, trapezoidal ideal ribs.
 roof_rows=[]
 for row in rows:
