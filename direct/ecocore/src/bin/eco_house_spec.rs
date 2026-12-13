@@ -191,6 +191,13 @@ fn validate_expanded(lines:&[String])->Result<Vec<String>,String>{
  "VCUT" if v.len()==4=>{let pos=v[3].parse::<i64>().map_err(|_|"invalid vertical cut coordinate")?;if !["X","Y"].contains(&v[2])||!(-1000000..=1000000).contains(&pos)||!vertical.insert((v[2].to_string(),pos))||vertical.len()>20{return Err("invalid or duplicate vertical cut".into());}},
  "GRID" if v.len()==4=>{let pos=v[3].parse::<i64>().map_err(|_|"invalid grid coordinate")?;if !["X","Y"].contains(&v[2])||!(-1000000..=1000000).contains(&pos)||!grids.insert((v[2].to_string(),pos)){return Err("invalid or duplicate grid axis".into());}},
  "LEVEL" if v.len()==3=>{let z=v[2].parse::<i64>().map_err(|_|"invalid level elevation")?;if !(-1000000..=1000000).contains(&z)||levels.values().any(|&x|x==z){return Err("invalid or duplicate elevation".into());}levels.insert(v[1].into(),z);},
+ "UPVCRIDGE" if v.len()==13=>{
+ // UPVCRIDGE id x y z span stock_length lap left_run left_drop right_run right_drop thickness
+ let n=v[2..13].iter().map(|x|x.parse::<f64>().map_err(|_|"invalid ridge dimension")).collect::<Result<Vec<_>,_>>()?;
+ let (span,l,lap,lr,ld,rr,rd,t)=(n[3],n[4],n[5],n[6],n[7],n[8],n[9],n[10]);
+ if n.iter().any(|x|!x.is_finite())||n[..3].iter().any(|x|x.abs()>1000000.0)||!(1.0..=100000.0).contains(&span)||!(1.0..=12000.0).contains(&l)||lap<0.0||lap>=l||!(1.0..=2000.0).contains(&lr)||!(1.0..=2000.0).contains(&rr)||ld<=0.0||rd<=0.0||ld>lr*3.0||rd>rr*3.0||t<=0.0||t>20.0||1.0+((span-l).max(0.0)/(l-lap)).ceil()>500.0{return Err("invalid ridge geometry or coverage".into());}
+ upvc_ids.insert(v[1].into());tubes.insert(v[1].into());structural.insert(v[1].into());
+ },
  "UPVCFIX" if v.len()==16=>{
  upvc_ids.insert(v[1].into());
  // UPVCFIX id SELFDRILL|THROUGH material x y z screw_d screw_length head_af head_h washer_od washer_h cap_od cap_h nut_h
@@ -428,6 +435,11 @@ fn lines(a:&[&str])->Vec<String>{a.iter().map(|x|x.to_string()).collect()}
  assert!(validate(&lines(&[roof,color,color])).is_err());
  assert!(validate(&lines(&[roof,"UPVCCOLOR\tR2\tFFFFFF"])).is_err());
  assert!(validate(&lines(&[roof,"UPVCCOLOR\tR1\tZZZZZZ"])).is_err());
+}
+#[test]fn upvc_ridge(){
+ let ridge="UPVCRIDGE\tR1\t0\t0\t3000\t8000\t1000\t100\t200\t40\t200\t60\t2.5";
+ assert!(validate(&lines(&[ridge,"UPVCCOLOR\tR1\tA34B35"])).is_ok());
+ assert!(validate(&lines(&[&ridge.replace("\t1000\t100\t","\t1000\t1000\t")])).is_err());
 }
 #[test]fn fractional(){assert!(parse_geom(&["0","0","0","1.5","200","2600"]).is_err());}
 }
