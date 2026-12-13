@@ -17,7 +17,7 @@ fn valid_open(h:&Box3,o:&Box3)->bool{
 }
 fn id(s:&str)->bool{!s.is_empty()&&s.len()<=64&&s.as_bytes()[0].is_ascii_alphabetic()&&s.bytes().all(|x|x.is_ascii_alphanumeric()||x==b'_')}
 fn validate(lines:&[String])->Result<Vec<String>,String>{
- let mut vertical=BTreeSet::new();let mut cuts=BTreeMap::<String,i64>::new();let mut grids=BTreeSet::new();let mut levels=BTreeMap::<String,i64>::new();let mut assignments=BTreeMap::<String,String>::new();let mut structural=BTreeSet::new();let mut boxes=BTreeMap::new();let mut opens:Vec<(String,String,Box3)>=Vec::new();let mut ids=BTreeSet::new();let mut rows=Vec::new();
+ let mut stairs=BTreeSet::<String>::new();let mut stair_ends=Vec::<(String,String,i64,i64)>::new();let mut vertical=BTreeSet::new();let mut cuts=BTreeMap::<String,i64>::new();let mut grids=BTreeSet::new();let mut levels=BTreeMap::<String,i64>::new();let mut assignments=BTreeMap::<String,String>::new();let mut structural=BTreeSet::new();let mut boxes=BTreeMap::new();let mut opens:Vec<(String,String,Box3)>=Vec::new();let mut ids=BTreeSet::new();let mut rows=Vec::new();
  for l in lines{
  if l.trim().is_empty()||l.starts_with('#'){continue;}
  let v:Vec<_>=l.split('\t').collect();
@@ -28,6 +28,13 @@ fn validate(lines:&[String])->Result<Vec<String>,String>{
  "VCUT" if v.len()==4=>{let pos=v[3].parse::<i64>().map_err(|_|"invalid vertical cut coordinate")?;if !["X","Y"].contains(&v[2])||!(-1000000..=1000000).contains(&pos)||!vertical.insert((v[2].to_string(),pos))||vertical.len()>20{return Err("invalid or duplicate vertical cut".into());}},
  "GRID" if v.len()==4=>{let pos=v[3].parse::<i64>().map_err(|_|"invalid grid coordinate")?;if !["X","Y"].contains(&v[2])||!(-1000000..=1000000).contains(&pos)||!grids.insert((v[2].to_string(),pos)){return Err("invalid or duplicate grid axis".into());}},
  "LEVEL" if v.len()==3=>{let z=v[2].parse::<i64>().map_err(|_|"invalid level elevation")?;if !(-1000000..=1000000).contains(&z)||levels.values().any(|&x|x==z){return Err("invalid or duplicate elevation".into());}levels.insert(v[1].into(),z);},
+ "STAIR" if v.len()==12=>{
+ let xyz=v[2..5].iter().map(|x|x.parse::<i64>().map_err(|_|"invalid stair origin")).collect::<Result<Vec<_>,_>>()?;
+ let dims=v[6..10].iter().map(|x|x.parse::<i64>().map_err(|_|"invalid stair dimensions")).collect::<Result<Vec<_>,_>>()?;
+ let (width,tread,rise,count)=(dims[0],dims[1],dims[2],dims[3]);
+ if xyz.iter().any(|x|!(-1000000..=1000000).contains(x))||!["X+","X-","Y+","Y-"].contains(&v[5])||!(1..=10000).contains(&width)||!(1..=2000).contains(&tread)||!(1..=2000).contains(&rise)||!(2..=100).contains(&count)||!id(v[10])||!id(v[11])||v[10]==v[11]||tread*count>100000||rise*count>100000{return Err("invalid stair parameters".into());}
+ stairs.insert(v[1].into());stair_ends.push((v[10].into(),v[11].into(),xyz[2],xyz[2]+rise*count));
+ },
  "BOX" if v.len()==8=>{boxes.insert(v[1].to_string(),parse_geom(&v[2..])?);},
  "FOUNDATION" | "COLUMN" | "BEAM" | "SLAB" if v.len()==8=>{structural.insert(v[1].to_string());boxes.insert(v[1].to_string(),parse_geom(&v[2..])?);},
  "OPEN" if v.len()==9=>{opens.push((v[1].into(),v[2].into(),parse_geom(&v[3..])?));},
@@ -36,7 +43,8 @@ fn validate(lines:&[String])->Result<Vec<String>,String>{
  }
  for level in cuts.keys(){if !levels.contains_key(level){return Err("cut level missing".into());}}
  for (component,level) in &assignments {if !boxes.contains_key(component)||!levels.contains_key(level){return Err("unknown component or level".into());}}
- if boxes.is_empty(){return Err("no components".into());}
+ for (lower,upper,start,end) in &stair_ends{if levels.get(lower)!=Some(start)||levels.get(upper)!=Some(end){return Err("stair endpoint elevation mismatch".into());}}
+ if boxes.is_empty()&&stairs.is_empty(){return Err("no components".into());}
  for (i,(_,host,o)) in opens.iter().enumerate(){
  if structural.contains(host){return Err("structural openings require separate specialist design".into());}
  let h=boxes.get(host).ok_or("opening host missing")?;
@@ -62,5 +70,6 @@ fn lines(a:&[&str])->Vec<String>{a.iter().map(|x|x.to_string()).collect()}
 #[test]fn grids(){let wall="BOX\tWall\t0\t0\t0\t8000\t200\t2600";assert!(validate(&lines(&[wall,"GRID\tA\tX\t0","GRID\tB\tY\t0"])).is_ok());assert!(validate(&lines(&[wall,"GRID\tA\tX\t0","GRID\tB\tX\t0"])).is_err());assert!(validate(&lines(&[wall,"GRID\tA\tZ\t0"])).is_err());}
 #[test]fn cuts(){let w="BOX\tWall\t0\t0\t0\t8000\t200\t2600";assert!(validate(&lines(&[w,"LEVEL\tL0\t0","CUT\tL0\t1200"])).is_ok());assert!(validate(&lines(&[w,"CUT\tMissing\t1200"])).is_err());assert!(validate(&lines(&[w,"LEVEL\tL0\t0","CUT\tL0\t1200","CUT\tL0\t1300"])).is_err());}
 #[test]fn vertical_cuts(){let w="BOX\tWall\t0\t0\t0\t8000\t200\t2600";assert!(validate(&lines(&[w,"VCUT\tAA\tX\t1000","VCUT\tBB\tY\t100"])).is_ok());assert!(validate(&lines(&[w,"VCUT\tAA\tZ\t100"])).is_err());assert!(validate(&lines(&[w,"VCUT\tAA\tX\t100","VCUT\tBB\tX\t100"])).is_err());}
+#[test]fn stairs(){let a="LEVEL\tL0\t0";let b="LEVEL\tL1\t3000";assert!(validate(&lines(&[a,b,"STAIR\tS1\t0\t0\t0\tX+\t1000\t280\t150\t20\tL0\tL1"])).is_ok());assert!(validate(&lines(&[a,b,"STAIR\tS1\t0\t0\t0\tX+\t1000\t280\t150\t19\tL0\tL1"])).is_err());}
 #[test]fn fractional(){assert!(parse_geom(&["0","0","0","1.5","200","2600"]).is_err());}
 }
