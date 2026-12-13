@@ -64,6 +64,9 @@ with (out/"visual_m.tsv").open("x",encoding="utf8",newline="") as f:
             bsdf.inputs["Base Color"].default_value=(0.035,0.035,0.035,1)
         elif item.get("component_role")=="upvc_cap":
             bsdf.inputs["Base Color"].default_value=(0.83,0.85,0.82,1)
+        if item.get("component_role")=="rainwater_bracket":
+            bsdf.inputs["Base Color"].default_value=(0.45,0.48,0.52,1)
+            bsdf.inputs["Metallic"].default_value=0.8
         if item.get("finish_srgb") is not None:
             value=item["finish_srgb"]
             if not re.fullmatch(r"[0-9A-Fa-f]{6}",value):raise ValueError("Invalid CAD finish color")
