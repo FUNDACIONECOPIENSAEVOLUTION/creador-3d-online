@@ -114,5 +114,8 @@
       "pdf_page": 9,
       "on_order_in_edition": false
     }
-  ]
+  ],
+  "country_code": "CO",
+  "original_units": "mm",
+  "document_verified": false
 }
