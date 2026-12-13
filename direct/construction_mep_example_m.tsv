@@ -1,0 +1,5 @@
+# Synthetic geometry regression only; not an installation design. Coordinates and outer diameters in m.
+cold_water	W_Clear	1	1	0.5	3	1	0.5	0.04
+electric_conduit	E_Clash	3.5	3	1	4.5	3	1	0.04
+electric_conduit	E_Opening	3.5	1.9	1	4.5	1.9	1	0.04
+hot_water	H_Clear	5	1	0.6	7	1	0.6	0.04
