@@ -33,6 +33,22 @@ class Integral(unittest.TestCase):
         self.queue.put(job)
         self.queue.decide(job['id'],api.digest(job),True)
 
+    def test_private_project_label(self):
+        pair=(self.job['project'],self.job['revision'])
+        with patch.object(ui,'catalog',return_value=[pair]):
+            ui.rename_project(self.queue,*pair,'Casa de prueba <A>')
+            self.assertEqual(ui.project_labels(self.queue)[pair[0]],'Casa de prueba <A>')
+            cards=ui.project_cards(self.queue,[pair],ui.project_labels(self.queue),'')
+            self.assertIn('Casa de prueba &lt;A&gt;',cards)
+            self.assertIn('demo.blend',cards)
+            self.assertIn('rev='+pair[1],cards)
+            with self.assertRaises(ValueError):
+                ui.rename_project(self.queue,pair[0],'1','Revisión obsoleta')
+            with self.assertRaises(ValueError):
+                ui.rename_project(self.queue,*pair,'')
+        self.assertEqual(self.blend.read_bytes(),b'original')
+        self.assertEqual(self.glb.read_bytes(),b'glb')
+
     def test_identity(self):
         self.assertEqual(self.device,api.installation(self.state))
         self.assertNotEqual(self.device,api.installation(self.root/'elsewhere'))
