@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "domain": "architecture",
+  "purpose": "Local ECOIA retrieval rules; no model training and no automatic execution",
+  "rules": [
+    {
+      "id": "ARCH-001",
+      "check": "Preserve original; new revision and source ID",
+      "evidence": "studio.json parent and job"
+    },
+    {
+      "id": "ARCH-002",
+      "check": "Human-eye exterior, living room, kitchen, bedroom; review visual defects",
+      "evidence": "four renders; remote image receipt required"
+    },
+    {
+      "id": "ARCH-003",
+      "check": "Physically plausible surfaces, scale, daylight, shadows, natural vegetation; avoid floating objects",
+      "evidence": "render inspection and mesh audit"
+    },
+    {
+      "id": "ARCH-004",
+      "check": "Doorways, windows, stair heights, circulation and collisions",
+      "evidence": "walkthrough validation, not inferred from render"
+    },
+    {
+      "id": "ARCH-005",
+      "check": "Use light CPU preview on ASUS; increase quality after acceptance",
+      "evidence": "render log, triangle count, file size"
+    },
+    {
+      "id": "ARCH-006",
+      "check": "Procedural material appearance in Cycles is distinct from GLB; bake and validate before claiming browser realism",
+      "evidence": "compare GLB and Cycles views"
+    },
+    {
+      "id": "ARCH-007",
+      "check": "Record defect, evidence revision, proposed fix, outcome; repeat until accepted; never mark unseen render as passed",
+      "evidence": "review ledger"
+    }
+  ],
+  "current_case": {
+    "project": "Casa 48",
+    "status": "proposed_revision",
+    "known_prior_defects": [
+      "plain exterior",
+      "flat materials",
+      "missing landscape",
+      "limited visible windows"
+    ],
+    "unverified": [
+      "interior realism",
+      "collision-free walkthrough",
+      "bathroom layout",
+      "GLB baked texture equivalence"
+    ]
+  }
+}
