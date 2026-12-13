@@ -72,6 +72,8 @@ for ident,(v,openings) in boxes.items():
 # Straight solid stair envelope from explicitly supplied dimensions.
 # This is a geometric study, not a native BIM stair or code-compliant design.
 stair_rows=[]
+headroom={row[1]:int(row[2]) for row in rows if row[0]=="HEADROOM"}
+headroom_boxes=[]
 for row in rows:
     if row[0]!="STAIR":continue
     ident=row[1]
@@ -86,6 +88,8 @@ for row in rows:
         elif direction=="Y+":base=App.Vector(x,y+i*tread,z);dx,dy=width,tread
         else:base=App.Vector(x,y-(i+1)*tread,z);dx,dy=width,tread
         steps.append(Part.makeBox(dx,dy,(i+1)*rise,base))
+        if ident in headroom:
+            headroom_boxes.append((ident,i+1,Part.makeBox(dx,dy,headroom[ident],App.Vector(base.x,base.y,z+(i+1)*rise))))
     shape=steps[0].multiFuse(steps[1:]).removeSplitter()
     obj=doc.addObject("Part::Feature",ident)
     obj.Shape=shape
@@ -147,6 +151,32 @@ if os.environ.get("ECO_MEP_SPEC"):
 doc.recompute()
 if any(o.Shape.isNull() or not o.Shape.isValid() or o.Shape.Volume<=0 for o in components):
     raise ValueError("Invalid combined CAD geometry")
+if headroom_boxes:
+    issues=[]
+    checked=0
+    failures=0
+    for ident,step,probe in headroom_boxes:
+        a=probe.BoundBox
+        for host in components:
+            if host.Name==ident:continue
+            b=host.Shape.BoundBox
+            if a.XMax<=b.XMin or b.XMax<=a.XMin or a.YMax<=b.YMin or b.YMax<=a.YMin or a.ZMax<=b.ZMin or b.ZMax<=a.ZMin:continue
+            checked+=1
+            item=dict(stair_id=ident,step=step,host_id=host.Name,required_mm=headroom[ident])
+            try:
+                common=probe.common(host.Shape)
+                if not common.isNull() and not common.isValid():raise ValueError("Invalid intersection")
+                volume=0.0 if common.isNull() else float(common.Volume)
+                if not math.isfinite(volume) or volume<0:raise ValueError("Invalid volume")
+                if volume>0:
+                    p=common.CenterOfMass
+                    center=[float(p.x),float(p.y),float(p.z)]
+                    if not all(math.isfinite(v) for v in center):raise ValueError("Invalid center")
+                    issues.append(dict(item,status="required_envelope_obstructed",overlap_mm3=volume,center_mm=center))
+            except Exception as exc:
+                failures+=1
+                issues.append(dict(item,status="intersection_failed",message=str(exc)[:500]))
+    (out/"stair_headroom.json").write_text(json.dumps(dict(scope="explicit_vertical_tread_clearance_envelopes",units="mm",engineering_verified=False,reference_verified=False,requirements_mm=headroom,steps_checked=len(headroom_boxes),candidate_pairs=checked,intersection_errors=failures,issue_count=len(issues),status="review_required" if issues else "no_positive_volume_overlap_detected",issues=issues),indent=2,allow_nan=False),encoding="utf8")
 if stair_rows:
     # Compare the solid study envelopes against all other modeled components.
     # A positive intersection is a review candidate, not proof of a defect.
