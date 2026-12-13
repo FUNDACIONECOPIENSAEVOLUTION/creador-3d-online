@@ -290,12 +290,16 @@ fn validate_expanded(lines:&[String])->Result<Vec<String>,String>{
  if n.iter().any(|x|!x.is_finite())||n[..3].iter().any(|x|x.abs()>1000000.0)||!id(v[2])||!id(v[11])||d<=0.0||d>10000.0||t<=0.0||2.0*t>=d||radius<=d/2.0||radius>100000.0||!(0.0..360.0).contains(&start)||sweep.abs()<0.1||sweep.abs()>360.0||radius*sweep.abs().to_radians()>100000.0{return Err("invalid circular tube bend".into());}
  tubes.insert(v[1].into());structural.insert(v[1].into());
  },
- "TUBE" if v.len()==14=>{
+ "TUBE"|"DOWNPIPE" if v.len()==14=>{
  // TUBE id shape material x1 y1 z1 x2 y2 z2 outer_w outer_h wall catalog_ref
  let n=v[4..13].iter().map(|x|x.parse::<f64>().map_err(|_|"invalid tube dimension")).collect::<Result<Vec<_>,_>>()?;
  if n.iter().any(|x|!x.is_finite())||n[..6].iter().any(|x|x.abs()>1000000.0)||!["ROUND","SQUARE","RECT"].contains(&v[2])||!id(v[3])||!id(v[13])||n[6]<=0.0||n[7]<=0.0||n[6]>10000.0||n[7]>10000.0||n[8]<=0.0||2.0*n[8]>=n[6].min(n[7])||(["ROUND","SQUARE"].contains(&v[2])&&n[6]!=n[7]){return Err("invalid hollow profile".into());}
  let length=((n[3]-n[0]).powi(2)+(n[4]-n[1]).powi(2)+(n[5]-n[2]).powi(2)).sqrt();
  if !(0.1..=100000.0).contains(&length){return Err("invalid tube length".into());}
+ if v[0]=="DOWNPIPE"{
+ if v[13]!="Custom"||n[5]>=n[2]||n[6]>2000.0||n[7]>2000.0{return Err("downpipe requires explicit dimensions and descending axis".into());}
+ upvc_ids.insert(v[1].into());structural.insert(v[1].into());
+ }
  tubes.insert(v[1].into());
  },
  "CURVEDSTAIR" if v.len()==13=>{
@@ -482,6 +486,12 @@ fn lines(a:&[&str])->Vec<String>{a.iter().map(|x|x.to_string()).collect()}
  assert!(validate(&lines(&[round,"UPVCCOLOR\tG1\tE8E8DF"])).is_ok());
  assert!(validate(&lines(&[&round.replace("ROUND","RECT")])).is_ok());
  assert!(validate(&lines(&[&round.replace("\t150\t75\t3","\t150\t50\t3")])).is_err());
+}
+#[test]fn downpipe_geometry(){
+ let pipe="DOWNPIPE\tD1\tROUND\tPVC\t0\t0\t3000\t0\t0\t0\t110\t110\t3\tCustom";
+ assert!(validate(&lines(&[pipe,"UPVCCOLOR\tD1\tE8E8DF"])).is_ok());
+ assert!(validate(&lines(&[&pipe.replace("ROUND","RECT")])).is_ok());
+ assert!(validate(&lines(&[&pipe.replace("\t0\t0\t3000\t0\t0\t0","\t0\t0\t0\t0\t0\t3000")])).is_err());
 }
 #[test]fn fractional(){assert!(parse_geom(&["0","0","0","1.5","200","2600"]).is_err());}
 }
