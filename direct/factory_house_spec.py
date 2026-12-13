@@ -88,6 +88,33 @@ if os.environ.get("ECO_MEP_SPEC"):
 doc.recompute()
 if any(o.Shape.isNull() or not o.Shape.isValid() or o.Shape.Volume<=0 for o in components):
     raise ValueError("Invalid combined CAD geometry")
+if systems:
+    # Broad phase only rejects disjoint boxes. FreeCAD BRep common measures
+    # actual overlap of the modeled route envelopes and architectural solids.
+    hosts=[o for o in components if o.Name not in systems]
+    routes=[o for o in components if o.Name in systems]
+    issues=[]
+    checked=0
+    errors=0
+    for route in routes:
+        rb=route.Shape.BoundBox
+        for host in hosts:
+            hb=host.Shape.BoundBox
+            if rb.XMax<hb.XMin or hb.XMax<rb.XMin or rb.YMax<hb.YMin or hb.YMax<rb.YMin or rb.ZMax<hb.ZMin or hb.ZMax<rb.ZMin:
+                continue
+            checked+=1
+            try:
+                overlap=route.Shape.common(host.Shape)
+                if not overlap.isNull() and not overlap.isValid():
+                    raise ValueError("Invalid intersection")
+                volume=0.0 if overlap.isNull() else float(overlap.Volume)
+                if volume>0:
+                    center=overlap.CenterOfMass
+                    issues.append(dict(route_id=route.EcoRouteId,cad_id=route.Name,system=route.EcoSystem,host_id=host.Name,status="review_required",overlap_mm3=volume,center_mm=[center.x,center.y,center.z]))
+            except Exception as exc:
+                errors+=1
+                issues.append(dict(route_id=route.EcoRouteId,cad_id=route.Name,system=route.EcoSystem,host_id=host.Name,status="intersection_failed",message=str(exc)[:500]))
+    (out/"mep_host_clashes.json").write_text(json.dumps(dict(scope="route_envelopes_vs_architectural_solids",units="mm",candidate_pairs=checked,intersection_errors=errors,issue_count=len(issues),status="review_required" if issues else "no_positive_volume_overlap_detected",engineering_verified=False,authorized_penetrations_validated=False,issues=issues),indent=2,allow_nan=False),encoding="utf8")
 doc.saveAs(str(out/"demo.FCStd"))
 Part.export(components,str(out/"demo.step"))
 (out/"source_mm.tsv").write_bytes(raw)
