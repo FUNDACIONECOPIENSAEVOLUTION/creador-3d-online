@@ -219,6 +219,36 @@ for row in rows:
     helix_rows.append(dict(id=ident,material=material,catalog_ref=reference,catalog_provenance=catalog_meta,center_mm=[x,y,z],center_radius_mm=radius,outer_diameter_mm=diameter,wall_mm=wall,start_deg=start,sweep_deg=sweep,rise_mm=rise,pitch_mm=pitch,centerline_length_mm=length,volume_mm3=shape.Volume,forming_verified=False))
 if helix_rows:
     (out/"tube_helices.json").write_text(json.dumps(dict(scope="ideal_round_helical_tubes",engineering_verified=False,profiles=helix_rows),indent=2,allow_nan=False),encoding="utf8")
+# Flat glass panels: vertical parallelogram extruded normal to its plane.
+glass_rows=[]
+for row in rows:
+    if row[0]!="GLASSPANEL":continue
+    ident=row[1]
+    x,y,z,ex,ey,ez,height,thick=map(float,row[2:10])
+    span=math.hypot(ex-x,ey-y)
+    normal=App.Vector(-(ey-y)/span,(ex-x)/span,0)
+    shift=normal*(-thick/2)
+    a=App.Vector(x,y,z)+shift
+    b=App.Vector(ex,ey,ez)+shift
+    up=App.Vector(0,0,height)
+    face=Part.Face(Part.makePolygon([a,b,b+up,a+up,a]))
+    shape=face.extrude(normal*thick)
+    area=span*height
+    if shape.isNull() or not shape.isValid() or len(shape.Solids)!=1 or not math.isclose(shape.Volume,area*thick,rel_tol=1e-7,abs_tol=.01):raise ValueError("Invalid glass panel "+ident)
+    obj=doc.addObject("Part::Feature",ident)
+    obj.Shape=shape
+    if obj.Name!=ident:raise ValueError("Renamed glass panel "+ident)
+    obj.addProperty("App::PropertyString","EcoComponentRole","EcoBlend")
+    obj.EcoComponentRole="glass_panel"
+    for prop,value in (("EcoGlassThickness",thick),("EcoPanelHeight",height),("EcoHorizontalSpan",span)):
+        obj.addProperty("App::PropertyLength",prop,"EcoBlend")
+        setattr(obj,prop,value)
+    roles[ident]="glass_panel"
+    if ident in assignments:level_groups[assignments[ident]].addObject(obj)
+    components.append(obj)
+    glass_rows.append(dict(id=ident,horizontal_span_mm=span,vertical_height_mm=height,thickness_mm=thick,area_mm2=area,volume_mm3=shape.Volume,glass_grade_verified=False))
+if glass_rows:
+    (out/"glass_panels.json").write_text(json.dumps(dict(scope="ideal_flat_glass_geometry",engineering_verified=False,panels=glass_rows),indent=2,allow_nan=False),encoding="utf8")
 # Ideal sharp-corner open sections, not certified rolled products.
 open_profile_rows=[]
 for row in rows:
