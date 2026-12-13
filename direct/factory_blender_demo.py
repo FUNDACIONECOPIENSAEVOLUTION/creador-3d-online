@@ -40,6 +40,9 @@ with (out/"visual_m.tsv").open("x",encoding="utf8",newline="") as f:
         obj["eco_cad_revision"]=cad_digest
         obj["eco_system"]=system
         obj["eco_geometry_role"]=item.get("component_role","architectural_solid" if system=="architecture" else "route_envelope")
+        if item.get("level_id") is not None:
+            obj["eco_level_id"]=item["level_id"]
+            obj["eco_level_elevation_m"]=float(item["level_elevation_mm"])/1000
         mat=bpy.data.materials.new(ident+"_finish")
         mat.use_nodes=True
         bsdf=mat.node_tree.nodes.get("Principled BSDF")
