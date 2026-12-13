@@ -13,6 +13,8 @@ scene=bpy.context.scene
 scene.unit_settings.system="METRIC"
 scene.unit_settings.scale_length=1
 seen=set()
+palette={"cold_water":(0.035,0.25,0.8,1),"hot_water":(0.9,0.25,0.06,1),"sanitary":(0.32,0.18,0.08,1),"stormwater":(0.12,0.45,0.6,1),"electric":(0.85,0.65,0.03,1),"electric_conduit":(0.8,0.65,0.08,1),"electric_conductor":(0.55,0.24,0.06,1),"fire_water":(0.8,0.035,0.04,1),"fire_alarm":(0.7,0.12,0.3,1),"ventilation":(0.12,0.55,0.45,1),"smoke_extract":(0.45,0.5,0.55,1),"data":(0.45,0.15,0.7,1),"gas":(0.8,0.45,0.04,1),"grounding":(0.12,0.5,0.12,1),"irrigation":(0.25,0.6,0.2,1),"emergency_lighting":(0.95,0.5,0.08,1),"sanitary_vent":(0.35,0.28,0.2,1)}
+collections={}
 with (out/"visual_m.tsv").open("x",encoding="utf8",newline="") as f:
     writer=csv.writer(f,delimiter="\t",lineterminator="\n")
     for item in data["meshes"]:
@@ -26,13 +28,20 @@ with (out/"visual_m.tsv").open("x",encoding="utf8",newline="") as f:
         if mesh.validate():raise ValueError("Invalid mesh topology")
         mesh.update()
         obj=bpy.data.objects.new(ident,mesh)
-        scene.collection.objects.link(obj)
+        system=item.get("system","architecture")
+        if system!="architecture" and system not in palette: raise ValueError("Unknown discipline")
+        if system not in collections:
+            collections[system]=bpy.data.collections.new("Eco_"+system)
+            scene.collection.children.link(collections[system])
+        collections[system].objects.link(obj)
         obj["eco_cad_id"]=ident
+        obj["eco_system"]=system
+        obj["eco_geometry_role"]="architectural_solid" if system=="architecture" else "route_envelope"
         mat=bpy.data.materials.new(ident+"_finish")
         mat.use_nodes=True
         bsdf=mat.node_tree.nodes.get("Principled BSDF")
         color=(0.32,0.24,0.16,1) if ident=="Floor" else (0.78,0.75,0.69,1)
-        bsdf.inputs["Base Color"].default_value=color
+        bsdf.inputs["Base Color"].default_value=palette.get(system,color)
         bsdf.inputs["Roughness"].default_value=0.65
         obj.data.materials.append(mat)
         bpy.context.view_layer.update()
