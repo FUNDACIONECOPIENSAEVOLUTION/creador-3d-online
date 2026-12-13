@@ -47,6 +47,15 @@ Estado: especificaciones de trabajo, no certificación de capacidades implementa
 - Validar en terreno con medición independiente, planos aprobados y procedimientos seguros de localización de servicios antes de excavar, perforar o instalar. Si cambia la revisión, invalidar la alineación y comprobar nuevamente.
 - Probar exportaciones por capas y registro espacial en dispositivo compatible. No afirmar disponibilidad WebXR, seguimiento persistente ni exactitud de campo sin pruebas reales.
 
+
+## Coordinación BIM profesional — contraste con herramientas existentes
+- Referencias: Autodesk Navisworks clash test (https://www.autodesk.com/learn/ondemand/curated/navisworks-quick-start-guide/6UCVkUzons8ozgIXluvU6n), coordinación Revit/Navisworks (https://www.autodesk.com/learn/ondemand/course/identify-and-resolve-clash-and-constructability-issues-between-revit-and), IFC IfcOpeningElement (https://standards.buildingsmart.org/IFC/DEV/IFC4_3/HTML/lexical/IfcOpeningElement.html), FreeCAD BIM (https://github.com/FreeCAD/FreeCAD-documentation/blob/main/wiki/BIM_Workbench.md).
+- Reutilizar BIM Pipe y Connector de FreeCAD cuando la API instalada se compruebe; no reconstruir herramientas nativas. Los cilindros actuales son envolventes de coordinación, no tuberías fabricables. Investigar puertos y conectividad explícita antes de declarar redes funcionales.
+- Diferenciar interferencia física (hard clash), distancia libre (clearance), contacto/conexión prevista, canalización empotrada autorizada y reserva de paso. Mantener solicitud de abertura separada de abertura aprobada y ejecutada; relacionar host, red, revisión, responsable y evidencia. Una intersección cero no implica autorización ni cumplimiento.
+- No aplicar cortes automáticos a estructuras. Resolver conflictos en CAD maestro, volver a exportar y repetir coordinación. Registrar tolerancias por disciplina con fuente aprobada; no inventar separaciones.
+- La prueba E_Opening por una abertura de puerta es exclusivamente regresión geométrica, no trazado eléctrico válido. Añadir caso de reserva técnica aprobada, interferencia sin reserva, reserva insuficiente, proximidad, conexión prevista y conductores dentro de canalización; no ocultar conflictos por categorías completas.
+- Priorizar geometría y conectividad, instalaciones mantenibles y documentación IFC/TechDraw antes de detalle visual de conductores individuales; nivel de detalle según entregable. Mantener capas y visualización AR como apoyo, no certificación de obra.
+
 ## Anatomy
 Inventariar activos existentes, licencia, fuente anatómica, lateralidad, estructura, nivel de detalle y faltantes.
 Usar terminología anatómica normalizada, IDs estables, capas y etiquetas.
