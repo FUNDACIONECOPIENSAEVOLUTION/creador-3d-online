@@ -25,3 +25,5 @@ CUT	Base	-250
 CUT	Ground	1200
 CUT	Upper	4200
 CUT	Roof	6075
+VCUT	SectionAA	X	500
+VCUT	SectionBB	Y	500
