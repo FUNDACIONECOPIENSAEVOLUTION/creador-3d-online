@@ -189,6 +189,18 @@ fn validate_expanded(lines:&[String])->Result<Vec<String>,String>{
  "VCUT" if v.len()==4=>{let pos=v[3].parse::<i64>().map_err(|_|"invalid vertical cut coordinate")?;if !["X","Y"].contains(&v[2])||!(-1000000..=1000000).contains(&pos)||!vertical.insert((v[2].to_string(),pos))||vertical.len()>20{return Err("invalid or duplicate vertical cut".into());}},
  "GRID" if v.len()==4=>{let pos=v[3].parse::<i64>().map_err(|_|"invalid grid coordinate")?;if !["X","Y"].contains(&v[2])||!(-1000000..=1000000).contains(&pos)||!grids.insert((v[2].to_string(),pos)){return Err("invalid or duplicate grid axis".into());}},
  "LEVEL" if v.len()==3=>{let z=v[2].parse::<i64>().map_err(|_|"invalid level elevation")?;if !(-1000000..=1000000).contains(&z)||levels.values().any(|&x|x==z){return Err("invalid or duplicate elevation".into());}levels.insert(v[1].into(),z);},
+ "FASTENER" if v.len()==13=>{
+ // FASTENER id BOLT|NUT|WASHER material x y z diameter length outer_size head_height roll_deg bore
+ let n=v[4..13].iter().map(|x|x.parse::<f64>().map_err(|_|"invalid fastener dimension")).collect::<Result<Vec<_>,_>>()?;
+ let (d,l,s,h,roll,b)=(n[3],n[4],n[5],n[6],n[7],n[8]);
+ if !id(v[3])||n.iter().any(|x|!x.is_finite())||n[..3].iter().any(|x|x.abs()>1000000.0)||!(0.5..=500.0).contains(&d)||s<=d||s>1000.0||roll.abs()>360.0{return Err("invalid fastener dimensions".into());}
+ let valid=match v[2]{
+ "BOLT"=>(0.5..=5000.0).contains(&l)&&(0.1..=500.0).contains(&h)&&b==0.0,
+ "NUT"|"WASHER"=>l==0.0&&(0.1..=500.0).contains(&h)&&b>=d&&b<s,
+ _=>false};
+ if !valid{return Err("invalid fastener kind or bore".into());}
+ tubes.insert(v[1].into());structural.insert(v[1].into());
+ },
  "ANCHORPLATE" if v.len()==13=>{
  // ANCHORPLATE id material cx cy bottom_z width depth thickness hole_d pitch_x pitch_y roll_deg
  let n=v[3..13].iter().map(|x|x.parse::<f64>().map_err(|_|"invalid anchor plate dimension")).collect::<Result<Vec<_>,_>>()?;
@@ -369,6 +381,13 @@ fn lines(a:&[&str])->Vec<String>{a.iter().map(|x|x.to_string()).collect()}
  let good="ANCHORPLATE\tA1\tSteel\t0\t0\t0\t150\t150\t10\t14\t100\t100\t45";
  assert!(validate(&lines(&[good])).is_ok());
  assert!(validate(&lines(&[&good.replace("\t100\t100\t45","\t140\t100\t45")])).is_err());
+}
+#[test]fn fastener_dimensions(){
+ let bolt="FASTENER\tB1\tBOLT\tSteel\t0\t0\t0\t12\t60\t19\t8\t0\t0";
+ let nut="FASTENER\tN1\tNUT\tSteel\t0\t0\t0\t12\t0\t19\t10\t0\t12";
+ let washer="FASTENER\tW1\tWASHER\tSteel\t0\t0\t0\t12\t0\t24\t2\t0\t13";
+ assert!(validate(&lines(&[bolt,nut,washer])).is_ok());
+ assert!(validate(&lines(&[&washer.replace("\t13","\t25")])).is_err());
 }
 #[test]fn fractional(){assert!(parse_geom(&["0","0","0","1.5","200","2600"]).is_err());}
 }
