@@ -42,6 +42,12 @@ fn validate(lines:&[String])->Result<Vec<String>,String>{
  "VCUT" if v.len()==4=>{let pos=v[3].parse::<i64>().map_err(|_|"invalid vertical cut coordinate")?;if !["X","Y"].contains(&v[2])||!(-1000000..=1000000).contains(&pos)||!vertical.insert((v[2].to_string(),pos))||vertical.len()>20{return Err("invalid or duplicate vertical cut".into());}},
  "GRID" if v.len()==4=>{let pos=v[3].parse::<i64>().map_err(|_|"invalid grid coordinate")?;if !["X","Y"].contains(&v[2])||!(-1000000..=1000000).contains(&pos)||!grids.insert((v[2].to_string(),pos)){return Err("invalid or duplicate grid axis".into());}},
  "LEVEL" if v.len()==3=>{let z=v[2].parse::<i64>().map_err(|_|"invalid level elevation")?;if !(-1000000..=1000000).contains(&z)||levels.values().any(|&x|x==z){return Err("invalid or duplicate elevation".into());}levels.insert(v[1].into(),z);},
+ "CURVEDSTAIR" if v.len()==13=>{
+ let n=v[2..11].iter().map(|x|x.parse::<i64>().map_err(|_|"invalid curved stair parameter")).collect::<Result<Vec<_>,_>>()?;
+ let (inner,outer,start,sweep,rise,count)=(n[3],n[4],n[5],n[6],n[7],n[8]);
+ if n[..3].iter().any(|x|!(-1000000..=1000000).contains(x))||!(1..=100000).contains(&inner)||!(1..=100000).contains(&outer)||outer<=inner||outer-inner>10000||!(0..360).contains(&start)||!(-360..=360).contains(&sweep)||sweep==0||!(1..=2000).contains(&rise)||!(2..=100).contains(&count)||rise*count>100000||!id(v[11])||!id(v[12])||v[11]==v[12]{return Err("invalid curved stair dimensions".into());}
+ stairs.insert(v[1].into());stair_ends.push((v[11].into(),v[12].into(),n[2],n[2]+rise*count));
+ },
  "STAIR" if v.len()==12=>{
  let xyz=v[2..5].iter().map(|x|x.parse::<i64>().map_err(|_|"invalid stair origin")).collect::<Result<Vec<_>,_>>()?;
  let dims=v[6..10].iter().map(|x|x.parse::<i64>().map_err(|_|"invalid stair dimensions")).collect::<Result<Vec<_>,_>>()?;
@@ -100,6 +106,12 @@ fn lines(a:&[&str])->Vec<String>{a.iter().map(|x|x.to_string()).collect()}
 #[test]fn stair_links(){
  let data=lines(&["LEVEL\tLow\t0","LEVEL\tMid\t1500","LEVEL\tHigh\t3000","STAIR\tA\t0\t0\t0\tX+\t1000\t280\t150\t10\tLow\tMid","LANDING\tL\t2800\t0\t1300\t1000\t2200\t200","AT\tL\tMid","STAIR\tB\t2800\t1200\t1500\tX-\t1000\t280\t150\t10\tMid\tHigh","STAIRLINK\tA\tL\tB"]);
  assert!(validate(&data).is_ok());let mut bad=data.clone();bad[6]=bad[6].replace("2800\t1200","2799\t1200");assert!(validate(&bad).is_err());
+}
+#[test]fn curved_stairs(){
+ let a="LEVEL\tLow\t0";let b="LEVEL\tHigh\t3000";
+ assert!(validate(&lines(&[a,b,"CURVEDSTAIR\tArc\t0\t0\t0\t500\t1500\t0\t360\t150\t20\tLow\tHigh"])).is_ok());
+ assert!(validate(&lines(&[a,b,"CURVEDSTAIR\tArc\t0\t0\t0\t1500\t500\t0\t360\t150\t20\tLow\tHigh"])).is_err());
+ assert!(validate(&lines(&[a,b,"CURVEDSTAIR\tArc\t0\t0\t0\t500\t1500\t0\t720\t150\t20\tLow\tHigh"])).is_err());
 }
 #[test]fn fractional(){assert!(parse_geom(&["0","0","0","1.5","200","2600"]).is_err());}
 }
