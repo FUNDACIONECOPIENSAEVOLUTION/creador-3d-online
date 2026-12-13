@@ -86,5 +86,20 @@ for index_name,scope,prefix in (
         if path.is_symlink() or not path.is_file() or digest(path)!=sheet.get("sha256"):
             raise ValueError("Section content mismatch")
     files+=[index_name,*sorted(names)]
+elevation_index=out/"elevation_previews.json"
+if elevation_index.is_file():
+    report=json.loads(elevation_index.read_text(encoding="utf8"))
+    if report.get("cad_revision")!=cad_digest or report.get("scope")!="preliminary_orthographic_elevations":
+        raise ValueError("Elevation revision mismatch")
+    allowed={"elevation_Xminus.svg","elevation_Xplus.svg","elevation_Yminus.svg","elevation_Yplus.svg"}
+    for sheet in report["sheets"]:
+        name=sheet["file"]
+        if name not in allowed or (out/name).is_symlink() or digest(out/name)!=sheet["sha256"]:
+            raise ValueError("Elevation content mismatch")
+        allowed.remove(name)
+        files.append(name)
+    if report.get("status")=="generated_unverified" and allowed:
+        raise ValueError("Incomplete elevation set")
+    files.append("elevation_previews.json")
 manifest={name:digest(out/name) for name in files if (out/name).is_file()}
 (out/"coordination_snapshot.json").write_text(json.dumps({"schema":1,"sha256":manifest,"engineering_verified":False},indent=2),encoding="utf8")
