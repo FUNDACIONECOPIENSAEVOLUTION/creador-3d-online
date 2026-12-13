@@ -1,0 +1,3 @@
+route_a	route_b	minimum_mm	reference
+E_Clash	E_Opening	1100	Synthetic regression only; not a regulatory requirement
+W_Clear	H_Clear	100	Synthetic regression only; not a regulatory requirement
