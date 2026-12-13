@@ -198,6 +198,15 @@ fn validate_expanded(lines:&[String])->Result<Vec<String>,String>{
  if !["WALL","EDGE"].contains(&v[2])||n.iter().any(|x|!x.is_finite())||n[..3].iter().any(|x|x.abs()>1000000.0)||az.abs()>360.0||slope.abs()>75.0||!(1.0..=100000.0).contains(&span)||!(1.0..=12000.0).contains(&l)||lap<0.0||lap>=l||w<=0.0||w>2000.0||h<=0.0||h>2000.0||t<=0.0||t>20.0||t>=w.min(h)||1.0+((span-l).max(0.0)/(l-lap)).ceil()>500.0{return Err("invalid flashing geometry or coverage".into());}
  upvc_ids.insert(v[1].into());tubes.insert(v[1].into());structural.insert(v[1].into());
  },
+ "UPVCGUTTER" if v.len()==14=>{
+ // UPVCGUTTER id ROUND|RECT x y z azimuth slope_pct span stock_length joint_gap width depth thickness
+ let n=v[3..14].iter().map(|x|x.parse::<f64>().map_err(|_|"invalid gutter dimension")).collect::<Result<Vec<_>,_>>()?;
+ let (az,slope,span,l,gap,w,h,t)=(n[3],n[4],n[5],n[6],n[7],n[8],n[9],n[10]);
+ if !["ROUND","RECT"].contains(&v[2])||n.iter().any(|x|!x.is_finite())||n[..3].iter().any(|x|x.abs()>1000000.0)||az.abs()>360.0||slope.abs()>20.0||!(1.0..=100000.0).contains(&span)||!(1.0..=12000.0).contains(&l)||gap<0.0||gap>20.0||gap>=l||!(10.0..=2000.0).contains(&w)||!(5.0..=1000.0).contains(&h)||t<=0.0||t>20.0||2.0*t>=w||t>=h||(v[2]=="ROUND"&&(h-w/2.0).abs()>0.000001){return Err("invalid gutter geometry".into());}
+ let count=((span+gap)/(l+gap)).ceil();
+ if count>500.0||span-(count-1.0)*(l+gap)<0.1{return Err("invalid gutter coverage or final piece".into());}
+ upvc_ids.insert(v[1].into());tubes.insert(v[1].into());structural.insert(v[1].into());
+ },
  "UPVCFOLD" if v.len()==16=>{
  // UPVCFOLD id HIP|VALLEY x y z azimuth slope span stock_length lap left_run left_height right_run right_height thickness
  let n=v[3..16].iter().map(|x|x.parse::<f64>().map_err(|_|"invalid roof fold dimension")).collect::<Result<Vec<_>,_>>()?;
@@ -467,6 +476,12 @@ fn lines(a:&[&str])->Vec<String>{a.iter().map(|x|x.to_string()).collect()}
  let valley=hip.replace("HIP","VALLEY");
  assert!(validate(&lines(&[&valley])).is_ok());
  assert!(validate(&lines(&[&valley.replace("\t45\t20\t","\t45\t0\t")])).is_err());
+}
+#[test]fn upvc_gutters(){
+ let round="UPVCGUTTER\tG1\tROUND\t0\t0\t3000\t90\t-0.5\t8000\t3000\t3\t150\t75\t3";
+ assert!(validate(&lines(&[round,"UPVCCOLOR\tG1\tE8E8DF"])).is_ok());
+ assert!(validate(&lines(&[&round.replace("ROUND","RECT")])).is_ok());
+ assert!(validate(&lines(&[&round.replace("\t150\t75\t3","\t150\t50\t3")])).is_err());
 }
 #[test]fn fractional(){assert!(parse_geom(&["0","0","0","1.5","200","2600"]).is_err());}
 }
