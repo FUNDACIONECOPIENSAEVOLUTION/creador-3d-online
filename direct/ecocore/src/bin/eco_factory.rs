@@ -45,13 +45,13 @@ fn run()->Result<(),String>{
  if !status.success(){return Err(format!("CAD failed; see {}",logs.display()));}
  for name in ["demo.FCStd","demo.step","cad_meshes.json","cad_mm.tsv"]{file(&out.join(name))?;}
  if spec.is_some(){file(&out.join("quantities.csv"))?;file(&out.join("source_mm.tsv"))?;}
- if mep.is_some(){for n in ["mep_source_m.tsv","mep_preflight.txt","mep_components.csv"]{file(&out.join(n))?;}}
+ if mep.is_some(){for n in ["mep_source_m.tsv","mep_preflight.txt","mep_components.csv","mep_host_clashes.json"]{file(&out.join(n))?;}}
  use std::ffi::OsStr;
  invoke(blender,&[OsStr::new("--background"),OsStr::new("--factory-startup"),OsStr::new("--disable-autoexec"),OsStr::new("--python-exit-code"),OsStr::new("1"),OsStr::new("--python"),blend_script.as_os_str()],&out,"blender.log")?;
  for name in ["demo.blend","demo.glb","visual_m.tsv"]{let p=out.join(name);file(&p)?;if fs::metadata(&p).map_err(|e|e.to_string())?.len()==0{return Err("Empty output".into());}}
  let a=out.join("cad_mm.tsv");let b=out.join("visual_m.tsv");
  invoke(&scale,&[a.as_os_str(),b.as_os_str(),OsStr::new("1")],&out,"scale.log")?;
- let label=if spec.is_some(){"explicit_schedule_bounds_pass"}else{"synthetic_bounds_pass"};
+ let label=if mep.is_some(){"mep_bounds_pass_coordination_review_pending"}else if spec.is_some(){"explicit_schedule_bounds_pass"}else{"synthetic_bounds_pass"};
  fs::write(out.join("acceptance.txt"),format!("status={label}\nengineering_verified=false\ntolerance_mm=1\nscope=world_aabb_only\n")).map_err(|e|e.to_string())?;
  let published=projects.join(format!("job-construction-{id}-{}",std::process::id()));
  if published.exists(){return Err("Publication target already exists".into());}
