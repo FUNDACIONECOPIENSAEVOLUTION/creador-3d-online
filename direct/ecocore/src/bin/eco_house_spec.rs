@@ -17,18 +17,21 @@ fn valid_open(h:&Box3,o:&Box3)->bool{
 }
 fn id(s:&str)->bool{!s.is_empty()&&s.len()<=64&&s.as_bytes()[0].is_ascii_alphabetic()&&s.bytes().all(|x|x.is_ascii_alphanumeric()||x==b'_')}
 fn validate(lines:&[String])->Result<Vec<String>,String>{
- let mut structural=BTreeSet::new();let mut boxes=BTreeMap::new();let mut opens:Vec<(String,String,Box3)>=Vec::new();let mut ids=BTreeSet::new();let mut rows=Vec::new();
+ let mut levels=BTreeMap::<String,i64>::new();let mut assignments=BTreeMap::<String,String>::new();let mut structural=BTreeSet::new();let mut boxes=BTreeMap::new();let mut opens:Vec<(String,String,Box3)>=Vec::new();let mut ids=BTreeSet::new();let mut rows=Vec::new();
  for l in lines{
  if l.trim().is_empty()||l.starts_with('#'){continue;}
  let v:Vec<_>=l.split('\t').collect();
+ if v.first()==Some(&"AT"){if v.len()!=3||!id(v[1])||!id(v[2])||assignments.insert(v[1].into(),v[2].into()).is_some(){return Err("invalid or duplicate level assignment".into());}rows.push(l.clone());continue;}
  if v.len()<2||!id(v[1])||!ids.insert(v[1].to_string()){return Err("invalid or duplicate id".into());}
  match v[0]{
+ "LEVEL" if v.len()==3=>{let z=v[2].parse::<i64>().map_err(|_|"invalid level elevation")?;if !(-1000000..=1000000).contains(&z)||levels.values().any(|&x|x==z){return Err("invalid or duplicate elevation".into());}levels.insert(v[1].into(),z);},
  "BOX" if v.len()==8=>{boxes.insert(v[1].to_string(),parse_geom(&v[2..])?);},
  "FOUNDATION" | "COLUMN" | "BEAM" | "SLAB" if v.len()==8=>{structural.insert(v[1].to_string());boxes.insert(v[1].to_string(),parse_geom(&v[2..])?);},
  "OPEN" if v.len()==9=>{opens.push((v[1].into(),v[2].into(),parse_geom(&v[3..])?));},
  _=>return Err("invalid record".into())
  } rows.push(l.clone());
  }
+ for (component,level) in &assignments {if !boxes.contains_key(component)||!levels.contains_key(level){return Err("unknown component or level".into());}}
  if boxes.is_empty(){return Err("no components".into());}
  for (i,(_,host,o)) in opens.iter().enumerate(){
  if structural.contains(host){return Err("structural openings require separate specialist design".into());}
@@ -51,5 +54,6 @@ fn lines(a:&[&str])->Vec<String>{a.iter().map(|x|x.to_string()).collect()}
 #[test]fn outside(){assert!(validate(&lines(&["BOX\tWall\t0\t0\t0\t8000\t200\t2600","OPEN\tDoor\tWall\t7900\t-1\t0\t900\t202\t2100"])).is_err());}
 #[test]fn structural(){assert!(validate(&lines(&["FOUNDATION\tF1\t0\t0\t-500\t1000\t1000\t500","COLUMN\tC1\t0\t0\t0\t300\t300\t2600"])).is_ok());}
 #[test]fn no_structural_cut(){assert!(validate(&lines(&["COLUMN\tC1\t0\t0\t0\t300\t300\t2600","OPEN\tO1\tC1\t-1\t50\t50\t302\t100\t100"])).is_err());}
+#[test]fn levels(){assert!(validate(&lines(&["LEVEL\tL0\t0","BOX\tWall\t0\t0\t0\t8000\t200\t2600","AT\tWall\tL0"])).is_ok());assert!(validate(&lines(&["BOX\tWall\t0\t0\t0\t8000\t200\t2600","AT\tWall\tMissing"])).is_err());}
 #[test]fn fractional(){assert!(parse_geom(&["0","0","0","1.5","200","2600"]).is_err());}
 }
