@@ -71,7 +71,7 @@ def main():
         src=max(candidates,key=lambda x:(x/"surface_inventory.json").stat().st_mtime)
     if not src.resolve().is_relative_to(ROOT.resolve()): p.error("Proyecto invalido")
     inv=json.loads((src/"surface_inventory.json").read_text(encoding="utf-8")); spec=inv["spec"];pieces,_=build(spec)
-    out=pathlib.Path(tempfile.mkdtemp(prefix="job-",dir=ROOT)); tex=out/"textures";tex.mkdir()
+    out=pathlib.Path(tempfile.mkdtemp(prefix="reality-staging-",dir=ROOT)); tex=out/"textures";tex.mkdir()
     if a.demo:
         png(tex/"brick.png","brick");png(tex/"floor.png","floor")
         mapping={k:{"image":"floor.png" if k=="P01" else "brick.png","mode":"tile","repeat_m":1,"source":"synthetic"} for k in IDS}
@@ -82,7 +82,14 @@ def main():
             for key in ("image","normal","roughness_map"):
                 if key in m:
                     f=pathlib.Path(m[key]); target=tex/(side+"_"+key+f.suffix.lower());shutil.copy2(f,target);m[key]=str(target)
-    for name in ("surface_inventory.json","surface_map.svg","interior_plan.svg","demo.FCStd","demo.step"):
+    import hashlib
+    tracked=("demo.FCStd","demo.step","cad_meshes.json","cad_mm.tsv","surface_inventory.json")
+    review_path=src/"cad_review.json"
+    if review_path.is_file():
+        review=json.loads(review_path.read_text(encoding="utf-8"))
+        if review.get("state")!="approved_for_visualization" or any(not (src/n).is_file() or hashlib.sha256((src/n).read_bytes()).hexdigest()!=review.get("sha256",{}).get(n) for n in tracked):
+            raise ValueError("Revision CAD modificada o incompleta")
+    for name in ("surface_inventory.json","surface_map.svg","interior_plan.svg","demo.FCStd","demo.step","cad_meshes.json","cad_mm.tsv","cad_review.json","quantities.csv"):
         if (src/name).is_file(): shutil.copy2(src/name,out/name)
     script=f"""import bpy, pathlib
 from mathutils import Vector
@@ -174,6 +181,14 @@ for side,mat in mats.items():
     old=bpy.data.materials.get('Reality_'+side)
     if old and old!=mat: old.name='Previous_'+side
     mat.name='Reality_'+side
+if (out/'cad_mm.tsv').is_file():
+    import csv
+    with (out/'visual_m.tsv').open('w',encoding='utf-8',newline='') as f:
+        writer=csv.writer(f,delimiter='\\t',lineterminator='\\n')
+        for o in bpy.context.scene.objects:
+            if o.type!='MESH' or 'eco_cad_id' not in o: continue
+            pts=[o.matrix_world @ v.co for v in o.data.vertices]
+            writer.writerow([o['eco_cad_id'],*[min(v[i] for v in pts) for i in range(3)],*[max(v[i] for v in pts) for i in range(3)]])
 bpy.ops.wm.save_as_mainfile(filepath=str(out/'demo.blend'))
 bpy.ops.export_scene.gltf(filepath=str(out/'demo.glb'),export_format='GLB',export_materials='EXPORT',export_texcoords=True,export_extras=True)
 (out/'applied.json').write_text(__import__('json').dumps(counts))
@@ -194,6 +209,16 @@ bpy.ops.export_scene.gltf(filepath=str(out/'demo.glb'),export_format='GLB',expor
         embedded=all("bufferView" in i for i in doc.get("images",[]))
         audit={"textured_materials":[m["name"] for m in textured],"images":len(doc.get("images",[])),"embedded":embedded}
         ok=magic==b"glTF" and version==2 and total==glb.stat().st_size and kind==b"JSON" and {'Reality_'+k for k in materials}.issubset({m['name'] for m in textured}) and bool(doc.get("images")) and embedded
+    if ok and (out/"cad_mm.tsv").is_file():
+        scale=pathlib.Path(__file__).resolve().parent/"ecocore"/"target"/"release"/("eco_scale.exe" if os.name=="nt" else "eco_scale")
+        with (out/"scale.log").open("w",encoding="utf-8") as log:
+            ok=scale.is_file() and (out/"visual_m.tsv").is_file() and subprocess.run([str(scale),str(out/"cad_mm.tsv"),str(out/"visual_m.tsv"),"1"],stdout=log,stderr=subprocess.STDOUT,timeout=30).returncode==0
+        audit["cad_bounds_match"]=ok
+    audit["engineering_verified"]=False
+    if ok:
+        dest=ROOT/("job-"+out.name.removeprefix("reality-staging-"))
+        if dest.exists(): raise FileExistsError(dest)
+        out.rename(dest);out=dest
     report={"audit":audit,"ok":ok,"parent":src.name,"demo":a.demo,"surfaces":list(materials),"folder":str(out),"limitations":["Fotos deben estar rectificadas previamente","Caras exteriores e interiores, divisiones y pisos de acabado v0.9.1","Cubierta plana opcional; sin render hiperrealista"]}
     (out/"reality_report.json").write_text(json.dumps(report,indent=2),encoding="utf-8");print(json.dumps(report))
     if not ok: sys.exit(1)
