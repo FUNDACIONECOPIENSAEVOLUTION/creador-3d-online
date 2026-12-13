@@ -6,3 +6,6 @@ SLAB	Obstruction	4000	0	2500	1600	1000	200
 BOX	ClearWall	0	2000	0	5600	200	3000
 AT	Obstruction	Upper
 AT	ClearWall	Lower
+HEADROOM	Flight1	2000
+STAIR	FlightClear	0	4000	0	X+	1000	280	150	20	Lower	Upper
+HEADROOM	FlightClear	2000
