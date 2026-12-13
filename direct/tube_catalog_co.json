@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "source_url": "https://co.ternium.com/media/52qja44b/ternium_tuberi-a-y-perfiles_octubre-2023.pdf",
+  "edition": "2023-10",
+  "manufacturer": "Ternium Colombia",
+  "standard": "NTC 4526",
+  "stock_verified": false,
+  "profiles": [
+    {
+      "id": "TER23_S40_T20",
+      "shape": "SQUARE",
+      "material": "Steel",
+      "outer_width_mm": 40,
+      "outer_height_mm": 40,
+      "wall_mm": 2,
+      "catalog_kg_m": 2.45,
+      "standard_length_mm": 6000,
+      "pdf_page": 7,
+      "on_order_in_edition": false
+    },
+    {
+      "id": "TER23_S50_T20",
+      "shape": "SQUARE",
+      "material": "Steel",
+      "outer_width_mm": 50,
+      "outer_height_mm": 50,
+      "wall_mm": 2,
+      "catalog_kg_m": 3.08,
+      "standard_length_mm": 6000,
+      "pdf_page": 7,
+      "on_order_in_edition": false
+    },
+    {
+      "id": "TER23_S50_T30",
+      "shape": "SQUARE",
+      "material": "Steel",
+      "outer_width_mm": 50,
+      "outer_height_mm": 50,
+      "wall_mm": 3,
+      "catalog_kg_m": 4.51,
+      "standard_length_mm": 6000,
+      "pdf_page": 7,
+      "on_order_in_edition": false
+    },
+    {
+      "id": "TER23_R483_T20",
+      "shape": "ROUND",
+      "material": "Steel",
+      "outer_width_mm": 48.3,
+      "outer_height_mm": 48.3,
+      "wall_mm": 2,
+      "catalog_kg_m": 2.36,
+      "standard_length_mm": 6000,
+      "pdf_page": 8,
+      "on_order_in_edition": true
+    },
+    {
+      "id": "TER23_R483_T30",
+      "shape": "ROUND",
+      "material": "Steel",
+      "outer_width_mm": 48.3,
+      "outer_height_mm": 48.3,
+      "wall_mm": 3,
+      "catalog_kg_m": 3.47,
+      "standard_length_mm": 6000,
+      "pdf_page": 8,
+      "on_order_in_edition": true
+    },
+    {
+      "id": "TER23_R508_T20",
+      "shape": "ROUND",
+      "material": "Steel",
+      "outer_width_mm": 50.8,
+      "outer_height_mm": 50.8,
+      "wall_mm": 2,
+      "catalog_kg_m": 2.49,
+      "standard_length_mm": 6000,
+      "pdf_page": 8,
+      "on_order_in_edition": true
+    },
+    {
+      "id": "TER23_H5030_T20",
+      "shape": "RECT",
+      "material": "Steel",
+      "outer_width_mm": 50,
+      "outer_height_mm": 30,
+      "wall_mm": 2,
+      "catalog_kg_m": 2.45,
+      "standard_length_mm": 6000,
+      "pdf_page": 9,
+      "on_order_in_edition": false
+    },
+    {
+      "id": "TER23_H8040_T30",
+      "shape": "RECT",
+      "material": "Steel",
+      "outer_width_mm": 80,
+      "outer_height_mm": 40,
+      "wall_mm": 3,
+      "catalog_kg_m": 5.45,
+      "standard_length_mm": 6000,
+      "pdf_page": 9,
+      "on_order_in_edition": false
+    },
+    {
+      "id": "TER23_H10050_T30",
+      "shape": "RECT",
+      "material": "Steel",
+      "outer_width_mm": 100,
+      "outer_height_mm": 50,
+      "wall_mm": 3,
+      "catalog_kg_m": 6.86,
+      "standard_length_mm": 6000,
+      "pdf_page": 9,
+      "on_order_in_edition": false
+    }
+  ]
+}
