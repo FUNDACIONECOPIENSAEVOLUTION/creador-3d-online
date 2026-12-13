@@ -1,0 +1,4 @@
+# Synthetic geometry tests only; dimensions are not verified commercial SKUs.
+TUBE	Round1	ROUND	Steel	0	0	0	0	0	3000	48.3	48.3	2.6	Custom
+TUBE	Square1	SQUARE	Steel	1000	0	0	1000	0	3000	50	50	2	Custom
+TUBE	Rect1	RECT	Steel	2000	0	0	4000	0	0	100	50	3	Custom
