@@ -34,6 +34,20 @@ fn expand_railings(lines:&[String])->Result<Vec<String>,String>{
  let mut out=Vec::new();let mut assembly_ids=BTreeSet::new();
  // RAILINFILL assembly_id material diameter wall max_center_spacing bottom_offset catalog_ref
  let mut infills=BTreeMap::<String,(String,f64,f64,f64,f64,String)>::new();
+ // RAILCROSS assembly_id material diameter wall elevation catalog_ref
+ let mut crosses=BTreeMap::<String,Vec<(String,f64,f64,f64,String)>>::new();
+ for l in lines{
+ let v:Vec<_>=l.split('\t').collect();
+ if v.first()!=Some(&"RAILCROSS"){continue;}
+ if v.len()!=7||!id(v[1])||!id(v[2])||!id(v[6]){return Err("invalid rail cross member".into());}
+ let n=v[3..6].iter().map(|x|x.parse::<f64>().map_err(|_|"invalid cross member dimensions")).collect::<Result<Vec<_>,_>>()?;
+ let (d,t,z)=(n[0],n[1],n[2]);
+ if n.iter().any(|x|!x.is_finite())||d<=0.0||t<=0.0||2.0*t>=d||z<d/2.0{return Err("invalid cross member section or elevation".into());}
+ let list=crosses.entry(v[1].into()).or_default();
+ if list.len()>=20||list.iter().any(|(_,od,_,oz,_)|(z-oz).abs()<(d+od)/2.0){return Err("overlapping or excessive cross members".into());}
+ list.push((v[2].into(),d,t,z,v[6].into()));
+ }
+ for list in crosses.values_mut(){list.sort_by(|a,b|a.3.total_cmp(&b.3));}
  for l in lines{
  let v:Vec<_>=l.split('\t').collect();
  if v.first()!=Some(&"RAILINFILL"){continue;}
@@ -43,7 +57,7 @@ fn expand_railings(lines:&[String])->Result<Vec<String>,String>{
  }
  for l in lines{
  let v:Vec<_>=l.split('\t').collect();
- if v.first()==Some(&"RAILINFILL"){continue;}
+ if v.first()==Some(&"RAILINFILL")||v.first()==Some(&"RAILCROSS"){continue;}
  if v.first()==Some(&"ARCRAIL"){
  // ARCRAIL id material cx cy cz radius start sweep rise height spacing rail_d rail_wall post_d post_wall rail_ref post_ref
  if v.len()!=18||v[1].len()>48||!id(v[1])||!id(v[2])||!id(v[16])||!id(v[17])||!assembly_ids.insert(v[1].to_string()){return Err("invalid arc railing record".into());}
@@ -58,6 +72,14 @@ fn expand_railings(lines:&[String])->Result<Vec<String>,String>{
  let top=cz+height;
  if rise==0.0{out.push(format!("BENDTUBE\t{name}_Rail\t{mat}\t{cx}\t{cy}\t{top}\t{r}\t{rd}\t{rt}\t{start}\t{sweep}\t{rail_ref}"));}
  else{out.push(format!("HELIXTUBE\t{name}_Rail\t{mat}\t{cx}\t{cy}\t{top}\t{r}\t{rd}\t{rt}\t{start}\t{sweep}\t{rise}\t{rail_ref}"));}
+ if let Some(list)=crosses.get(name){
+ for (i,(cm,d,t,z,reference)) in list.iter().enumerate(){
+ if *z+(*d+rd)/2.0>height{return Err("cross member overlaps upper rail".into());}
+ let top=cz+z;
+ if rise==0.0{out.push(format!("BENDTUBE\t{name}_Cross{i:02}\t{cm}\t{cx}\t{cy}\t{top}\t{r}\t{d}\t{t}\t{start}\t{sweep}\t{reference}"));}
+ else{out.push(format!("HELIXTUBE\t{name}_Cross{i:02}\t{cm}\t{cx}\t{cy}\t{top}\t{r}\t{d}\t{t}\t{start}\t{sweep}\t{rise}\t{reference}"));}
+ }
+ }
  if let Some((im,diam,wall,max_gap,bottom,reference))=infills.get(name){
  let sub=(arc/intervals as f64/max_gap).ceil() as usize;
  if sub>200||intervals*sub>1000||*bottom>=height||*bottom+0.1>height{return Err("invalid arc infill count or height".into());}
@@ -92,6 +114,12 @@ fn expand_railings(lines:&[String])->Result<Vec<String>,String>{
  if intervals>200||horizontal/(intervals as f64)<pd{return Err("too many or overlapping railing posts".into());}
  let name=v[1];let mat=v[2];let rail_ref=v[15];let post_ref=v[16];
  out.push(format!("TUBE\t{name}_Rail\tROUND\t{mat}\t{}\t{}\t{}\t{}\t{}\t{}\t{rd}\t{rd}\t{rt}\t{rail_ref}",n[0],n[1],n[2]+height,n[3],n[4],n[5]+height));
+ if let Some(list)=crosses.get(name){
+ for (i,(cm,d,t,z,reference)) in list.iter().enumerate(){
+ if *z+(*d+rd)/2.0>height{return Err("cross member overlaps upper rail".into());}
+ out.push(format!("TUBE\t{name}_Cross{i:02}\tROUND\t{cm}\t{}\t{}\t{}\t{}\t{}\t{}\t{d}\t{d}\t{t}\t{reference}",n[0],n[1],n[2]+z,n[3],n[4],n[5]+z));
+ }
+ }
  if let Some((im,diam,wall,max_gap,bottom,reference))=infills.get(name){
  let sub=(horizontal/intervals as f64/max_gap).ceil() as usize;
  if sub>200||intervals*sub>1000||*bottom+0.1>height{return Err("invalid infill count or height".into());}
@@ -111,6 +139,7 @@ fn expand_railings(lines:&[String])->Result<Vec<String>,String>{
  }
  if out.len()>2000{return Err("expanded record limit exceeded".into());}
  }
+ if crosses.keys().any(|k|!assembly_ids.contains(k)){return Err("cross member assembly missing".into());}
  if infills.keys().any(|k|!assembly_ids.contains(k)){return Err("infill assembly missing".into());}
  for l in &out {let v:Vec<_>=l.split('\t').collect();if v.len()>1&&assembly_ids.contains(v[1]){return Err("railing assembly id collision or unsupported assembly reference".into());}}
  Ok(out)
@@ -277,6 +306,17 @@ fn lines(a:&[&str])->Vec<String>{a.iter().map(|x|x.to_string()).collect()}
  assert_eq!(rows.iter().filter(|r|r.starts_with("TUBE\tR1_Fill")).count(),27);
  assert!(validate(&lines(&[rail,fill,fill])).is_err());
  assert!(validate(&lines(&[fill])).is_err());
+}
+#[test]fn railing_cross_members(){
+ let rail="RAILING\tR1\tSteel\t0\t0\t0\t3000\t0\t0\t1000\t1200\t48.3\t2.6\t40\t2\tCustom\tCustom";
+ let cross="RAILCROSS\tR1\tSteel\t32\t2\t100\tCustom";
+ let rows=validate(&lines(&[rail,cross])).unwrap();
+ assert_eq!(rows.len(),6);
+ assert!(rows.iter().any(|r|r.starts_with("TUBE\tR1_Cross00\t")));
+ assert!(validate(&lines(&[rail,cross,cross])).is_err());
+ assert!(validate(&lines(&[cross])).is_err());
+ let arc="ARCRAIL\tR1\tSteel\t0\t0\t0\t1000\t0\t180\t0\t1000\t1200\t48.3\t2.6\t40\t2\tCustom\tCustom";
+ assert!(validate(&lines(&[arc,cross])).unwrap().iter().any(|r|r.starts_with("BENDTUBE\tR1_Cross00\t")));
 }
 #[test]fn fractional(){assert!(parse_geom(&["0","0","0","1.5","200","2600"]).is_err());}
 }
