@@ -34,6 +34,15 @@ fn expand_railings(lines:&[String])->Result<Vec<String>,String>{
  let mut out=Vec::new();let mut assembly_ids=BTreeSet::new();
  // RAILINFILL assembly_id material diameter wall max_center_spacing bottom_offset catalog_ref
  let mut infills=BTreeMap::<String,(String,f64,f64,f64,f64,String)>::new();
+ // RAILGLASS assembly_id thickness bottom top side_clearance
+ let mut glass=BTreeMap::<String,(f64,f64,f64,f64)>::new();
+ for l in lines{
+ let v:Vec<_>=l.split('\t').collect();
+ if v.first()!=Some(&"RAILGLASS"){continue;}
+ if v.len()!=6||!id(v[1]){return Err("invalid glass infill record".into());}
+ let n=v[2..6].iter().map(|x|x.parse::<f64>().map_err(|_|"invalid glass dimension")).collect::<Result<Vec<_>,_>>()?;
+ if n.iter().any(|x|!x.is_finite())||!(1.0..=100.0).contains(&n[0])||n[1]<0.0||n[2]<=n[1]||n[3]<0.0||glass.insert(v[1].into(),(n[0],n[1],n[2],n[3])).is_some(){return Err("invalid or duplicate glass infill".into());}
+ }
  // RAILCROSS assembly_id material diameter wall elevation catalog_ref
  let mut crosses=BTreeMap::<String,Vec<(String,f64,f64,f64,String)>>::new();
  for l in lines{
@@ -57,13 +66,14 @@ fn expand_railings(lines:&[String])->Result<Vec<String>,String>{
  }
  for l in lines{
  let v:Vec<_>=l.split('\t').collect();
- if v.first()==Some(&"RAILINFILL")||v.first()==Some(&"RAILCROSS"){continue;}
+ if v.first()==Some(&"RAILINFILL")||v.first()==Some(&"RAILCROSS")||v.first()==Some(&"RAILGLASS"){continue;}
  if v.first()==Some(&"ARCRAIL"){
  // ARCRAIL id material cx cy cz radius start sweep rise height spacing rail_d rail_wall post_d post_wall rail_ref post_ref
  if v.len()!=18||v[1].len()>48||!id(v[1])||!id(v[2])||!id(v[16])||!id(v[17])||!assembly_ids.insert(v[1].to_string()){return Err("invalid arc railing record".into());}
  let n=v[3..16].iter().map(|x|x.parse::<f64>().map_err(|_|"invalid arc railing parameter")).collect::<Result<Vec<_>,_>>()?;
  let (cx,cy,cz,r,start,sweep,rise,height,spacing,rd,rt,pd,pt)=(n[0],n[1],n[2],n[3],n[4],n[5],n[6],n[7],n[8],n[9],n[10],n[11],n[12]);
  if n.iter().any(|x|!x.is_finite())||n[..3].iter().any(|x|x.abs()>1000000.0)||r<=rd.max(pd)||r>100000.0||!(0.0..360.0).contains(&start)||!(1.0..=720.0).contains(&sweep.abs())||rise<0.0||rise>100000.0||(rise==0.0&&sweep.abs()>360.0)||!(100.0..=5000.0).contains(&height)||!(10.0..=10000.0).contains(&spacing)||rd<=0.0||pd<=0.0||rt<=0.0||pt<=0.0||2.0*rt>=rd||2.0*pt>=pd{return Err("invalid arc railing geometry".into());}
+ if glass.contains_key(v[1]){return Err("curved glass panels not supported".into());}
  let arc=r*sweep.abs().to_radians();
  let intervals=(arc/spacing).ceil() as usize;
  let closed=rise==0.0&&sweep.abs()==360.0;
@@ -132,6 +142,21 @@ fn expand_railings(lines:&[String])->Result<Vec<String>,String>{
  out.push(format!("TUBE\t{name}_Fill{j:04}\tROUND\t{im}\t{x}\t{y}\t{}\t{x}\t{y}\t{}\t{diam}\t{diam}\t{wall}\t{reference}",z+bottom,z+height));
  }
  }
+ if let Some((thick,bottom,top,clear))=glass.get(name){
+ if infills.contains_key(name)||crosses.contains_key(name){return Err("glass and metal infill require separate connection design".into());}
+ let slope=(n[5]-n[2])/horizontal;
+ if *top>height-rd/2.0*(1.0+slope*slope).sqrt(){return Err("glass overlaps upper rail".into());}
+ let setback=pd/2.0+clear;
+ let span=horizontal/intervals as f64;
+ if span<=2.0*setback{return Err("no clear glass span".into());}
+ for i in 0..intervals{
+ let f0=(i as f64*span+setback)/horizontal;
+ let f1=((i+1) as f64*span-setback)/horizontal;
+ let x0=n[0]+f0*(n[3]-n[0]);let y0=n[1]+f0*(n[4]-n[1]);let z0=n[2]+f0*(n[5]-n[2])+bottom;
+ let x1=n[0]+f1*(n[3]-n[0]);let y1=n[1]+f1*(n[4]-n[1]);let z1=n[2]+f1*(n[5]-n[2])+bottom;
+ out.push(format!("GLASSPANEL\t{name}_Glass{i:03}\t{x0}\t{y0}\t{z0}\t{x1}\t{y1}\t{z1}\t{}\t{thick}",top-bottom));
+ }
+ }
   for i in 0..=intervals{
  let f=i as f64/intervals as f64;
  let x=n[0]+f*(n[3]-n[0]);let y=n[1]+f*(n[4]-n[1]);let z=n[2]+f*(n[5]-n[2]);
@@ -139,6 +164,7 @@ fn expand_railings(lines:&[String])->Result<Vec<String>,String>{
  }
  if out.len()>2000{return Err("expanded record limit exceeded".into());}
  }
+ if glass.keys().any(|k|!assembly_ids.contains(k)){return Err("glass assembly missing".into());}
  if crosses.keys().any(|k|!assembly_ids.contains(k)){return Err("cross member assembly missing".into());}
  if infills.keys().any(|k|!assembly_ids.contains(k)){return Err("infill assembly missing".into());}
  for l in &out {let v:Vec<_>=l.split('\t').collect();if v.len()>1&&assembly_ids.contains(v[1]){return Err("railing assembly id collision or unsupported assembly reference".into());}}
@@ -163,6 +189,12 @@ fn validate_expanded(lines:&[String])->Result<Vec<String>,String>{
  "VCUT" if v.len()==4=>{let pos=v[3].parse::<i64>().map_err(|_|"invalid vertical cut coordinate")?;if !["X","Y"].contains(&v[2])||!(-1000000..=1000000).contains(&pos)||!vertical.insert((v[2].to_string(),pos))||vertical.len()>20{return Err("invalid or duplicate vertical cut".into());}},
  "GRID" if v.len()==4=>{let pos=v[3].parse::<i64>().map_err(|_|"invalid grid coordinate")?;if !["X","Y"].contains(&v[2])||!(-1000000..=1000000).contains(&pos)||!grids.insert((v[2].to_string(),pos)){return Err("invalid or duplicate grid axis".into());}},
  "LEVEL" if v.len()==3=>{let z=v[2].parse::<i64>().map_err(|_|"invalid level elevation")?;if !(-1000000..=1000000).contains(&z)||levels.values().any(|&x|x==z){return Err("invalid or duplicate elevation".into());}levels.insert(v[1].into(),z);},
+ "GLASSPANEL" if v.len()==10=>{
+ let n=v[2..10].iter().map(|x|x.parse::<f64>().map_err(|_|"invalid glass geometry")).collect::<Result<Vec<_>,_>>()?;
+ let span=(n[3]-n[0]).hypot(n[4]-n[1]);
+ if n.iter().any(|x|!x.is_finite())||n[..6].iter().any(|x|x.abs()>1000000.0)||!(1.0..=10000.0).contains(&span)||!(1.0..=5000.0).contains(&n[6])||!(1.0..=100.0).contains(&n[7]){return Err("invalid glass panel dimensions".into());}
+ tubes.insert(v[1].into());structural.insert(v[1].into());
+ },
  "PROFILE" if v.len()==15=>{
  // PROFILE id family material x1 y1 z1 x2 y2 z2 width height web flange roll_deg
  let n=v[4..15].iter().map(|x|x.parse::<f64>().map_err(|_|"invalid open profile dimension")).collect::<Result<Vec<_>,_>>()?;
@@ -317,6 +349,14 @@ fn lines(a:&[&str])->Vec<String>{a.iter().map(|x|x.to_string()).collect()}
  assert!(validate(&lines(&[cross])).is_err());
  let arc="ARCRAIL\tR1\tSteel\t0\t0\t0\t1000\t0\t180\t0\t1000\t1200\t48.3\t2.6\t40\t2\tCustom\tCustom";
  assert!(validate(&lines(&[arc,cross])).unwrap().iter().any(|r|r.starts_with("BENDTUBE\tR1_Cross00\t")));
+}
+#[test]fn railing_glass(){
+ let rail="RAILING\tR1\tSteel\t0\t0\t0\t3000\t0\t1500\t1000\t1200\t48.3\t2.6\t40\t2\tCustom\tCustom";
+ let glass="RAILGLASS\tR1\t12\t100\t900\t10";
+ let rows=validate(&lines(&[rail,glass])).unwrap();
+ assert_eq!(rows.iter().filter(|r|r.starts_with("GLASSPANEL\tR1_Glass")).count(),3);
+ assert!(validate(&lines(&[glass])).is_err());
+ assert!(validate(&lines(&[rail,glass,glass])).is_err());
 }
 #[test]fn fractional(){assert!(parse_geom(&["0","0","0","1.5","200","2600"]).is_err());}
 }
