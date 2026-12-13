@@ -38,6 +38,15 @@ Estado: especificaciones de trabajo, no certificación de capacidades implementa
 - Para iluminación, cámaras y animación reutilizar Blender; añadir perfiles CPU ligeros y render final sin modificar sólidos constructivos. Validar referencias, materiales, exposición y calidad con capturas reales.
 - Publicar revisiones únicamente tras pruebas de geometría, textura y exportación. Marcar las capacidades pendientes como tales.
 
+## Construction / AR — replanteo e inspección
+- Usar el mismo modelo CAD maestro, revisión, origen, ejes y unidades para planos, MEP, estructura, GLB y AR. Registrar transformación CAD Z-up mm a glTF Y-up m y comprobar puntos de control; no usar GPS de teléfono como precisión de replanteo.
+- Definir referencia física levantada por profesional, nivel de referencia, orientación y al menos tres puntos de control no colineales; calibrar y verificar con puntos independientes. Registrar dispositivo, método, fecha, error residual, incertidumbre y tolerancia de proyecto. Sin validación, mostrar solo visualización orientativa.
+- Separar estado proyectado, instalado y verificado en campo; guardar revisión y evidencia local. Una superposición AR no detecta instalaciones ocultas reales por sí sola.
+- Mostrar capas de cimentación, estructura, arquitectura, canalización, conductores, hidráulica, saneamiento, ventilación, incendio y acabados; inspección por ID y metadatos. Mantener vista orbital y navegación existentes.
+- Distinguir interferencia geométrica, contacto/conexión previsto, paso autorizado y conflicto pendiente. Registrar host, componente, abertura aprobada, responsable y estado. Nunca autorizar perforar elementos estructurales ni cortar redes basándose únicamente en AR.
+- Validar en terreno con medición independiente, planos aprobados y procedimientos seguros de localización de servicios antes de excavar, perforar o instalar. Si cambia la revisión, invalidar la alineación y comprobar nuevamente.
+- Probar exportaciones por capas y registro espacial en dispositivo compatible. No afirmar disponibilidad WebXR, seguimiento persistente ni exactitud de campo sin pruebas reales.
+
 ## Anatomy
 Inventariar activos existentes, licencia, fuente anatómica, lateralidad, estructura, nivel de detalle y faltantes.
 Usar terminología anatómica normalizada, IDs estables, capas y etiquetas.
