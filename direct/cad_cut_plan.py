@@ -48,6 +48,8 @@ def prepare(job,config):
         raise ValueError("Rainwater gutters require a separate drainage accessory schedule")
     if "rainwater_downpipes.json" in hashes or (job/"rainwater_downpipes.json").exists():
         raise ValueError("Rainwater downpipes require a separate drainage purchasing schedule")
+    if "rainwater_elbows.json" in hashes or (job/"rainwater_elbows.json").exists():
+        raise ValueError("Rainwater elbows require a separate drainage accessory schedule")
     pieces={}
     for name,kind,scope in (("tube_profiles.json","tube","explicit_hollow_profile_geometry"),("open_profiles.json","open","ideal_open_profile_geometry")):
         if name not in hashes:
