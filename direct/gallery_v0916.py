@@ -1,5 +1,5 @@
 """Read-only local project gallery; serves only generated GLB files."""
-import html, pathlib, re, json, webbrowser, secrets, threading, os, struct
+import html, pathlib, re, json, webbrowser, secrets, threading, os, struct, hashlib
 from urllib.parse import parse_qs
 TOKEN=secrets.token_urlsafe(32)
 LOCK=threading.RLock()
@@ -46,6 +46,20 @@ def catalog():
             rows.append(dict(id=p.name,name=str(m.get("name",p.name)),revision=str(st.st_mtime_ns),mtime=st.st_mtime_ns))
         except (OSError,ValueError,TypeError,AttributeError):continue
     return sorted(rows,key=lambda r:(r["mtime"],r["id"]),reverse=True)
+def verified_coordination_report(p,name):
+    manifest=p/"coordination_snapshot.json"
+    if manifest.is_symlink() or not manifest.is_file() or manifest.stat().st_size>16000: raise ValueError("Missing revision snapshot")
+    meta=json.loads(manifest.read_text(encoding="utf8"))
+    if meta.get("schema")!=1: raise ValueError("Invalid snapshot")
+    hashes=meta["sha256"]
+    for filename in ("cad_meshes.json","demo.FCStd","demo.glb",name):
+        f=p/filename
+        if f.is_symlink() or not f.is_file(): raise ValueError("Missing revision file")
+        h=hashlib.sha256()
+        with f.open("rb") as stream:
+            for chunk in iter(lambda:stream.read(1048576),b""):h.update(chunk)
+        if h.hexdigest()!=hashes.get(filename): raise ValueError("Revision changed")
+    return hashes["cad_meshes.json"]
 class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.headers.get("Host")!="127.0.0.1:8788" or self.headers.get("Origin")!="http://127.0.0.1:8788" or self.path!="/manage":
@@ -71,10 +85,12 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 p=project(clash[1]); f=p/"mep_host_clashes.json"
                 if f.is_symlink() or not f.is_file() or f.stat().st_size>2000000: raise ValueError("Report unavailable")
+                revision=verified_coordination_report(p,"mep_host_clashes.json")
                 report=json.loads(f.read_text(encoding="utf8"))
+                report["cad_revision"]=revision
                 if report.get("scope")!="route_envelopes_vs_architectural_solids" or report.get("units")!="mm": raise ValueError("Invalid scope")
                 data=json.dumps(report,allow_nan=False).encode("utf8")
-            except (OSError,ValueError,TypeError,AttributeError):
+            except (OSError,ValueError,TypeError,AttributeError,KeyError):
                 self.send_error(404);return
             self.send_response(200);self.send_header("Content-Type","application/json; charset=utf-8");self.send_header("Cache-Control","no-store");self.send_header("Content-Length",str(len(data)));self.end_headers();self.wfile.write(data);return
         if path.startswith("/vendor/three/"):
@@ -161,6 +177,8 @@ async function loadClashes(target,n){
   if(n!==seq)return;
   if(!res.ok){panel.hidden=false;status.textContent='Informe CAD no disponible; no implica ausencia de conflictos.';return;}
   const report=await res.json();if(n!==seq||loadedCaptureModel?.path!==target)return;
+  const revision=report.cad_revision;
+  if(typeof revision!=='string'||!meshes.every(m=>{for(let p=m;p&&p!==model;p=p.parent){if(p.userData?.eco_cad_revision===revision)return true;}return false;}))throw Error('Revision CAD incompatible');
   panel.hidden=false;status.textContent=String(report.issue_count)+' incidencias registradas; revision tecnica pendiente. No certifica separaciones ni pasos autorizados.';
   if(!Array.isArray(report.issues))throw Error('Informe invalido');
   for(const issue of report.issues.slice(0,200)){
