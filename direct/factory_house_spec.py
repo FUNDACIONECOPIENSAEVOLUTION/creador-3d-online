@@ -147,6 +147,38 @@ if os.environ.get("ECO_MEP_SPEC"):
 doc.recompute()
 if any(o.Shape.isNull() or not o.Shape.isValid() or o.Shape.Volume<=0 for o in components):
     raise ValueError("Invalid combined CAD geometry")
+if stair_rows:
+    # Compare the solid study envelopes against all other modeled components.
+    # A positive intersection is a review candidate, not proof of a defect.
+    issues=[]
+    candidates=0
+    failures=0
+    seen=set()
+    for stair in (o for o in components if roles.get(o.Name)=="stair_envelope"):
+        a=stair.Shape.BoundBox
+        for host in components:
+            if host.Name==stair.Name:continue
+            pair=tuple(sorted((stair.Name,host.Name)))
+            if pair in seen:continue
+            seen.add(pair)
+            b=host.Shape.BoundBox
+            if a.XMax<=b.XMin or b.XMax<=a.XMin or a.YMax<=b.YMin or b.YMax<=a.YMin or a.ZMax<=b.ZMin or b.ZMax<=a.ZMin:continue
+            candidates+=1
+            item=dict(stair_id=stair.Name,host_id=host.Name,host_role=roles.get(host.Name,systems.get(host.Name,"unclassified")))
+            try:
+                common=stair.Shape.common(host.Shape)
+                if not common.isNull() and not common.isValid():raise ValueError("Invalid intersection")
+                volume=0.0 if common.isNull() else float(common.Volume)
+                if not math.isfinite(volume) or volume<0:raise ValueError("Invalid intersection volume")
+                if volume>0:
+                    p=common.CenterOfMass
+                    center=[float(p.x),float(p.y),float(p.z)]
+                    if not all(math.isfinite(v) for v in center):raise ValueError("Invalid intersection center")
+                    issues.append(dict(item,status="review_required",overlap_mm3=volume,center_mm=center))
+            except Exception as exc:
+                failures+=1
+                issues.append(dict(item,status="intersection_failed",message=str(exc)[:500]))
+    (out/"stair_coordination.json").write_text(json.dumps(dict(scope="solid_stair_envelope_vs_modeled_components",units="mm",engineering_verified=False,headroom_verified=False,structural_opening_verified=False,candidate_pairs=candidates,intersection_errors=failures,issue_count=len(issues),status="review_required" if issues else "no_positive_volume_overlap_detected",issues=issues),indent=2,allow_nan=False),encoding="utf8")
 if systems:
     # Broad phase only rejects disjoint boxes. FreeCAD BRep common measures
     # actual overlap of the modeled route envelopes and architectural solids.
