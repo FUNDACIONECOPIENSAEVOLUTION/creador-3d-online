@@ -513,6 +513,10 @@ gutter_outlets={}
 for r in rows:
     if r[0]=="GUTTEROUTLET":gutter_outlets.setdefault(r[1],[]).append(tuple(map(float,r[2:6])))
 for values in gutter_outlets.values():values.sort()
+gutter_brackets={}
+for r in rows:
+    if r[0]=="GUTTERBRACKET":gutter_brackets.setdefault(r[1],[]).append(tuple(map(float,r[2:6])))
+for values in gutter_brackets.values():values.sort()
 for row in rows:
     if row[0]!="UPVCGUTTER":continue
     ident,kind=row[1:3]
@@ -610,7 +614,39 @@ for row in rows:
             level_groups[assignments[ident]].addObject(obj)
         components.append(obj)
         caps.append(dict(id=name,side=side,thickness_mm=ct,volume_mm3=shape.Volume,installation_verified=False))
-    gutter_rows.append(dict(id=ident,kind=kind,caps=caps,outlets=outlets,origin_mm=[x,y,z],azimuth_deg=az,slope_pct=slope,span_mm=span,stock_length_mm=length,joint_gap_mm=gap,width_mm=w,depth_mm=h,thickness_mm=t,piece_count=count,purchased_length_mm=count*length,geometric_full_section_area_mm2=flow_area,color_srgb=upvc_colors.get(ident,"E8E8DF"),pieces=pieces,hydraulic_verified=False,installation_verified=False))
+    brackets=[]
+    for bi,(station,b,bt,clearance) in enumerate(gutter_brackets.get(ident,[])):
+        if kind=="RECT":
+            iw=w+2*clearance
+            ih=h+clearance
+            outer=Part.makeBox(b,iw+2*bt,ih+bt,App.Vector(0,-iw/2-bt,-clearance-bt))
+            inner=Part.makeBox(b+2,iw,ih+1,App.Vector(-1,-iw/2,-clearance))
+            shape=outer.cut(inner)
+            expected=b*((iw+2*bt)*(ih+bt)-iw*ih)
+        else:
+            r=w/2+clearance
+            center=App.Vector(0,0,w/2)
+            axis=App.Vector(1,0,0)
+            outer=Part.makeCylinder(r+bt,b,center,axis)
+            inner=Part.makeCylinder(r,b+2,App.Vector(-1,0,w/2),axis)
+            shape=outer.cut(inner).common(Part.makeBox(b,2*(r+bt),r+bt,App.Vector(0,-r-bt,w/2-r-bt)))
+            expected=math.pi*((r+bt)**2-r*r)*b/2
+        if shape.isNull() or not shape.isValid() or len(shape.Solids)!=1 or not math.isclose(shape.Volume,expected,rel_tol=1e-7,abs_tol=.01):raise ValueError("Invalid gutter cradle")
+        shape.translate(App.Vector(station-b/2,0,0))
+        shape.Placement=App.Placement(App.Vector(x,y,z),rotation).multiply(shape.Placement)
+        name=f"{ident}_Bracket{bi:03}"
+        obj=doc.addObject("Part::Feature",name)
+        if obj.Name!=name:raise ValueError("Gutter bracket ID collision")
+        obj.Shape=shape
+        roles[name]="rainwater_bracket"
+        for prop,value in (("EcoComponentRole","rainwater_bracket"),("EcoMaterial","Steel")):
+            obj.addProperty("App::PropertyString",prop,"EcoBlend");setattr(obj,prop,value)
+        if ident in assignments:
+            assignments[name]=assignments[ident]
+            level_groups[assignments[ident]].addObject(obj)
+        components.append(obj)
+        brackets.append(dict(id=name,station_mm=station,axial_width_mm=b,thickness_mm=bt,clearance_mm=clearance,volume_mm3=shape.Volume,material="Steel",mounting_verified=False))
+    gutter_rows.append(dict(id=ident,kind=kind,caps=caps,outlets=outlets,brackets=brackets,origin_mm=[x,y,z],azimuth_deg=az,slope_pct=slope,span_mm=span,stock_length_mm=length,joint_gap_mm=gap,width_mm=w,depth_mm=h,thickness_mm=t,piece_count=count,purchased_length_mm=count*length,geometric_full_section_area_mm2=flow_area,color_srgb=upvc_colors.get(ident,"E8E8DF"),pieces=pieces,hydraulic_verified=False,installation_verified=False))
 if gutter_rows:
     (out/"upvc_gutters.json").write_text(json.dumps(dict(scope="ideal_open_rainwater_gutters",engineering_verified=False,gutters=gutter_rows),indent=2,allow_nan=False),encoding="utf8")
 # UPVC preliminary sheet layout: one sloping plane, trapezoidal ideal ribs.
