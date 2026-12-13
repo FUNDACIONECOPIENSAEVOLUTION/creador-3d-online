@@ -109,8 +109,55 @@ for row in rows:
     level_groups[lower].addObject(obj)
     components.append(obj)
     stair_rows.append(dict(id=ident,lower_level=lower,upper_level=upper,width_mm=width,tread_mm=tread,rise_mm=rise,step_count=count,run_mm=tread*count,height_mm=rise*count))
+# Curved stair treads: exact cylindrical sector solids, limited to one turn.
+# Independent treads preserve open space below; no implied structural support.
+for row in rows:
+    if row[0]!="CURVEDSTAIR":continue
+    ident=row[1]
+    x,y,z,inner,outer,start,sweep,rise,count=map(int,row[2:11])
+    lower,upper=row[11:13]
+    delta=sweep/count
+    thickness=rise
+    def sector(i,bottom,height):
+        origin=App.Vector(x,y,bottom)
+        angle=start+i*delta+min(0,delta)
+        outer_shape=Part.makeCylinder(outer,height,origin,App.Vector(0,0,1),abs(delta))
+        inner_shape=Part.makeCylinder(inner,height,origin,App.Vector(0,0,1),abs(delta))
+        result=outer_shape.cut(inner_shape)
+        result.rotate(origin,App.Vector(0,0,1),angle)
+        if result.isNull() or not result.isValid() or result.Volume<=0:raise ValueError("Invalid curved tread")
+        return result
+    treads=[]
+    for i in range(count):
+        top=z+(i+1)*rise
+        treads.append(sector(i,top-thickness,thickness))
+        if ident in headroom:
+            headroom_boxes.append((ident,i+1,sector(i,top,headroom[ident])))
+    shape=Part.makeCompound(treads)
+    obj=doc.addObject("Part::Feature",ident)
+    obj.Shape=shape
+    if obj.Name!=ident or not shape.isValid():raise ValueError("Invalid curved stair")
+    obj.addProperty("App::PropertyString","EcoComponentRole","EcoBlend")
+    obj.EcoComponentRole="stair_envelope"
+    for prop,value in (("EcoLowerLevel",lower),("EcoUpperLevel",upper)):
+        obj.addProperty("App::PropertyString",prop,"EcoBlend")
+        setattr(obj,prop,value)
+    for prop,value in (("EcoInnerRadius",inner),("EcoOuterRadius",outer),("EcoRise",rise)):
+        obj.addProperty("App::PropertyLength",prop,"EcoBlend")
+        setattr(obj,prop,value)
+    obj.addProperty("App::PropertyFloat","EcoSweepDegrees","EcoBlend")
+    obj.EcoSweepDegrees=sweep
+    obj.addProperty("App::PropertyFloat","EcoStartDegrees","EcoBlend")
+    obj.EcoStartDegrees=start
+    obj.addProperty("App::PropertyInteger","EcoStepCount","EcoBlend")
+    obj.EcoStepCount=count
+    roles[ident]="stair_envelope"
+    assignments[ident]=lower
+    level_groups[lower].addObject(obj)
+    components.append(obj)
+    stair_rows.append(dict(id=ident,kind="curved_sector_treads",lower_level=lower,upper_level=upper,inner_radius_mm=inner,outer_radius_mm=outer,start_deg=start,sweep_deg=sweep,width_mm=outer-inner,rise_mm=rise,step_count=count,height_mm=rise*count,inner_arc_per_tread_mm=inner*abs(math.radians(delta)),outer_arc_per_tread_mm=outer*abs(math.radians(delta)),tread_thickness_mm=thickness))
 if stair_rows:
-    (out/"stair_geometry.json").write_text(json.dumps(dict(scope="straight_solid_stair_envelopes",engineering_verified=False,headroom_verified=False,structural_opening_verified=False,stairs=stair_rows),indent=2),encoding="utf8")
+    (out/"stair_geometry.json").write_text(json.dumps(dict(scope="stair_geometry_studies",engineering_verified=False,headroom_verified=False,structural_opening_verified=False,stairs=stair_rows),indent=2),encoding="utf8")
 systems={}
 mep_rows=[]
 if os.environ.get("ECO_MEP_SPEC"):
