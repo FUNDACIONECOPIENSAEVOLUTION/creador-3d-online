@@ -9,6 +9,7 @@ param(
  [string]$ClearanceSpec = '',
  [switch]$MepRegression,
  [switch]$StructureRegression,
+ [switch]$LevelRegression,
  [switch]$BimProbeOnly
 )
 $ErrorActionPreference = 'Stop'
@@ -56,6 +57,10 @@ Path(os.environ["ECO_BIM_PROBE_OUT"]).write_text(json.dumps(report,indent=2),enc
 Get-Command cargo -ErrorAction Stop | Out-Null
 New-Item -ItemType Directory -Force -Path $Projects | Out-Null
 $Target = Join-Path $Projects 'rust-target'
+if ($LevelRegression) {
+ if ($StructureRegression -or $MepRegression -or $HouseSpec -or $MepSpec -or $ClearanceSpec) { throw 'LevelRegression uses bundled fixtures only' }
+ $HouseSpec = Join-Path $Direct 'construction_levels_example_mm.tsv'
+}
 if ($StructureRegression) {
  if ($MepRegression -or $HouseSpec -or $MepSpec -or $ClearanceSpec) { throw "StructureRegression uses its own fixtures" }
  $HouseSpec = Join-Path $Direct "construction_structure_example_mm.tsv"
@@ -122,6 +127,27 @@ if ($MepSpec) {
   }
  }
  Write-Host "MEP geometry audit completed (not engineering approval): $($New[0].FullName)"
+}
+if ($LevelRegression) {
+ $New = @(Get-ChildItem -LiteralPath $Projects -Directory -Filter 'job-construction-*' | Where-Object { $_.FullName -notin $Before })
+ if ($New.Count -ne 1) { throw 'Cannot uniquely identify level regression output' }
+ $Root = $New[0].FullName
+ $Index = Get-Content -LiteralPath (Join-Path $Root 'section_previews.json') -Raw | ConvertFrom-Json
+ $Snapshot = Get-Content -LiteralPath (Join-Path $Root 'coordination_snapshot.json') -Raw | ConvertFrom-Json
+ $CadHash = (Get-FileHash -LiteralPath (Join-Path $Root 'cad_meshes.json') -Algorithm SHA256).Hash.ToLowerInvariant()
+ if ($Index.cad_revision -ne $CadHash -or $Index.engineering_verified -ne $false -or @($Index.sheets).Count -ne 4) { throw 'Invalid section revision' }
+ $Expected = @{Base=-250; Ground=1200; Upper=4200; Roof=6075}
+ foreach ($Level in $Expected.Keys) {
+  $Sheets = @($Index.sheets | Where-Object { $_.level -eq $Level -and $_.cut_z_mm -eq $Expected[$Level] -and $_.cut_source -eq 'explicit' -and $_.section_edges -gt 0 })
+  if ($Sheets.Count -ne 1) { throw "Invalid section: $Level" }
+  $Sheet = $Sheets[0]
+  if ($Sheet.file -notmatch '^section_preview_[0-9]{2}\.svg
+# Does not install or replace EcoBlend, ECOdot, FreeCAD, or Blender.
+) { throw 'Invalid section filename' }
+  $Hash = (Get-FileHash -LiteralPath (Join-Path $Root $Sheet.file) -Algorithm SHA256).Hash.ToLowerInvariant()
+  if ($Hash -ne $Sheet.sha256 -or $Hash -ne $Snapshot.sha256.($Sheet.file)) { throw "Section hash mismatch: $Level" }
+ }
+ Write-Host "Multilevel section regression completed: $Root"
 }
 Write-Host "CAD-first bounds acceptance completed. Reports: $Projects"
 # Does not install or replace EcoBlend, ECOdot, FreeCAD, or Blender.
