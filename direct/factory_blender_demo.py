@@ -1,9 +1,11 @@
 """Blender background adapter; imports only CAD-produced mesh data."""
-import os,json,csv,math
+import os,json,csv,math,hashlib
 from pathlib import Path
 import bpy
 out=Path(os.environ["ECO_FACTORY_OUT"])
-data=json.loads((out/"cad_meshes.json").read_text(encoding="utf8"))
+cad_bytes=(out/"cad_meshes.json").read_bytes()
+data=json.loads(cad_bytes)
+cad_digest=hashlib.sha256(cad_bytes).hexdigest()
 if data["units"]!="mm" or data["fixture"] not in ("synthetic_not_for_construction","explicit_schedule_unverified"):
     raise ValueError("Unexpected fixture")
 for name in ("demo.blend","demo.glb","visual_m.tsv"):
@@ -35,6 +37,7 @@ with (out/"visual_m.tsv").open("x",encoding="utf8",newline="") as f:
             scene.collection.children.link(collections[system])
         collections[system].objects.link(obj)
         obj["eco_cad_id"]=ident
+        obj["eco_cad_revision"]=cad_digest
         obj["eco_system"]=system
         obj["eco_geometry_role"]="architectural_solid" if system=="architecture" else "route_envelope"
         mat=bpy.data.materials.new(ident+"_finish")
@@ -49,3 +52,13 @@ with (out/"visual_m.tsv").open("x",encoding="utf8",newline="") as f:
         writer.writerow([ident,*[min(p[i] for p in coords) for i in range(3)],*[max(p[i] for p in coords) for i in range(3)]])
 bpy.ops.wm.save_as_mainfile(filepath=str(out/"demo.blend"))
 bpy.ops.export_scene.gltf(filepath=str(out/"demo.glb"),export_format="GLB",export_extras=True)
+# Bind reports to the actual CAD mesh revision and exported GLB bytes.
+def digest(path):
+    h=hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda:f.read(1048576),b""):h.update(chunk)
+    return h.hexdigest()
+if digest(out/"cad_meshes.json")!=cad_digest:raise ValueError("CAD revision changed during export")
+files=["cad_meshes.json","demo.FCStd","demo.glb","mep_host_clashes.json","mep_clearance.json"]
+manifest={name:digest(out/name) for name in files if (out/name).is_file()}
+(out/"coordination_snapshot.json").write_text(json.dumps({"schema":1,"sha256":manifest,"engineering_verified":False},indent=2),encoding="utf8")
