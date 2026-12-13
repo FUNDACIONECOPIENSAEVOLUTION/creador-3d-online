@@ -32,6 +32,8 @@ def prepare(job,config):
         raise ValueError("Curved tube fabrication requires a separate forming plan; linear cut plan refused")
     if "glass_panels.json" in hashes or (job/"glass_panels.json").exists():
         raise ValueError("Glass panels require a separate sheet fabrication plan")
+    if "anchor_plates.json" in hashes or (job/"anchor_plates.json").exists():
+        raise ValueError("Anchor plates require a separate sheet fabrication plan")
     pieces={}
     for name,kind,scope in (("tube_profiles.json","tube","explicit_hollow_profile_geometry"),("open_profiles.json","open","ideal_open_profile_geometry")):
         if name not in hashes:
