@@ -113,11 +113,22 @@ document.querySelector('#top').onclick=()=>fit(new T.Vector3(0,1,.000001),true);
 let walking=false, keys=new Set(), walls=[], last=0, walkSeq=0, bounds=null;
 const canvas=renderer.domElement, help=document.querySelector('#walkhelp');
 function stopWalk(){if(!walking)return;walking=false;walkSeq++;keys.clear();controls.enabled=true;help.textContent='';document.querySelector('#walk').textContent='Recorrer vivienda';if(document.pointerLockElement===canvas)document.exitPointerLock();}
+// Conservative single-storey collision: circular footprint, wall AABBs, bounded substeps.
+const WALK_RADIUS=.22;
 function blocked(x,z){
-  if(!bounds||x<bounds.min.x-3||x>bounds.max.x+3||z<bounds.min.z-3||z>bounds.max.z+3)return true;
-  return walls.some(b=>x>b.min.x-.22&&x<b.max.x+.22&&z>b.min.z-.22&&z<b.max.z+.22);
+  if(!bounds||!Number.isFinite(x)||!Number.isFinite(z)||x<bounds.min.x+WALK_RADIUS||x>bounds.max.x-WALK_RADIUS||z<bounds.min.z+WALK_RADIUS||z>bounds.max.z-WALK_RADIUS)return true;
+  return walls.some(b=>{
+    const dx=x-Math.max(b.min.x,Math.min(b.max.x,x)),dz=z-Math.max(b.min.z,Math.min(b.max.z,z));
+    return dx*dx+dz*dz<=WALK_RADIUS*WALK_RADIUS;
+  });
 }
-function move(dx,dz){let p=camera.position;if(!blocked(p.x+dx,p.z))p.x+=dx;if(!blocked(p.x,p.z+dz))p.z+=dz;}
+function move(dx,dz){
+  if(!Number.isFinite(dx)||!Number.isFinite(dz))return;
+  const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.05));
+  if(n>100)return;
+  const p=camera.position;
+  for(let i=0;i<n;i++){if(!blocked(p.x+dx/n,p.z))p.x+=dx/n;if(!blocked(p.x,p.z+dz/n))p.z+=dz/n;}
+}
 function frame(now,token){if(!walking||token!==walkSeq)return;const dt=Math.min(.04,(now-last)/1000);last=now;
   const forward=new T.Vector3();camera.getWorldDirection(forward);forward.y=0;forward.normalize();const right=new T.Vector3(-forward.z,0,forward.x);
   const v=new T.Vector3();if(keys.has('KeyW')||keys.has('ArrowUp'))v.add(forward);if(keys.has('KeyS')||keys.has('ArrowDown'))v.sub(forward);if(keys.has('KeyD')||keys.has('ArrowRight'))v.add(right);if(keys.has('KeyA')||keys.has('ArrowLeft'))v.sub(right);
