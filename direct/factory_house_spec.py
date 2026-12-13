@@ -48,15 +48,54 @@ for ident,(v,openings) in boxes.items():
     if obj.Name!=ident or obj.Shape.isNull() or not obj.Shape.isValid() or obj.Shape.Volume<=0:
         raise ValueError("Invalid or renamed component: "+ident)
     components.append(obj)
+systems={}
+mep_rows=[]
+if os.environ.get("ECO_MEP_SPEC"):
+    mep_src=Path(os.environ["ECO_MEP_SPEC"])
+    mep_validator=Path(os.environ["ECO_MEP_VALIDATOR"])
+    if not mep_src.is_file() or mep_src.stat().st_size>1000000 or not mep_validator.is_file():
+        raise ValueError("Invalid MEP input or validator")
+    mep_raw=mep_src.read_bytes()
+    validated=subprocess.run([str(mep_validator),"--validated-tsv"],input=mep_raw,capture_output=True,timeout=30,check=True)
+    report=subprocess.run([str(mep_validator)],input=mep_raw,capture_output=True,timeout=30,check=True)
+    (out/"mep_source_m.tsv").write_bytes(mep_raw)
+    (out/"mep_preflight.txt").write_bytes(report.stdout)
+    groups={}
+    for line in validated.stdout.decode("utf8").splitlines():
+        system,ident,*values=line.split("\t")
+        v=[float(x)*1000 for x in values]
+        a,b=App.Vector(*v[:3]),App.Vector(*v[3:6])
+        direction=b-a
+        if system not in groups:
+            groups[system]=doc.addObject("App::DocumentObjectGroup","MEPGroup_"+system)
+        obj=doc.addObject("Part::Cylinder","MEP_"+ident.replace("-","_"))
+        obj.Label=ident
+        obj.Radius=v[6]/2
+        obj.Height=direction.Length
+        obj.Placement=App.Placement(a,App.Rotation(App.Vector(0,0,1),direction))
+        obj.addProperty("App::PropertyString","EcoSystem","EcoBlend")
+        obj.EcoSystem=system
+        obj.addProperty("App::PropertyString","EcoRouteId","EcoBlend")
+        obj.EcoRouteId=ident
+        groups[system].addObject(obj)
+        systems[obj.Name]=system
+        components.append(obj)
+        mep_rows.append([obj.Name,ident,system,direction.Length/1000,v[6]])
+    with (out/"mep_components.csv").open("x",encoding="utf8",newline="") as f:
+        writer=csv.writer(f)
+        writer.writerow(["cad_id","route_id","system","length_m","outer_diameter_mm"])
+        writer.writerows(mep_rows)
 doc.recompute()
+if any(o.Shape.isNull() or not o.Shape.isValid() or o.Shape.Volume<=0 for o in components):
+    raise ValueError("Invalid combined CAD geometry")
 doc.saveAs(str(out/"demo.FCStd"))
 Part.export(components,str(out/"demo.step"))
 (out/"source_mm.tsv").write_bytes(raw)
 with (out/"quantities.csv").open("x",encoding="utf8",newline="") as f:
     writer=csv.writer(f)
-    writer.writerow(["component_id","solid_volume_m3","total_surface_m2"])
+    writer.writerow(["component_id","solid_volume_m3","total_surface_m2","geometry_role"])
     for obj in components:
-        writer.writerow([obj.Name,format(obj.Shape.Volume/1e9,".9f"),format(obj.Shape.Area/1e6,".6f")])
+        writer.writerow([obj.Name,format(obj.Shape.Volume/1e9,".9f"),format(obj.Shape.Area/1e6,".6f"),"route_envelope_not_material" if obj.Name in systems else "solid"])
 meshes=[]
 with (out/"cad_mm.tsv").open("x",encoding="utf8",newline="") as f:
     writer=csv.writer(f,delimiter="\t",lineterminator="\n")
@@ -64,5 +103,5 @@ with (out/"cad_mm.tsv").open("x",encoding="utf8",newline="") as f:
         b=obj.Shape.BoundBox
         writer.writerow([obj.Name,b.XMin,b.YMin,b.ZMin,b.XMax,b.YMax,b.ZMax])
         vertices,faces=obj.Shape.tessellate(0.5)
-        meshes.append({"id":obj.Name,"vertices_mm":[list(v) for v in vertices],"faces":[list(t) for t in faces]})
+        meshes.append({"id":obj.Name,"system":systems.get(obj.Name,"architecture"),"vertices_mm":[list(v) for v in vertices],"faces":[list(t) for t in faces]})
 (out/"cad_meshes.json").write_text(json.dumps({"units":"mm","fixture":"explicit_schedule_unverified","meshes":meshes},allow_nan=False),encoding="utf8")
