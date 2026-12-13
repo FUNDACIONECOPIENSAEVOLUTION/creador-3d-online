@@ -136,6 +136,47 @@ for row in rows:
     tube_rows.append(dict(id=ident,profile=kind,material=material,catalog_ref=reference,outer_width_mm=w,outer_height_mm=h,wall_mm=t,length_mm=length,volume_mm3=shape.Volume,corner_model="circular" if kind=="ROUND" else "ideal_sharp",catalog_verified=catalog_meta["document_verified"] if catalog_item else False,catalog_match=catalog_item is not None,catalog_provenance=catalog_meta if catalog_item else None,catalog_edition=catalog_meta["edition"] if catalog_item else None,catalog_source=catalog_meta["source_url"] if catalog_item else None,catalog_kg_m=catalog_item["catalog_kg_m"] if catalog_item else None,catalog_mass_kg=catalog_item["catalog_kg_m"]*length/1000 if catalog_item else None,stock_verified=False))
 if tube_rows:
     (out/"tube_profiles.json").write_text(json.dumps(dict(scope="explicit_hollow_profile_geometry",engineering_verified=False,profiles=tube_rows),indent=2,allow_nan=False),encoding="utf8")
+# Ideal sharp-corner open sections, not certified rolled products.
+open_profile_rows=[]
+for row in rows:
+    if row[0]!="PROFILE":continue
+    ident,kind,material=row[1:4]
+    x,y,z,ex,ey,ez,w,h,tw,tf,roll=map(float,row[4:15])
+    start=App.Vector(x,y,z)
+    direction=App.Vector(ex,ey,ez)-start
+    length=direction.Length
+    # Non-overlapping cross-section rectangles in local XY.
+    if kind in ("I","H"):
+        rects=[(-w/2,-h/2,w,tf),(-tw/2,-h/2+tf,tw,h-2*tf),(-w/2,h/2-tf,w,tf)]
+    elif kind in ("U","C"):
+        rects=[(-w/2,-h/2,w,tf),(-w/2,-h/2+tf,tw,h-2*tf),(-w/2,h/2-tf,w,tf)]
+    elif kind=="L":
+        rects=[(-w/2,-h/2,w,tf),(-w/2,-h/2+tf,tw,h-tf)]
+    else:
+        rects=[(-w/2,h/2-tf,w,tf),(-tw/2,-h/2,tw,h-tf)]
+    solids=[Part.makeBox(dx,dy,length,App.Vector(px,py,0)) for px,py,dx,dy in rects]
+    shape=solids[0].multiFuse(solids[1:]).removeSplitter()
+    area=sum(dx*dy for px,py,dx,dy in rects)
+    if shape.isNull() or not shape.isValid() or len(shape.Solids)!=1 or not math.isclose(shape.Volume,area*length,rel_tol=1e-7,abs_tol=0.01):raise ValueError("Invalid open profile "+ident)
+    rotation=App.Rotation(App.Vector(0,0,1),direction).multiply(App.Rotation(App.Vector(0,0,1),roll))
+    shape.Placement=App.Placement(start,rotation)
+    obj=doc.addObject("Part::Feature",ident)
+    obj.Shape=shape
+    if obj.Name!=ident:raise ValueError("Renamed profile "+ident)
+    for prop,value in (("EcoComponentRole","open_profile"),("EcoProfileType",kind),("EcoMaterial",material)):
+        obj.addProperty("App::PropertyString",prop,"EcoBlend")
+        setattr(obj,prop,value)
+    for prop,value in (("EcoOuterWidth",w),("EcoOuterHeight",h),("EcoWebThickness",tw),("EcoFlangeThickness",tf),("EcoLength",length)):
+        obj.addProperty("App::PropertyLength",prop,"EcoBlend")
+        setattr(obj,prop,value)
+    obj.addProperty("App::PropertyFloat","EcoRollDegrees","EcoBlend")
+    obj.EcoRollDegrees=roll
+    roles[ident]="open_profile"
+    if ident in assignments:level_groups[assignments[ident]].addObject(obj)
+    components.append(obj)
+    open_profile_rows.append(dict(id=ident,family=kind,material=material,width_mm=w,height_mm=h,web_mm=tw,flange_mm=tf,roll_deg=roll,length_mm=length,section_area_mm2=area,volume_mm3=shape.Volume,corner_model="ideal_sharp",catalog_verified=False))
+if open_profile_rows:
+    (out/"open_profiles.json").write_text(json.dumps(dict(scope="ideal_open_profile_geometry",engineering_verified=False,profiles=open_profile_rows),indent=2,allow_nan=False),encoding="utf8")
 # Straight solid stair envelope from explicitly supplied dimensions.
 # This is a geometric study, not a native BIM stair or code-compliant design.
 stair_rows=[]
