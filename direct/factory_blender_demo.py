@@ -63,10 +63,15 @@ def digest(path):
     return h.hexdigest()
 if digest(out/"cad_meshes.json")!=cad_digest:raise ValueError("CAD revision changed during export")
 files=["cad_meshes.json","demo.FCStd","demo.glb","mep_host_clashes.json","mep_clearance.json","grid_references.json"]
-section_index=out/"section_previews.json"
-if section_index.is_file():
+for index_name,scope,prefix in (
+    ("section_previews.json","preliminary_horizontal_sections","section_preview_"),
+    ("vertical_sections.json","preliminary_vertical_sections","vertical_section_"),
+):
+    section_index=out/index_name
+    if not section_index.is_file():
+        continue
     index=json.loads(section_index.read_text(encoding="utf8"))
-    if index.get("cad_revision")!=cad_digest or index.get("scope")!="preliminary_horizontal_sections":
+    if index.get("cad_revision")!=cad_digest or index.get("scope")!=scope:
         raise ValueError("Section index revision mismatch")
     sheets=index.get("sheets")
     if not isinstance(sheets,list) or not 1<=len(sheets)<=20:
@@ -74,12 +79,12 @@ if section_index.is_file():
     names=set()
     for sheet in sheets:
         name=sheet["file"]
-        if not re.fullmatch(r"section_preview_[0-9]{2}\.svg",name) or name in names:
+        if not re.fullmatch(re.escape(prefix)+r"[0-9]{2}\.svg",name) or name in names:
             raise ValueError("Invalid section filename")
         names.add(name)
         path=out/name
         if path.is_symlink() or not path.is_file() or digest(path)!=sheet.get("sha256"):
             raise ValueError("Section content mismatch")
-    files+=["section_previews.json",*sorted(names)]
+    files+=[index_name,*sorted(names)]
 manifest={name:digest(out/name) for name in files if (out/name).is_file()}
 (out/"coordination_snapshot.json").write_text(json.dumps({"schema":1,"sha256":manifest,"engineering_verified":False},indent=2),encoding="utf8")
