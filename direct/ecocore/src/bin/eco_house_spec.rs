@@ -51,6 +51,13 @@ fn validate(lines:&[String])->Result<Vec<String>,String>{
  if !(0.1..=100000.0).contains(&length){return Err("invalid profile length".into());}
  tubes.insert(v[1].into());structural.insert(v[1].into());
  },
+ "BENDTUBE" if v.len()==12=>{
+ // BENDTUBE id material cx cy cz center_radius outer_d wall start_deg sweep_deg catalog_ref
+ let n=v[3..11].iter().map(|x|x.parse::<f64>().map_err(|_|"invalid bend parameter")).collect::<Result<Vec<_>,_>>()?;
+ let (radius,d,t,start,sweep)=(n[3],n[4],n[5],n[6],n[7]);
+ if n.iter().any(|x|!x.is_finite())||n[..3].iter().any(|x|x.abs()>1000000.0)||!id(v[2])||!id(v[11])||d<=0.0||d>10000.0||t<=0.0||2.0*t>=d||radius<=d/2.0||radius>100000.0||!(0.0..360.0).contains(&start)||sweep.abs()<0.1||sweep.abs()>360.0||radius*sweep.abs().to_radians()>100000.0{return Err("invalid circular tube bend".into());}
+ tubes.insert(v[1].into());structural.insert(v[1].into());
+ },
  "TUBE" if v.len()==14=>{
  // TUBE id shape material x1 y1 z1 x2 y2 z2 outer_w outer_h wall catalog_ref
  let n=v[4..13].iter().map(|x|x.parse::<f64>().map_err(|_|"invalid tube dimension")).collect::<Result<Vec<_>,_>>()?;
@@ -137,6 +144,10 @@ fn lines(a:&[&str])->Vec<String>{a.iter().map(|x|x.to_string()).collect()}
  assert!(validate(&[row.clone()]).is_ok());
  assert!(validate(&[row.replace("\t6\t10\t90","\t100\t10\t90")]).is_err());
  }
+}
+#[test]fn tube_bends(){
+ assert!(validate(&lines(&["BENDTUBE\tB1\tSteel\t0\t0\t0\t300\t48.3\t2.6\t0\t-90\tCustom"])).is_ok());
+ assert!(validate(&lines(&["BENDTUBE\tB1\tSteel\t0\t0\t0\t20\t48.3\t2.6\t0\t90\tCustom"])).is_err());
 }
 #[test]fn fractional(){assert!(parse_geom(&["0","0","0","1.5","200","2600"]).is_err());}
 }
