@@ -62,6 +62,6 @@ def digest(path):
         for chunk in iter(lambda:f.read(1048576),b""):h.update(chunk)
     return h.hexdigest()
 if digest(out/"cad_meshes.json")!=cad_digest:raise ValueError("CAD revision changed during export")
-files=["cad_meshes.json","demo.FCStd","demo.glb","mep_host_clashes.json","mep_clearance.json"]
+files=["cad_meshes.json","demo.FCStd","demo.glb","mep_host_clashes.json","mep_clearance.json","grid_references.json"]
 manifest={name:digest(out/name) for name in files if (out/name).is_file()}
 (out/"coordination_snapshot.json").write_text(json.dumps({"schema":1,"sha256":manifest,"engineering_verified":False},indent=2),encoding="utf8")
