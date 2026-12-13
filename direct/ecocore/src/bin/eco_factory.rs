@@ -27,7 +27,7 @@ fn run()->Result<(),String>{
  let mut validator=scale.clone();validator.set_file_name(if cfg!(windows){"eco_house_spec.exe"}else{"eco_house_spec"});
  if let Some(p)=&spec{file(p)?;file(&validator)?;}
  let id=SystemTime::now().duration_since(UNIX_EPOCH).map_err(|e|e.to_string())?.as_millis();
- let out=projects.join(format!("factory-demo-{id}-{}",std::process::id()));
+ let out=projects.join(format!("factory-staging-{id}-{}",std::process::id()));
  fs::create_dir(&out).map_err(|e|e.to_string())?;
  // CAD adapter expects the output directory empty. Logs are stored beside it.
  let logs=projects.join(format!("factory-logs-{id}-{}",std::process::id()));fs::create_dir(&logs).map_err(|e|e.to_string())?;
@@ -46,6 +46,9 @@ fn run()->Result<(),String>{
  invoke(&scale,&[a.as_os_str(),b.as_os_str(),OsStr::new("1")],&out,"scale.log")?;
  let label=if spec.is_some(){"explicit_schedule_bounds_pass"}else{"synthetic_bounds_pass"};
  fs::write(out.join("acceptance.txt"),format!("status={label}\nengineering_verified=false\ntolerance_mm=1\nscope=world_aabb_only\n")).map_err(|e|e.to_string())?;
- println!("status={label} engineering_verified=false project={}",out.display());Ok(())
+ let published=projects.join(format!("job-construction-{id}-{}",std::process::id()));
+ if published.exists(){return Err("Publication target already exists".into());}
+ fs::rename(&out,&published).map_err(|e|e.to_string())?;
+ println!("status={label} engineering_verified=false project={}",published.display());Ok(())
 }
 fn main(){if let Err(e)=run(){eprintln!("{e}");std::process::exit(1);}}
