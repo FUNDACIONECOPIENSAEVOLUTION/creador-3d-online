@@ -122,6 +122,11 @@ def revision_impact(previous,current):
 def main():
     p=argparse.ArgumentParser(); p.add_argument("--demo",action="store_true"); p.add_argument("--spec",type=pathlib.Path); p.add_argument("--selftest",action="store_true"); p.add_argument("--approved-cad",type=pathlib.Path); p.add_argument("--revision-of",type=pathlib.Path); p.add_argument("--engine",choices=["blender","freecad","both"],default="both"); a=p.parse_args()
     if a.selftest:
+        old={"units":"mm","meshes":[{"id":"A","vertices_mm":[[0,0,0]],"faces":[]},{"id":"B","vertices_mm":[[1,0,0]],"faces":[]},{"id":"D","vertices_mm":[[2,0,0]],"faces":[]}]}
+        new={"units":"mm","meshes":[{"id":"A","vertices_mm":[[0,0,0]],"faces":[]},{"id":"B","vertices_mm":[[3,0,0]],"faces":[]},{"id":"C","vertices_mm":[[2,0,0]],"faces":[]}]}
+        impact=revision_impact(old,new)
+        assert impact["added"]==["C"] and impact["removed"]==["D"] and impact["changed"]==["B"] and impact["unchanged_mesh_records"]==["A"]
+        assert impact["engineering_verified"] is False
         pieces,surfaces=build(DEMO)
         assert len(surfaces)==18 and len({o["id"] for o in pieces})==len(pieces)
         assert all(min(o["size"])>0 for o in pieces)
