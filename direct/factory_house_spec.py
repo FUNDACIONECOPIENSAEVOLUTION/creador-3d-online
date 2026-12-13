@@ -23,6 +23,7 @@ boxes={}
 roles={}
 levels={row[1]:int(row[2]) for row in rows if row[0]=="LEVEL"}
 assignments={row[1]:row[2] for row in rows if row[0]=="AT"}
+grids=[dict(id=row[1],axis=row[2],coordinate_mm=int(row[3])) for row in rows if row[0]=="GRID"]
 level_groups={}
 for ident,z in levels.items():
     group=doc.addObject("App::DocumentObjectGroup","EcoLevel_"+ident)
@@ -186,6 +187,19 @@ if systems:
             raise ValueError("No clearance requirements")
         (out/"mep_clearance_source.tsv").write_bytes(clearance_raw)
         (out/"mep_clearance.json").write_text(json.dumps(dict(scope="explicit_route_envelope_pairs_only",units="mm",engineering_verified=False,reference_verified=False,checks=checks),indent=2,allow_nan=False),encoding="utf8")
+if grids:
+    grid_group=doc.addObject("App::DocumentObjectGroup","EcoGridReferences")
+    grid_group.Label="Ejes de referencia"
+    for grid in grids:
+        ref=doc.addObject("App::FeaturePython","EcoGrid_"+grid["id"])
+        ref.Label=grid["id"]
+        ref.addProperty("App::PropertyString","EcoAxis","EcoBlend")
+        ref.EcoAxis=grid["axis"]
+        ref.addProperty("App::PropertyDistance","EcoCoordinate","EcoBlend")
+        ref.EcoCoordinate=grid["coordinate_mm"]
+        grid_group.addObject(ref)
+    (out/"grid_references.json").write_text(json.dumps(dict(units="mm",scope="orthogonal_reference_datums",grids=grids),indent=2),encoding="utf8")
+doc.recompute()
 doc.saveAs(str(out/"demo.FCStd"))
 Part.export(components,str(out/"demo.step"))
 (out/"source_mm.tsv").write_bytes(raw)
@@ -202,4 +216,4 @@ with (out/"cad_mm.tsv").open("x",encoding="utf8",newline="") as f:
         writer.writerow([obj.Name,b.XMin,b.YMin,b.ZMin,b.XMax,b.YMax,b.ZMax])
         vertices,faces=obj.Shape.tessellate(0.5)
         meshes.append({"id":obj.Name,"system":systems.get(obj.Name,"architecture" if roles.get(obj.Name)=="architecture" else "structure"),"component_role":roles.get(obj.Name,"route_envelope"),"level_id":assignments.get(obj.Name),"level_elevation_mm":levels.get(assignments.get(obj.Name)),"vertices_mm":[list(v) for v in vertices],"faces":[list(t) for t in faces]})
-(out/"cad_meshes.json").write_text(json.dumps({"units":"mm","fixture":"explicit_schedule_unverified","meshes":meshes,"levels_mm":levels},allow_nan=False),encoding="utf8")
+(out/"cad_meshes.json").write_text(json.dumps({"units":"mm","fixture":"explicit_schedule_unverified","meshes":meshes,"levels_mm":levels,"grid_references":grids},allow_nan=False),encoding="utf8")
