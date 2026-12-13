@@ -1,0 +1,4 @@
+# Synthetic bend geometry, not manufacturing approval.
+BENDTUBE	Quarter	Steel	0	0	0	500	48.3	2.6	0	90	Custom
+BENDTUBE	Reverse	Steel	3000	0	0	500	48.3	2.6	0	-180	Custom
+BENDTUBE	Ring	Steel	6000	0	0	500	48.3	2.6	0	360	Custom
