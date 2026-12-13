@@ -17,11 +17,13 @@ fn invoke(exe:&Path,args:&[&std::ffi::OsStr],out:&Path,log:&str)->Result<(),Stri
 }
 fn run()->Result<(),String>{
  let args:Vec<_>=std::env::args_os().collect();
- if args.len()!=5 && args.len()!=6 && args.len()!=7{return Err("usage: eco_factory FREECADCMD BLENDER DIRECT_DIR PROJECTS_DIR [HOUSE_SPEC_TSV [MEP_SPEC_TSV]]".into());}
+ if args.len()!=5 && args.len()!=6 && args.len()!=7 && args.len()!=8{return Err("usage: eco_factory FREECADCMD BLENDER DIRECT_DIR PROJECTS_DIR [HOUSE_SPEC_TSV [MEP_SPEC_TSV [CLEARANCE_SPEC_TSV]]]".into());}
  let paths:Vec<PathBuf>=args[1..5].iter().map(|p|fs::canonicalize(p).map_err(|e|e.to_string())).collect::<Result<_,_>>()?;
  let cad=&paths[0];let blender=&paths[1];let direct=&paths[2];let projects=&paths[3];
  let spec=if args.len()>=6{Some(fs::canonicalize(&args[5]).map_err(|e|e.to_string())?)}else{None};
- let mep=if args.len()==7{Some(fs::canonicalize(&args[6]).map_err(|e|e.to_string())?)}else{None};
+ let mep=if args.len()>=7{Some(fs::canonicalize(&args[6]).map_err(|e|e.to_string())?)}else{None};
+ let clearance=if args.len()==8{Some(fs::canonicalize(&args[7]).map_err(|e|e.to_string())?)}else{None};
+ if let Some(p)=&clearance{file(p)?;if fs::metadata(p).map_err(|e|e.to_string())?.len()>1000000{return Err("Clearance input too large".into());}}
  let cad_script=direct.join(if spec.is_some(){"factory_house_spec.py"}else{"factory_cad_demo.py"});let blend_script=direct.join("factory_blender_demo.py");
  let mut scale=std::env::current_exe().map_err(|e|e.to_string())?;scale.set_file_name(if cfg!(windows){"eco_scale.exe"}else{"eco_scale"});
  for p in [cad,blender,&cad_script,&blend_script,&scale]{file(p)?;}
@@ -39,13 +41,15 @@ fn run()->Result<(),String>{
  let mut command=Command::new(cad);
  command.arg(&cad_script).env("ECO_FACTORY_OUT",&out).stdin(Stdio::null()).stdout(log).stderr(err);
  if let Some(p)=&spec{command.env("ECO_HOUSE_SPEC",p).env("ECO_HOUSE_VALIDATOR",&validator);}
- command.env_remove("ECO_MEP_SPEC").env_remove("ECO_MEP_VALIDATOR");
+ command.env_remove("ECO_MEP_SPEC").env_remove("ECO_MEP_VALIDATOR").env_remove("ECO_MEP_CLEARANCE_SPEC");
+ if let Some(p)=&clearance{command.env("ECO_MEP_CLEARANCE_SPEC",p);}
  if let Some(p)=&mep{command.env("ECO_MEP_SPEC",p).env("ECO_MEP_VALIDATOR",&mep_validator);}
  let status=bounded(&mut command,600)?;
  if !status.success(){return Err(format!("CAD failed; see {}",logs.display()));}
  for name in ["demo.FCStd","demo.step","cad_meshes.json","cad_mm.tsv"]{file(&out.join(name))?;}
  if spec.is_some(){file(&out.join("quantities.csv"))?;file(&out.join("source_mm.tsv"))?;}
  if mep.is_some(){for n in ["mep_source_m.tsv","mep_preflight.txt","mep_components.csv","mep_host_clashes.json"]{file(&out.join(n))?;}}
+ if clearance.is_some(){for n in ["mep_clearance_source.tsv","mep_clearance.json"]{file(&out.join(n))?;}}
  use std::ffi::OsStr;
  invoke(blender,&[OsStr::new("--background"),OsStr::new("--factory-startup"),OsStr::new("--disable-autoexec"),OsStr::new("--python-exit-code"),OsStr::new("1"),OsStr::new("--python"),blend_script.as_os_str()],&out,"blender.log")?;
  for name in ["demo.blend","demo.glb","visual_m.tsv"]{let p=out.join(name);file(&p)?;if fs::metadata(&p).map_err(|e|e.to_string())?.len()==0{return Err("Empty output".into());}}
