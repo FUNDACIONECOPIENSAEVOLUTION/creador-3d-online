@@ -1,0 +1,3 @@
+# Synthetic envelope crossing column, not an approved route. m.
+cold_water	CrossColumn	0.2	0.5	1	0.8	0.5	1	0.04
+cold_water	ClearRoute	1	1	1	2	1	1	0.04
