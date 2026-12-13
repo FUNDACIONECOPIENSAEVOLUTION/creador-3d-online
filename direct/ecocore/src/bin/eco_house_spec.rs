@@ -283,11 +283,17 @@ fn validate_expanded(lines:&[String])->Result<Vec<String>,String>{
  if n.iter().any(|x|!x.is_finite())||n[..3].iter().any(|x|x.abs()>1000000.0)||!id(v[2])||!id(v[12])||d<=0.0||d>10000.0||t<=0.0||2.0*t>=d||r<=d||r>100000.0||!(0.0..360.0).contains(&start)||!(1.0..=720.0).contains(&sweep.abs())||rise<=0.0||rise>100000.0||rise/turns<2.0*d||((r*sweep.to_radians()).powi(2)+rise.powi(2)).sqrt()>100000.0{return Err("invalid helical tube geometry".into());}
  tubes.insert(v[1].into());structural.insert(v[1].into());
  },
- "BENDTUBE" if v.len()==12=>{
+ "BENDTUBE"|"RAINELBOW" if (v[0]=="BENDTUBE"&&v.len()==12)||(v[0]=="RAINELBOW"&&v.len()==14)=>{
  // BENDTUBE id material cx cy cz center_radius outer_d wall start_deg sweep_deg catalog_ref
  let n=v[3..11].iter().map(|x|x.parse::<f64>().map_err(|_|"invalid bend parameter")).collect::<Result<Vec<_>,_>>()?;
  let (radius,d,t,start,sweep)=(n[3],n[4],n[5],n[6],n[7]);
  if n.iter().any(|x|!x.is_finite())||n[..3].iter().any(|x|x.abs()>1000000.0)||!id(v[2])||!id(v[11])||d<=0.0||d>10000.0||t<=0.0||2.0*t>=d||radius<=d/2.0||radius>100000.0||!(0.0..360.0).contains(&start)||sweep.abs()<0.1||sweep.abs()>360.0||radius*sweep.abs().to_radians()>100000.0{return Err("invalid circular tube bend".into());}
+ if v[0]=="RAINELBOW"{
+ let az=v[12].parse::<f64>().map_err(|_|"invalid elbow azimuth")?;
+ let tilt=v[13].parse::<f64>().map_err(|_|"invalid elbow tilt")?;
+ if !az.is_finite()||!tilt.is_finite()||az.abs()>360.0||tilt.abs()>180.0||sweep.abs()>180.0||d>2000.0||v[11]!="Custom"{return Err("invalid rainwater elbow orientation or dimensions".into());}
+ upvc_ids.insert(v[1].into());
+ }
  tubes.insert(v[1].into());structural.insert(v[1].into());
  },
  "TUBE"|"DOWNPIPE" if v.len()==14=>{
@@ -492,6 +498,11 @@ fn lines(a:&[&str])->Vec<String>{a.iter().map(|x|x.to_string()).collect()}
  assert!(validate(&lines(&[pipe,"UPVCCOLOR\tD1\tE8E8DF"])).is_ok());
  assert!(validate(&lines(&[&pipe.replace("ROUND","RECT")])).is_ok());
  assert!(validate(&lines(&[&pipe.replace("\t0\t0\t3000\t0\t0\t0","\t0\t0\t0\t0\t0\t3000")])).is_err());
+}
+#[test]fn rainwater_elbow(){
+ let elbow="RAINELBOW\tE1\tPVC\t0\t0\t3000\t150\t110\t3\t0\t90\tCustom\t45\t90";
+ assert!(validate(&lines(&[elbow,"UPVCCOLOR\tE1\tE8E8DF"])).is_ok());
+ assert!(validate(&lines(&[&elbow.replace("\t45\t90","\t45\t181")])).is_err());
 }
 #[test]fn fractional(){assert!(parse_geom(&["0","0","0","1.5","200","2600"]).is_err());}
 }
