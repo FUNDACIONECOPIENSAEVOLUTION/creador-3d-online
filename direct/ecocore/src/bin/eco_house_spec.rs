@@ -189,6 +189,13 @@ fn validate_expanded(lines:&[String])->Result<Vec<String>,String>{
  "VCUT" if v.len()==4=>{let pos=v[3].parse::<i64>().map_err(|_|"invalid vertical cut coordinate")?;if !["X","Y"].contains(&v[2])||!(-1000000..=1000000).contains(&pos)||!vertical.insert((v[2].to_string(),pos))||vertical.len()>20{return Err("invalid or duplicate vertical cut".into());}},
  "GRID" if v.len()==4=>{let pos=v[3].parse::<i64>().map_err(|_|"invalid grid coordinate")?;if !["X","Y"].contains(&v[2])||!(-1000000..=1000000).contains(&pos)||!grids.insert((v[2].to_string(),pos)){return Err("invalid or duplicate grid axis".into());}},
  "LEVEL" if v.len()==3=>{let z=v[2].parse::<i64>().map_err(|_|"invalid level elevation")?;if !(-1000000..=1000000).contains(&z)||levels.values().any(|&x|x==z){return Err("invalid or duplicate elevation".into());}levels.insert(v[1].into(),z);},
+ "ANCHORPLATE" if v.len()==13=>{
+ // ANCHORPLATE id material cx cy bottom_z width depth thickness hole_d pitch_x pitch_y roll_deg
+ let n=v[3..13].iter().map(|x|x.parse::<f64>().map_err(|_|"invalid anchor plate dimension")).collect::<Result<Vec<_>,_>>()?;
+ let (w,h,t,d,px,py,roll)=(n[3],n[4],n[5],n[6],n[7],n[8],n[9]);
+ if !id(v[2])||n.iter().any(|x|!x.is_finite())||n[..3].iter().any(|x|x.abs()>1000000.0)||!(1.0..=10000.0).contains(&w)||!(1.0..=10000.0).contains(&h)||!(0.1..=1000.0).contains(&t)||d<=0.0||px<=d||py<=d||px+d>=w||py+d>=h||roll.abs()>360.0{return Err("invalid anchor plate geometry or hole clearance".into());}
+ tubes.insert(v[1].into());structural.insert(v[1].into());
+ },
  "GLASSPANEL" if v.len()==10=>{
  let n=v[2..10].iter().map(|x|x.parse::<f64>().map_err(|_|"invalid glass geometry")).collect::<Result<Vec<_>,_>>()?;
  let span=(n[3]-n[0]).hypot(n[4]-n[1]);
@@ -357,6 +364,11 @@ fn lines(a:&[&str])->Vec<String>{a.iter().map(|x|x.to_string()).collect()}
  assert_eq!(rows.iter().filter(|r|r.starts_with("GLASSPANEL\tR1_Glass")).count(),3);
  assert!(validate(&lines(&[glass])).is_err());
  assert!(validate(&lines(&[rail,glass,glass])).is_err());
+}
+#[test]fn anchor_plates(){
+ let good="ANCHORPLATE\tA1\tSteel\t0\t0\t0\t150\t150\t10\t14\t100\t100\t45";
+ assert!(validate(&lines(&[good])).is_ok());
+ assert!(validate(&lines(&[&good.replace("\t100\t100\t45","\t140\t100\t45")])).is_err());
 }
 #[test]fn fractional(){assert!(parse_geom(&["0","0","0","1.5","200","2600"]).is_err());}
 }
