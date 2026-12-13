@@ -69,6 +69,44 @@ for ident,(v,openings) in boxes.items():
         obj.EcoLevelId=level
         level_groups[level].addObject(obj)
     components.append(obj)
+# Straight solid stair envelope from explicitly supplied dimensions.
+# This is a geometric study, not a native BIM stair or code-compliant design.
+stair_rows=[]
+for row in rows:
+    if row[0]!="STAIR":continue
+    ident=row[1]
+    x,y,z=map(int,row[2:5])
+    direction=row[5]
+    width,tread,rise,count=map(int,row[6:10])
+    lower,upper=row[10:12]
+    steps=[]
+    for i in range(count):
+        if direction=="X+":base=App.Vector(x+i*tread,y,z);dx,dy=tread,width
+        elif direction=="X-":base=App.Vector(x-(i+1)*tread,y,z);dx,dy=tread,width
+        elif direction=="Y+":base=App.Vector(x,y+i*tread,z);dx,dy=width,tread
+        else:base=App.Vector(x,y-(i+1)*tread,z);dx,dy=width,tread
+        steps.append(Part.makeBox(dx,dy,(i+1)*rise,base))
+    shape=steps[0].multiFuse(steps[1:]).removeSplitter()
+    obj=doc.addObject("Part::Feature",ident)
+    obj.Shape=shape
+    if obj.Name!=ident or shape.isNull() or not shape.isValid() or len(shape.Solids)!=1:raise ValueError("Invalid stair envelope: "+ident)
+    obj.addProperty("App::PropertyString","EcoComponentRole","EcoBlend")
+    obj.EcoComponentRole="stair_envelope"
+    for prop,value in (("EcoLowerLevel",lower),("EcoUpperLevel",upper),("EcoDirection",direction)):
+        obj.addProperty("App::PropertyString",prop,"EcoBlend")
+        setattr(obj,prop,value)
+    for prop,value in (("EcoWidth",width),("EcoTread",tread),("EcoRise",rise)):
+        obj.addProperty("App::PropertyLength",prop,"EcoBlend")
+        setattr(obj,prop,value)
+    obj.addProperty("App::PropertyInteger","EcoStepCount","EcoBlend")
+    obj.EcoStepCount=count
+    roles[ident]="stair_envelope"
+    assignments[ident]=lower
+    level_groups[lower].addObject(obj)
+    components.append(obj)
+    stair_rows.append(dict(id=ident,lower_level=lower,upper_level=upper,width_mm=width,tread_mm=tread,rise_mm=rise,step_count=count,run_mm=tread*count,height_mm=rise*count))
+if stair_rows:
+    (out/"stair_geometry.json").write_text(json.dumps(dict(scope="straight_solid_stair_envelopes",engineering_verified=False,headroom_verified=False,structural_opening_verified=False,stairs=stair_rows),indent=2),encoding="utf8")
 systems={}
 mep_rows=[]
 if os.environ.get("ECO_MEP_SPEC"):
@@ -209,7 +247,7 @@ with (out/"quantities.csv").open("x",encoding="utf8",newline="") as f:
     writer=csv.writer(f)
     writer.writerow(["component_id","solid_volume_m3","total_surface_m2","geometry_role"])
     for obj in components:
-        writer.writerow([obj.Name,format(obj.Shape.Volume/1e9,".9f"),format(obj.Shape.Area/1e6,".6f"),"route_envelope_not_material" if obj.Name in systems else roles.get(obj.Name,"architecture")])
+        writer.writerow([obj.Name,format(obj.Shape.Volume/1e9,".9f"),format(obj.Shape.Area/1e6,".6f"),"route_envelope_not_material" if obj.Name in systems else ("stair_envelope_not_material" if roles.get(obj.Name)=="stair_envelope" else roles.get(obj.Name,"architecture"))])
 meshes=[]
 with (out/"cad_mm.tsv").open("x",encoding="utf8",newline="") as f:
     writer=csv.writer(f,delimiter="\t",lineterminator="\n")
@@ -217,7 +255,7 @@ with (out/"cad_mm.tsv").open("x",encoding="utf8",newline="") as f:
         b=obj.Shape.BoundBox
         writer.writerow([obj.Name,b.XMin,b.YMin,b.ZMin,b.XMax,b.YMax,b.ZMax])
         vertices,faces=obj.Shape.tessellate(0.5)
-        meshes.append({"id":obj.Name,"system":systems.get(obj.Name,"architecture" if roles.get(obj.Name)=="architecture" else "structure"),"component_role":roles.get(obj.Name,"route_envelope"),"level_id":assignments.get(obj.Name),"level_elevation_mm":levels.get(assignments.get(obj.Name)),"vertices_mm":[list(v) for v in vertices],"faces":[list(t) for t in faces]})
+        meshes.append({"id":obj.Name,"system":systems.get(obj.Name,"architecture" if roles.get(obj.Name) in ("architecture","stair_envelope") else "structure"),"component_role":roles.get(obj.Name,"route_envelope"),"level_id":assignments.get(obj.Name),"level_elevation_mm":levels.get(assignments.get(obj.Name)),"vertices_mm":[list(v) for v in vertices],"faces":[list(t) for t in faces]})
 (out/"cad_meshes.json").write_text(json.dumps({"units":"mm","fixture":"explicit_schedule_unverified","meshes":meshes,"levels_mm":levels,"grid_references":grids,"section_cuts_mm":cuts,"vertical_cuts":vertical_cuts},allow_nan=False),encoding="utf8")
 
 # Preliminary horizontal CAD sections, not approved TechDraw sheets.
