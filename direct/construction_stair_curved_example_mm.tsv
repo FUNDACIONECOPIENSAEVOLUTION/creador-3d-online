@@ -1,0 +1,7 @@
+# Synthetic geometry only; not code-compliant stair design.
+LEVEL	Lower	0
+LEVEL	Upper	3000
+CURVEDSTAIR	Spiral	0	0	0	500	1500	0	360	150	20	Lower	Upper
+CURVEDSTAIR	Curved	6000	0	0	2000	3200	30	-180	150	20	Lower	Upper
+HEADROOM	Spiral	2000
+HEADROOM	Curved	2000
