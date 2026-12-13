@@ -24,6 +24,7 @@ roles={}
 levels={row[1]:int(row[2]) for row in rows if row[0]=="LEVEL"}
 assignments={row[1]:row[2] for row in rows if row[0]=="AT"}
 grids=[dict(id=row[1],axis=row[2],coordinate_mm=int(row[3])) for row in rows if row[0]=="GRID"]
+cuts={row[1]:int(row[2]) for row in rows if row[0]=="CUT"}
 level_groups={}
 for ident,z in levels.items():
     group=doc.addObject("App::DocumentObjectGroup","EcoLevel_"+ident)
@@ -216,13 +217,15 @@ with (out/"cad_mm.tsv").open("x",encoding="utf8",newline="") as f:
         writer.writerow([obj.Name,b.XMin,b.YMin,b.ZMin,b.XMax,b.YMax,b.ZMax])
         vertices,faces=obj.Shape.tessellate(0.5)
         meshes.append({"id":obj.Name,"system":systems.get(obj.Name,"architecture" if roles.get(obj.Name)=="architecture" else "structure"),"component_role":roles.get(obj.Name,"route_envelope"),"level_id":assignments.get(obj.Name),"level_elevation_mm":levels.get(assignments.get(obj.Name)),"vertices_mm":[list(v) for v in vertices],"faces":[list(t) for t in faces]})
-(out/"cad_meshes.json").write_text(json.dumps({"units":"mm","fixture":"explicit_schedule_unverified","meshes":meshes,"levels_mm":levels,"grid_references":grids},allow_nan=False),encoding="utf8")
+(out/"cad_meshes.json").write_text(json.dumps({"units":"mm","fixture":"explicit_schedule_unverified","meshes":meshes,"levels_mm":levels,"grid_references":grids,"section_cuts_mm":cuts},allow_nan=False),encoding="utf8")
 
 # Preliminary horizontal CAD sections, not approved TechDraw sheets.
 # A 1000 mm offset above each explicit datum is a preview convention only.
-if grids and levels:
+if levels and (grids or cuts):
     import html
-    if len(levels)>20:
+    import hashlib
+    requested=[(level,z) for level,z in levels.items() if not cuts or level in cuts]
+    if len(requested)>20:
         raise ValueError("Preview sheet limit exceeded")
     xs=[g["coordinate_mm"] for g in grids if g["axis"]=="X"]
     ys=[g["coordinate_mm"] for g in grids if g["axis"]=="Y"]
@@ -235,8 +238,8 @@ if grids and levels:
     def sx(x): return 120+(x-xmin)*scale
     def sy(y): return 130+(ymax-y)*scale
     sheets=[]
-    for index,(level,z) in enumerate(sorted(levels.items(),key=lambda item:item[1]),1):
-        cut=z+1000
+    for index,(level,z) in enumerate(sorted(requested,key=lambda item:item[1]),1):
+        cut=cuts.get(level,z+1000)
         plane=Part.makePlane(xmax-xmin+2,ymax-ymin+2,App.Vector(xmin-1,ymin-1,cut))
         svg=['<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="760" viewBox="0 0 1000 760"><rect width="100%" height="100%" fill="white"/><g font-family="sans-serif" fill="#253746">']
         svg.append(f'<text x="30" y="35" font-size="22">EcoBlend | {html.escape(level)} | Seccion horizontal preliminar</text><text x="30" y="60" font-size="14">Corte Z = {cut} mm; referencia = {z} mm. Escala de pantalla variable.</text>')
@@ -271,5 +274,5 @@ if grids and levels:
         svg.append('<text x="30" y="710" font-size="13">PRELIMINAR: solo aristas de corte de solidos CAD; sin MEP, proyecciones superiores ni certificacion.</text></g></svg>')
         name=f"section_preview_{index:02d}.svg"
         with (out/name).open("x",encoding="utf8") as f:f.write("".join(svg))
-        sheets.append(dict(file=name,level=level,cut_z_mm=cut,section_edges=edges))
-    (out/"section_previews.json").write_text(json.dumps(dict(scope="preliminary_horizontal_sections",engineering_verified=False,sheets=sheets),indent=2),encoding="utf8")
+        sheets.append(dict(file=name,level=level,cut_z_mm=cut,cut_source="explicit" if level in cuts else "preview_default",section_edges=edges,status="section_generated" if edges else "empty_section",sha256=hashlib.sha256((out/name).read_bytes()).hexdigest()))
+    (out/"section_previews.json").write_text(json.dumps(dict(scope="preliminary_horizontal_sections",engineering_verified=False,cad_revision=hashlib.sha256((out/"cad_meshes.json").read_bytes()).hexdigest(),sheets=sheets),indent=2),encoding="utf8")
