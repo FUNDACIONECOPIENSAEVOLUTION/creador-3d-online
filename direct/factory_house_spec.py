@@ -217,3 +217,59 @@ with (out/"cad_mm.tsv").open("x",encoding="utf8",newline="") as f:
         vertices,faces=obj.Shape.tessellate(0.5)
         meshes.append({"id":obj.Name,"system":systems.get(obj.Name,"architecture" if roles.get(obj.Name)=="architecture" else "structure"),"component_role":roles.get(obj.Name,"route_envelope"),"level_id":assignments.get(obj.Name),"level_elevation_mm":levels.get(assignments.get(obj.Name)),"vertices_mm":[list(v) for v in vertices],"faces":[list(t) for t in faces]})
 (out/"cad_meshes.json").write_text(json.dumps({"units":"mm","fixture":"explicit_schedule_unverified","meshes":meshes,"levels_mm":levels,"grid_references":grids},allow_nan=False),encoding="utf8")
+
+# Preliminary horizontal CAD sections, not approved TechDraw sheets.
+# A 1000 mm offset above each explicit datum is a preview convention only.
+if grids and levels:
+    import html
+    if len(levels)>20:
+        raise ValueError("Preview sheet limit exceeded")
+    xs=[g["coordinate_mm"] for g in grids if g["axis"]=="X"]
+    ys=[g["coordinate_mm"] for g in grids if g["axis"]=="Y"]
+    hosts=[o for o in components if o.Name not in systems]
+    xmin=min([o.Shape.BoundBox.XMin for o in hosts]+xs)
+    xmax=max([o.Shape.BoundBox.XMax for o in hosts]+xs)
+    ymin=min([o.Shape.BoundBox.YMin for o in hosts]+ys)
+    ymax=max([o.Shape.BoundBox.YMax for o in hosts]+ys)
+    scale=min(720/max(xmax-xmin,1),480/max(ymax-ymin,1))
+    def sx(x): return 120+(x-xmin)*scale
+    def sy(y): return 130+(ymax-y)*scale
+    sheets=[]
+    for index,(level,z) in enumerate(sorted(levels.items(),key=lambda item:item[1]),1):
+        cut=z+1000
+        plane=Part.makePlane(xmax-xmin+2,ymax-ymin+2,App.Vector(xmin-1,ymin-1,cut))
+        svg=['<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="760" viewBox="0 0 1000 760"><rect width="100%" height="100%" fill="white"/><g font-family="sans-serif" fill="#253746">']
+        svg.append(f'<text x="30" y="35" font-size="22">EcoBlend | {html.escape(level)} | Seccion horizontal preliminar</text><text x="30" y="60" font-size="14">Corte Z = {cut} mm; referencia = {z} mm. Escala de pantalla variable.</text>')
+        edges=0
+        for obj in hosts:
+            bb=obj.Shape.BoundBox
+            if not bb.ZMin<cut<bb.ZMax: continue
+            section=obj.Shape.section(plane)
+            for edge in section.Edges:
+                pts=edge.discretize(Deflection=0.5)
+                if len(pts)<2: continue
+                coords=" ".join(f"{sx(p.x):.3f},{sy(p.y):.3f}" for p in pts)
+                svg.append(f'<polyline points="{coords}" fill="none" stroke="#243746" stroke-width="1.5"/>')
+                edges+=1
+        for g in grids:
+            c=g["coordinate_mm"]
+            label=html.escape(g["id"])
+            if g["axis"]=="X":
+                x=sx(c)
+                svg.append(f'<path d="M{x:.3f} 95 V630" stroke="#238879" stroke-dasharray="5 4"/><text x="{x:.3f}" y="88" text-anchor="middle" font-size="12">{label}</text>')
+            else:
+                y=sy(c)
+                svg.append(f'<path d="M90 {y:.3f} H865" stroke="#238879" stroke-dasharray="5 4"/><text x="80" y="{y:.3f}" text-anchor="end" font-size="12">{label}</text>')
+        for axis,coords in (("X",sorted(xs)),("Y",sorted(ys))):
+            for lo,hi in zip(coords,coords[1:]):
+                if axis=="X":
+                    a,b=sx(lo),sx(hi)
+                    svg.append(f'<path d="M{a:.3f} 645 H{b:.3f} M{a:.3f} 640 V650 M{b:.3f} 640 V650" stroke="#253746"/><text x="{(a+b)/2:.3f}" y="663" text-anchor="middle" font-size="11">{hi-lo} mm</text>')
+                else:
+                    a,b=sy(hi),sy(lo)
+                    svg.append(f'<path d="M890 {a:.3f} V{b:.3f} M885 {a:.3f} H895 M885 {b:.3f} H895" stroke="#253746"/><text x="900" y="{(a+b)/2:.3f}" font-size="11">{hi-lo} mm</text>')
+        svg.append('<text x="30" y="710" font-size="13">PRELIMINAR: solo aristas de corte de solidos CAD; sin MEP, proyecciones superiores ni certificacion.</text></g></svg>')
+        name=f"section_preview_{index:02d}.svg"
+        with (out/name).open("x",encoding="utf8") as f:f.write("".join(svg))
+        sheets.append(dict(file=name,level=level,cut_z_mm=cut,section_edges=edges))
+    (out/"section_previews.json").write_text(json.dumps(dict(scope="preliminary_horizontal_sections",engineering_verified=False,sheets=sheets),indent=2),encoding="utf8")
