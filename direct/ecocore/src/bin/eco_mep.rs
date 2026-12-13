@@ -1,7 +1,7 @@
 //! Conceptual MEP route geometry preflight; not hydraulic, electrical or fire certification.
 //! Input: TSV, one segment per line: system, id, x1,y1,z1,x2,y2,z2,outer_diameter_m
 use std::{collections::{BTreeMap,BTreeSet},io::{self,BufRead}};
-const SYSTEMS:&[&str]=&["electric","data","cold_water","hot_water","sanitary","stormwater","gas","fire_water","fire_alarm","ventilation","grounding","irrigation"];
+const SYSTEMS:&[&str]=&["electric","data","cold_water","hot_water","sanitary","stormwater","gas","fire_water","fire_alarm","ventilation","grounding","irrigation","electric_conduit","electric_conductor","smoke_extract","emergency_lighting","sanitary_vent"];
 #[derive(Debug)]
 struct Segment {system:String,id:String,a:[f64;3],b:[f64;3],diameter:f64}
 fn parse(s:&str)->Result<Segment,String>{
@@ -20,8 +20,10 @@ fn candidate(a:&Segment,b:&Segment)->bool{
 }
 fn run()->Result<(),String>{
  let mut routes=Vec::new();let mut ids=BTreeSet::new();let mut totals=BTreeMap::<String,f64>::new();
- for line in io::stdin().lock().lines().take(2001){
+ for (index,line) in io::stdin().lock().lines().enumerate(){
+  if index>=10000{return Err("input line limit".into());}
   let line=line.map_err(|e|e.to_string())?;
+  if line.len()>4096{return Err("input row limit".into());}
   if line.trim().is_empty()||line.starts_with('#'){continue;}
   if routes.len()>=2000{return Err("segment limit".into());}
   let s=parse(&line)?;
@@ -37,7 +39,9 @@ fn run()->Result<(),String>{
    count+=1;if count<=100{println!("candidate_overlap\t{}\t{}",routes[i].id,routes[j].id);}
   }
  }}
- println!("candidate_count={count}");Ok(())
+ println!("candidate_count={count}");
+ println!("candidate_details_truncated={}",count>100);
+ println!("scope=segment_aabb_cross_system_only;host_penetrations_and_connections_not_validated");Ok(())
 }
 fn main(){if let Err(e)=run(){eprintln!("{e}");std::process::exit(2);}}
 #[cfg(test)]
