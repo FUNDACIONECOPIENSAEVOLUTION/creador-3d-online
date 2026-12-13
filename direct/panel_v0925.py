@@ -30,13 +30,35 @@ def validate_local(j):
     if isinstance(j,dict) and j.get("action")=="construction":
         if set(j)!={"id","action","engine","spec"} or not isinstance(j["id"],str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}",j["id"]) or j["engine"]!="both": raise ValueError("Encargo Construction invalido")
         spec=j["spec"]
-        if not isinstance(spec,dict) or set(spec)!={"schedule_mm"} or not isinstance(spec["schedule_mm"],str): raise ValueError("Se requiere tabla TSV en mm")
+        if not isinstance(spec,dict) or "schedule_mm" not in spec or set(spec)-{"schedule_mm","mep_m","clearance_mm"} or not isinstance(spec["schedule_mm"],str): raise ValueError("Se requiere tabla TSV en mm")
         raw=spec["schedule_mm"].encode("utf-8")
         if not 0<len(raw)<=60000: raise ValueError("Tabla fuera de limite")
         exe=ROOT/"ecocore"/"target"/"release"/("eco_house_spec.exe" if os.name=="nt" else "eco_house_spec")
         if not exe.is_file(): raise ValueError("Compile ECOCORE Rust primero")
         check=subprocess.run([str(exe)],input=raw,capture_output=True,timeout=30)
         if check.returncode: raise ValueError(check.stderr.decode("utf-8",errors="replace")[:2000])
+        import csv, math
+        for key in ("mep_m","clearance_mm"):
+            if key in spec and (not isinstance(spec[key],str) or not 0<len(spec[key].encode("utf8"))<=30000):
+                raise ValueError("Tabla opcional invalida: "+key)
+        if "clearance_mm" in spec and "mep_m" not in spec: raise ValueError("Separaciones requieren instalaciones")
+        if "mep_m" in spec:
+            mep_exe=exe.with_name("eco_mep.exe" if os.name=="nt" else "eco_mep")
+            if not mep_exe.is_file(): raise ValueError("Compile eco_mep primero")
+            result=subprocess.run([str(mep_exe),"--validated-tsv"],input=spec["mep_m"].encode("utf8"),capture_output=True,timeout=30)
+            if result.returncode: raise ValueError(result.stderr.decode("utf8",errors="replace")[:2000])
+            ids={line.split("\t")[1] for line in result.stdout.decode("utf8").splitlines()}
+            if "clearance_mm" in spec:
+                reader=csv.DictReader(spec["clearance_mm"].splitlines(),delimiter="\t")
+                if reader.fieldnames!=["route_a","route_b","minimum_mm","reference"]: raise ValueError("Cabecera de separaciones invalida")
+                seen_pairs=set()
+                for row in reader:
+                    if None in row or any(v is None for v in row.values()): raise ValueError("Fila de separacion invalida")
+                    a,b=row["route_a"],row["route_b"]
+                    pair=tuple(sorted((a,b))); minimum=float(row["minimum_mm"])
+                    if len(seen_pairs)>=2000 or a==b or a not in ids or b not in ids or pair in seen_pairs or not math.isfinite(minimum) or not 0<minimum<=100000 or not 0<len(row["reference"].strip())<=500: raise ValueError("Requisito de separacion invalido")
+                    seen_pairs.add(pair)
+                if not seen_pairs: raise ValueError("No hay requisitos")
         return j
     if isinstance(j,dict) and j.get('action')=='cad_assembly':
         if set(j)!={'id','action','engine','spec'} or not isinstance(j['id'],str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,64}',j['id']) or j['engine']!='both':raise ValueError('Invalid assembly job')
@@ -126,15 +148,15 @@ def approve_cad(name):
     tmp.write_text(json.dumps(review),encoding="utf-8")
     os.replace(tmp,p/"cad_review.json")
     return p
-def construction_command(spec=None):
+def construction_command(spec=None,*additional):
     target=ROOT/"ecocore"/"target"/"release"
     exe=target/("eco_factory.exe" if os.name=="nt" else "eco_factory")
     if not exe.is_file(): raise ValueError("Construction: compile ECOCORE Rust first")
-    return [str(exe),os.environ["ECOBLEND_FREECAD"],os.environ["ECOBLEND_BLENDER"],str(ROOT),os.environ["ECOBLEND_PROJECTS"],str(spec if spec is not None else ROOT/"construction_example_mm.tsv")]
+    return [str(exe),os.environ["ECOBLEND_FREECAD"],os.environ["ECOBLEND_BLENDER"],str(ROOT),os.environ["ECOBLEND_PROJECTS"],str(spec if spec is not None else ROOT/"construction_example_mm.tsv"),*map(str,additional)]
 def run(args,jid=None):
     try:
-        if args==["construction_test"] or (len(args)==2 and args[0]=="construction_local"):
-            p=subprocess.run(construction_command(args[1] if len(args)==2 else None),cwd=ROOT,capture_output=True,text=True,timeout=1300)
+        if args==["construction_test"] or (2<=len(args)<=4 and args[0]=="construction_local"):
+            p=subprocess.run(construction_command(*args[1:]),cwd=ROOT,capture_output=True,text=True,timeout=1300)
         else:
             p=subprocess.run([sys.executable,str(ROOT/(args[0] if args[0] in ("architecture_plus_v092.py","roof_engine_v099.py","roof_colonial_v0920.py","roof_polygon_frame_v0921.py","cad_assembly_v0924.py") else "agent.py")),* (args[1:] if args[0] in ("architecture_plus_v092.py","roof_engine_v099.py","roof_colonial_v0920.py","roof_polygon_frame_v0921.py","cad_assembly_v0924.py") else args)],cwd=ROOT,capture_output=True,text=True,timeout=1100)
         status="Completado" if p.returncode==0 else "Error"
@@ -151,9 +173,13 @@ def job_args(j):
         import tempfile
         folder=HISTORY.parent/"approved-specs"
         folder.mkdir(exist_ok=True)
-        with tempfile.NamedTemporaryFile(mode="wb",suffix=".tsv",dir=folder,delete=False) as f:
-            f.write(j["spec"]["schedule_mm"].encode("utf-8"))
-        return ["construction_local",f.name]
+        paths=[]
+        for key in ("schedule_mm","mep_m","clearance_mm"):
+            if key in j["spec"]:
+                with tempfile.NamedTemporaryFile(mode="wb",prefix=key+"-",suffix=".tsv",dir=folder,delete=False) as f:
+                    f.write(j["spec"][key].encode("utf8"))
+                    paths.append(f.name)
+        return ["construction_local",*paths]
     if j["action"]=="demo": return ["demo","--engine",j["engine"],"--size",str(j["size"])]
     import tempfile
     folder=pathlib.Path(os.environ["ECOBLEND_LOGS"])/"approved-specs"
@@ -211,7 +237,7 @@ class Handler(BaseHTTPRequestHandler):
         options="".join('<option value="'+e(p.name)+'">'+e(p.name)+'</option>' for p in frame_projects())
         cad_options="".join('<option value="'+e(p.name)+'">'+e(p.name)+'</option>' for p in cad_review_projects())
         refresh='<meta http-equiv="refresh" content="5">' if s["status"]=="Ejecutando" or (active and not s["pending"]) else ""
-        self.reply(f"""<!doctype html><html lang="es"><head><meta charset="utf-8">{refresh}<title>EcoBlend Studio v0.9.25</title><style>body{{font:16px system-ui;background:#101923;color:#edf5f8;max-width:850px;margin:35px auto;padding:20px}}section{{background:#1e2b38;padding:24px;border-radius:14px;margin:16px 0}}button{{background:#36b8a0;border:0;padding:12px 20px;border-radius:8px;margin:8px;cursor:pointer}}pre{{white-space:pre-wrap;overflow-wrap:anywhere;color:#b5e9de}}a{{color:#8cd9ec}}</style></head><body><h1>EcoBlend Studio v0.9.25</h1><p>Blender · FreeCAD · Sin MCP</p><section><h2>Visualizacion de proyectos</h2><p><a href="http://127.0.0.1:8788/" target="_blank" rel="noopener">Abrir visor 3D de EcoBlend</a></p><p>El lanzador de escritorio inicia ambos servicios.</p></section><section><h2>Buzon de ChatGPT</h2><p>{'Recepcion persistente' if session_enabled() else 'Conectado: '+str(remaining)+' segundos' if active else 'Desconectado'} · {e(s['inbox'])}</p><form method="post">{hidden}<button name="action" value="persist">Mantener receptor conectado</button><button name="action" value="connect">Recibir encargos durante 20 minutos</button><button name="action" value="disconnect">Desconectar</button><button name="action" value="fetch">Consultar ahora</button></form>{pending}<p>La consulta es automatica; cada ejecucion requiere autorizacion local. No incluir datos privados en GitHub.</p></section><section><h2>Architecture / Engineering · Encargo privado y ensamblaje CAD</h2><p>Admite arquitectura, faldones y ensamblaje CAD local. Se valida antes de autorizar. No se envia a GitHub.</p><form method="post">{hidden}<textarea name="job" rows="12" style="width:100%" maxlength="20000">{e(json.dumps(dict(id="architecture-local-001",action="architecture",engine="both",spec=DEMO),ensure_ascii=False,indent=2))}</textarea><button name="action" value="preview">Validar encargo local</button></form><p><a href="http://127.0.0.1:8789/">Reality Painter</a> · <a href="http://127.0.0.1:8788/">Explorer</a></p></section><section><h2>Engineering · Cubiertas</h2><p>Ejemplo generico de cubierta a cuatro aguas. Madera existente, metal desactivado. Edite las medidas antes de validar.</p><form method="post">{hidden}<textarea name="job" rows="12" style="width:100%" maxlength="20000">{e(json.dumps(dict(id="roof-"+secrets.token_hex(6),action="roof",engine="both",spec={"pitch":.35,"useful_width":.96,"spacing":.8,"stock":11.8,"wood_spacing":.8,"wood_contact":.05,"simulate_metal":False,"roofs":[{"id":"T9","width":8,"depth":6,"x":0,"y":0}]}),indent=2))}</textarea><button name="action" value="preview">Validar cubiertas</button></form></section><section><h2>Editar proyecto · Cubiertas</h2><p>Operacion especializada sobre un proyecto CAD. Se conserva el original y se crea una revision nueva.</p><form method="post">{hidden}<select name="project">{options}</select><button name="action" value="colonial">Generar montaje y despiece</button></form></section><section><h2>Revision CAD y acabados</h2><p>En el encargo Architecture seleccione engine: freecad para preparar el CAD. Revise el FCStd en FreeCAD antes de autorizar la visualizacion. Esta autorizacion no certifica ingenieria.</p><form method="post">{hidden}<select name="project">{cad_options}</select><button name="action" value="cad_visual_approve">Autorizar revision CAD y generar visualizacion</button></form></section><section><h2>Construction · CAD primero</h2><p>Prueba de vivienda de 48 m²: FreeCAD, Blender y control dimensional Rust. No es un diseño constructivo aprobado.</p><form method="post">{hidden}<button name="action" value="construction_test">Fabricar vivienda de prueba</button></form><p>Los modelos aceptados aparecen en el visor existente. Requiere ECOCORE compilado.</p><form method="post">{hidden}<p>Tabla de componentes y aberturas en milimetros (TSV). Edite el ejemplo antes de validar.</p><textarea name="schedule" rows="14" style="width:100%" maxlength="60000">{e((ROOT/"construction_example_mm.tsv").read_text(encoding="utf-8"))}</textarea><button name="action" value="construction_preview">Validar medidas y revisar encargo</button></form></section><section><h2>Motor local</h2><form method="post">{hidden}<select name="engine"><option>blender</option><option>freecad</option></select> <input name="size" type="number" min=".01" max="10000" step="any" value="2"><button name="action" value="demo">Crear modelo</button><button name="action" value="status">Diagnostico</button></form><p>Blender: metros; FreeCAD: milimetros.</p></section><section><h2>{e(s['status'])}</h2><pre>{e(s['output'])}</pre><a href="/">Actualizar estado</a></section><p>Solo localhost. El historial permanece en tu PC. Cerrar PowerShell detiene el panel.</p></body></html>""")
+        self.reply(f"""<!doctype html><html lang="es"><head><meta charset="utf-8">{refresh}<title>EcoBlend Studio v0.9.25</title><style>body{{font:16px system-ui;background:#101923;color:#edf5f8;max-width:850px;margin:35px auto;padding:20px}}section{{background:#1e2b38;padding:24px;border-radius:14px;margin:16px 0}}button{{background:#36b8a0;border:0;padding:12px 20px;border-radius:8px;margin:8px;cursor:pointer}}pre{{white-space:pre-wrap;overflow-wrap:anywhere;color:#b5e9de}}a{{color:#8cd9ec}}</style></head><body><h1>EcoBlend Studio v0.9.25</h1><p>Blender · FreeCAD · Sin MCP</p><section><h2>Visualizacion de proyectos</h2><p><a href="http://127.0.0.1:8788/" target="_blank" rel="noopener">Abrir visor 3D de EcoBlend</a></p><p>El lanzador de escritorio inicia ambos servicios.</p></section><section><h2>Buzon de ChatGPT</h2><p>{'Recepcion persistente' if session_enabled() else 'Conectado: '+str(remaining)+' segundos' if active else 'Desconectado'} · {e(s['inbox'])}</p><form method="post">{hidden}<button name="action" value="persist">Mantener receptor conectado</button><button name="action" value="connect">Recibir encargos durante 20 minutos</button><button name="action" value="disconnect">Desconectar</button><button name="action" value="fetch">Consultar ahora</button></form>{pending}<p>La consulta es automatica; cada ejecucion requiere autorizacion local. No incluir datos privados en GitHub.</p></section><section><h2>Architecture / Engineering · Encargo privado y ensamblaje CAD</h2><p>Admite arquitectura, faldones y ensamblaje CAD local. Se valida antes de autorizar. No se envia a GitHub.</p><form method="post">{hidden}<textarea name="job" rows="12" style="width:100%" maxlength="20000">{e(json.dumps(dict(id="architecture-local-001",action="architecture",engine="both",spec=DEMO),ensure_ascii=False,indent=2))}</textarea><button name="action" value="preview">Validar encargo local</button></form><p><a href="http://127.0.0.1:8789/">Reality Painter</a> · <a href="http://127.0.0.1:8788/">Explorer</a></p></section><section><h2>Engineering · Cubiertas</h2><p>Ejemplo generico de cubierta a cuatro aguas. Madera existente, metal desactivado. Edite las medidas antes de validar.</p><form method="post">{hidden}<textarea name="job" rows="12" style="width:100%" maxlength="20000">{e(json.dumps(dict(id="roof-"+secrets.token_hex(6),action="roof",engine="both",spec={"pitch":.35,"useful_width":.96,"spacing":.8,"stock":11.8,"wood_spacing":.8,"wood_contact":.05,"simulate_metal":False,"roofs":[{"id":"T9","width":8,"depth":6,"x":0,"y":0}]}),indent=2))}</textarea><button name="action" value="preview">Validar cubiertas</button></form></section><section><h2>Editar proyecto · Cubiertas</h2><p>Operacion especializada sobre un proyecto CAD. Se conserva el original y se crea una revision nueva.</p><form method="post">{hidden}<select name="project">{options}</select><button name="action" value="colonial">Generar montaje y despiece</button></form></section><section><h2>Revision CAD y acabados</h2><p>En el encargo Architecture seleccione engine: freecad para preparar el CAD. Revise el FCStd en FreeCAD antes de autorizar la visualizacion. Esta autorizacion no certifica ingenieria.</p><form method="post">{hidden}<select name="project">{cad_options}</select><button name="action" value="cad_visual_approve">Autorizar revision CAD y generar visualizacion</button></form></section><section><h2>Construction · CAD primero</h2><p>Prueba de vivienda de 48 m²: FreeCAD, Blender y control dimensional Rust. No es un diseño constructivo aprobado.</p><form method="post">{hidden}<button name="action" value="construction_test">Fabricar vivienda de prueba</button></form><p>Los modelos aceptados aparecen en el visor existente. Requiere ECOCORE compilado.</p><form method="post">{hidden}<p>Tabla de componentes y aberturas en milimetros (TSV). Edite el ejemplo antes de validar.</p><textarea name="schedule" rows="14" style="width:100%" maxlength="60000">{e((ROOT/"construction_example_mm.tsv").read_text(encoding="utf-8"))}</textarea><details><summary>Instalaciones y separaciones (opcional)</summary><p>Redes TSV en metros: sistema, ID, XYZ inicial, XYZ final, diametro exterior.</p><textarea name="mep" rows="6" style="width:100%" maxlength="30000"></textarea><p>Separaciones TSV en mm: route_a, route_b, minimum_mm, reference. Incluya cabecera.</p><textarea name="clearance" rows="5" style="width:100%" maxlength="30000"></textarea></details><button name="action" value="construction_preview">Validar medidas y revisar encargo</button></form></section><section><h2>Motor local</h2><form method="post">{hidden}<select name="engine"><option>blender</option><option>freecad</option></select> <input name="size" type="number" min=".01" max="10000" step="any" value="2"><button name="action" value="demo">Crear modelo</button><button name="action" value="status">Diagnostico</button></form><p>Blender: metros; FreeCAD: milimetros.</p></section><section><h2>{e(s['status'])}</h2><pre>{e(s['output'])}</pre><a href="/">Actualizar estado</a></section><p>Solo localhost. El historial permanece en tu PC. Cerrar PowerShell detiene el panel.</p></body></html>""")
     def private_import(self):
         # Fragment never reaches HTTP logs. User must explicitly submit and approve.
         script="""const raw=location.hash.slice(1);
@@ -264,7 +290,10 @@ try{
                     p=approve_cad(get("project"))
                     start(["architecture_plus_v092.py","--approved-cad",str(p)])
             elif a=="construction_preview":
-                j=validate_local({"id":"construction-"+secrets.token_hex(8),"action":"construction","engine":"both","spec":{"schedule_mm":get("schedule")}})
+                spec={"schedule_mm":get("schedule")}
+                for field,key in (("mep","mep_m"),("clearance","clearance_mm")):
+                    if get(field).strip():spec[key]=get(field)
+                j=validate_local({"id":"construction-"+secrets.token_hex(8),"action":"construction","engine":"both","spec":spec})
                 with LOCK:
                     if STATE["status"]=="Ejecutando": raise ValueError("Motor ocupado")
                     STATE.update(pending=j,until=0,inbox="Encargo local validado")
