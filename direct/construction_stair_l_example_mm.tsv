@@ -1,0 +1,10 @@
+# Synthetic orthogonal two-flight geometry; not an approved construction design.
+LEVEL	Lower	0
+LEVEL	Mid	1500
+LEVEL	Upper	3000
+STAIR	FlightA	0	0	0	X+	1000	280	150	10	Lower	Mid
+LANDING	Landing1	2800	0	1300	1000	1000	200
+AT	Landing1	Mid
+STAIR	FlightB	2800	1000	1500	Y+	1000	280	150	10	Mid	Upper
+HEADROOM	FlightA	2000
+HEADROOM	FlightB	2000
