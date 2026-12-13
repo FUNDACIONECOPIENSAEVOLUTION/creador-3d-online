@@ -2,7 +2,7 @@
 Requires ECO_FACTORY_OUT (empty directory), ECO_HOUSE_SPEC (local TSV),
 and ECO_HOUSE_VALIDATOR (compiled trusted Rust eco_house_spec executable).
 Conceptual geometry only, not certified construction design."""
-import os, subprocess, json, csv
+import os, subprocess, json, csv, math
 from pathlib import Path
 import FreeCAD as App
 import Part
@@ -115,6 +115,49 @@ if systems:
                 errors+=1
                 issues.append(dict(route_id=route.EcoRouteId,cad_id=route.Name,system=route.EcoSystem,host_id=host.Name,status="intersection_failed",message=str(exc)[:500]))
     (out/"mep_host_clashes.json").write_text(json.dumps(dict(scope="route_envelopes_vs_architectural_solids",units="mm",candidate_pairs=checked,intersection_errors=errors,issue_count=len(issues),status="review_required" if issues else "no_positive_volume_overlap_detected",engineering_verified=False,authorized_penetrations_validated=False,issues=issues),indent=2,allow_nan=False),encoding="utf8")
+    # Optional explicit pair requirements, supplied locally by the designer.
+    # No default regulatory distance is inferred.
+    clearance_path=os.environ.get("ECO_MEP_CLEARANCE_SPEC")
+    if clearance_path:
+        source=Path(clearance_path)
+        if not source.is_file() or source.stat().st_size>1000000:
+            raise ValueError("Invalid clearance requirements file")
+        clearance_raw=source.read_bytes()
+        reader=csv.DictReader(clearance_raw.decode("utf-8-sig").splitlines(),delimiter="\t")
+        if reader.fieldnames!=["route_a","route_b","minimum_mm","reference"]:
+            raise ValueError("Invalid clearance requirements header")
+        by_route={o.EcoRouteId:o for o in routes}
+        seen=set()
+        checks=[]
+        for row in reader:
+            if len(checks)>=2000 or None in row or any(v is None for v in row.values()):
+                raise ValueError("Invalid clearance requirement")
+            a,b=row["route_a"],row["route_b"]
+            pair=tuple(sorted((a,b)))
+            minimum=float(row["minimum_mm"])
+            reference=row["reference"].strip()
+            if a==b or a not in by_route or b not in by_route or pair in seen or not math.isfinite(minimum) or not 0<minimum<=100000 or not reference or len(reference)>500:
+                raise ValueError("Invalid or duplicate clearance pair")
+            seen.add(pair)
+            result=dict(route_a=a,route_b=b,minimum_mm=minimum,reference=reference)
+            try:
+                sa,sb=by_route[a].Shape,by_route[b].Shape
+                overlap=sa.common(sb)
+                if not overlap.isNull() and not overlap.isValid():
+                    raise ValueError("Invalid overlap")
+                volume=0.0 if overlap.isNull() else float(overlap.Volume)
+                # distToShape measures boundary distance, not solid containment.
+                distance=0.0 if volume>0 else float(sa.distToShape(sb)[0])
+                if not math.isfinite(distance) or distance<0:
+                    raise ValueError("Invalid distance")
+                result.update(distance_mm=distance,overlap_mm3=volume,status="below_requirement" if distance<minimum else "meets_input_requirement")
+            except Exception as exc:
+                result.update(status="measurement_failed",message=str(exc)[:500])
+            checks.append(result)
+        if not checks:
+            raise ValueError("No clearance requirements")
+        (out/"mep_clearance_source.tsv").write_bytes(clearance_raw)
+        (out/"mep_clearance.json").write_text(json.dumps(dict(scope="explicit_route_envelope_pairs_only",units="mm",engineering_verified=False,reference_verified=False,checks=checks),indent=2,allow_nan=False),encoding="utf8")
 doc.saveAs(str(out/"demo.FCStd"))
 Part.export(components,str(out/"demo.step"))
 (out/"source_mm.tsv").write_bytes(raw)
