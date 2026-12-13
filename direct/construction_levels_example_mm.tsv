@@ -17,3 +17,11 @@ AT	S1	Upper
 AT	S2	Roof
 AT	Wall1	Ground
 AT	Wall2	Upper
+GRID	A	X	0
+GRID	B	X	4000
+GRID	G1	Y	0
+GRID	G2	Y	3000
+CUT	Base	-250
+CUT	Ground	1200
+CUT	Upper	4200
+CUT	Roof	6075
