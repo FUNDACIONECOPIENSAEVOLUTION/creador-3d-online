@@ -508,6 +508,7 @@ if flashing_rows:
     (out/"upvc_flashings.json").write_text(json.dumps(dict(scope="ideal_folded_upvc_flashings",engineering_verified=False,flashings=flashing_rows),indent=2,allow_nan=False),encoding="utf8")
 # Open rainwater gutters, ideal cross sections. Local X runs along gutter.
 gutter_rows=[]
+gutter_caps={(r[1],r[2]):float(r[3]) for r in rows if r[0]=="GUTTERCAP"}
 for row in rows:
     if row[0]!="UPVCGUTTER":continue
     ident,kind=row[1:3]
@@ -548,7 +549,36 @@ for row in rows:
             level_groups[assignments[ident]].addObject(obj)
         components.append(obj)
         pieces.append(dict(id=name,start_mm=start,cut_length_mm=cut,stock_length_mm=length))
-    gutter_rows.append(dict(id=ident,kind=kind,origin_mm=[x,y,z],azimuth_deg=az,slope_pct=slope,span_mm=span,stock_length_mm=length,joint_gap_mm=gap,width_mm=w,depth_mm=h,thickness_mm=t,piece_count=count,purchased_length_mm=count*length,geometric_full_section_area_mm2=flow_area,color_srgb=upvc_colors.get(ident,"E8E8DF"),pieces=pieces,hydraulic_verified=False,installation_verified=False))
+    caps=[]
+    for side in ("START","END"):
+        if (ident,side) not in gutter_caps:continue
+        ct=gutter_caps[(ident,side)]
+        if kind=="RECT":
+            shape=Part.makeBox(ct,w,h,App.Vector(0,-w/2,0))
+            area=w*h
+        else:
+            r=w/2
+            blank=Part.makeCylinder(r,ct,App.Vector(0,0,r),App.Vector(1,0,0))
+            shape=blank.common(Part.makeBox(ct,w,r,App.Vector(0,-r,0)))
+            area=math.pi*r*r/2
+        if shape.isNull() or not shape.isValid() or len(shape.Solids)!=1 or not math.isclose(shape.Volume,area*ct,rel_tol=1e-7,abs_tol=.01):raise ValueError("Invalid gutter end cap")
+        offset=-ct if side=="START" else span
+        shape.translate(App.Vector(offset,0,0))
+        shape.Placement=App.Placement(App.Vector(x,y,z),rotation).multiply(shape.Placement)
+        name=ident+("_CapStart" if side=="START" else "_CapEnd")
+        obj=doc.addObject("Part::Feature",name)
+        if obj.Name!=name:raise ValueError("Gutter cap ID collision")
+        obj.Shape=shape
+        roles[name]="upvc_gutter_cap"
+        finish_colors[name]=upvc_colors.get(ident,"E8E8DF")
+        for prop,value in (("EcoComponentRole","upvc_gutter_cap"),("EcoFinishSRGB",finish_colors[name])):
+            obj.addProperty("App::PropertyString",prop,"EcoBlend");setattr(obj,prop,value)
+        if ident in assignments:
+            assignments[name]=assignments[ident]
+            level_groups[assignments[ident]].addObject(obj)
+        components.append(obj)
+        caps.append(dict(id=name,side=side,thickness_mm=ct,volume_mm3=shape.Volume,installation_verified=False))
+    gutter_rows.append(dict(id=ident,kind=kind,caps=caps,origin_mm=[x,y,z],azimuth_deg=az,slope_pct=slope,span_mm=span,stock_length_mm=length,joint_gap_mm=gap,width_mm=w,depth_mm=h,thickness_mm=t,piece_count=count,purchased_length_mm=count*length,geometric_full_section_area_mm2=flow_area,color_srgb=upvc_colors.get(ident,"E8E8DF"),pieces=pieces,hydraulic_verified=False,installation_verified=False))
 if gutter_rows:
     (out/"upvc_gutters.json").write_text(json.dumps(dict(scope="ideal_open_rainwater_gutters",engineering_verified=False,gutters=gutter_rows),indent=2,allow_nan=False),encoding="utf8")
 # UPVC preliminary sheet layout: one sloping plane, trapezoidal ideal ribs.
