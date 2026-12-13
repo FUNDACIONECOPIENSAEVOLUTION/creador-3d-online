@@ -57,6 +57,13 @@ with (out/"visual_m.tsv").open("x",encoding="utf8",newline="") as f:
         if item.get("component_role")=="upvc_sheet":
             bsdf.inputs["Base Color"].default_value=(0.83,0.85,0.82,1)
             bsdf.inputs["Roughness"].default_value=0.38
+        if item.get("component_role") in ("upvc_screw","upvc_nut"):
+            bsdf.inputs["Base Color"].default_value=(0.52,0.55,0.58,1)
+            bsdf.inputs["Metallic"].default_value=0.8
+        elif item.get("component_role")=="upvc_seal":
+            bsdf.inputs["Base Color"].default_value=(0.035,0.035,0.035,1)
+        elif item.get("component_role")=="upvc_cap":
+            bsdf.inputs["Base Color"].default_value=(0.83,0.85,0.82,1)
         obj.data.materials.append(mat)
         bpy.context.view_layer.update()
         coords=[obj.matrix_world@v.co for v in mesh.vertices]
@@ -70,7 +77,7 @@ def digest(path):
         for chunk in iter(lambda:f.read(1048576),b""):h.update(chunk)
     return h.hexdigest()
 if digest(out/"cad_meshes.json")!=cad_digest:raise ValueError("CAD revision changed during export")
-files=["cad_meshes.json","demo.FCStd","demo.glb","mep_host_clashes.json","mep_clearance.json","grid_references.json","stair_geometry.json","stair_coordination.json","stair_headroom.json","tube_profiles.json","open_profiles.json","tube_bends.json","tube_helices.json","glass_panels.json","anchor_plates.json","fasteners.json","upvc_roofs.json"]
+files=["cad_meshes.json","demo.FCStd","demo.glb","mep_host_clashes.json","mep_clearance.json","grid_references.json","stair_geometry.json","stair_coordination.json","stair_headroom.json","tube_profiles.json","open_profiles.json","tube_bends.json","tube_helices.json","glass_panels.json","anchor_plates.json","fasteners.json","upvc_roofs.json","upvc_fixings.json"]
 for index_name,scope,prefix in (
     ("section_previews.json","preliminary_horizontal_sections","section_preview_"),
     ("vertical_sections.json","preliminary_vertical_sections","vertical_section_"),
