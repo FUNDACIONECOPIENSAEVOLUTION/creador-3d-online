@@ -509,6 +509,10 @@ if flashing_rows:
 # Open rainwater gutters, ideal cross sections. Local X runs along gutter.
 gutter_rows=[]
 gutter_caps={(r[1],r[2]):float(r[3]) for r in rows if r[0]=="GUTTERCAP"}
+gutter_outlets={}
+for r in rows:
+    if r[0]=="GUTTEROUTLET":gutter_outlets.setdefault(r[1],[]).append(tuple(map(float,r[2:6])))
+for values in gutter_outlets.values():values.sort()
 for row in rows:
     if row[0]!="UPVCGUTTER":continue
     ident,kind=row[1:3]
@@ -516,6 +520,7 @@ for row in rows:
     count=math.ceil((span+gap)/(length+gap))
     rotation=App.Rotation(App.Vector(0,0,1),az).multiply(App.Rotation(App.Vector(0,1,0),-math.degrees(math.atan(slope/100))))
     pieces=[]
+    outlets=[]
     for i in range(count):
         start=i*(length+gap)
         cut=min(length,span-start)
@@ -534,6 +539,33 @@ for row in rows:
             area=math.pi*(r*r-(r-t)**2)/2
             flow_area=math.pi*(r-t)**2/2
         if shape.isNull() or not shape.isValid() or len(shape.Solids)!=1 or not math.isclose(shape.Volume,area*cut,rel_tol=1e-7,abs_tol=.01):raise ValueError("Invalid gutter solid")
+        # Bore through the actual rectangular gutter bottom, not only a visual overlay.
+        removed=0.0
+        for oi,(station,d,wall,drop) in enumerate(gutter_outlets.get(ident,[])):
+            if not start<station<start+cut:continue
+            if kind!="RECT":raise ValueError("Outlet requires rectangular gutter")
+            bore=d/2-wall
+            hole=Part.makeCylinder(bore,t+2,App.Vector(station-start,0,-1))
+            shape=shape.cut(hole)
+            removed+=math.pi*bore*bore*t
+            sleeve=Part.makeCylinder(d/2,drop,App.Vector(station,0,-drop)).cut(Part.makeCylinder(bore,drop+2,App.Vector(station,0,-drop-1)))
+            if not sleeve.isValid() or len(sleeve.Solids)!=1:raise ValueError("Invalid outlet sleeve")
+            sleeve.Placement=App.Placement(App.Vector(x,y,z),rotation).multiply(sleeve.Placement)
+            oname=f"{ident}_Outlet{oi:02}"
+            outlet=doc.addObject("Part::Feature",oname)
+            if outlet.Name!=oname:raise ValueError("Outlet ID collision")
+            outlet.Shape=sleeve
+            roles[oname]="upvc_gutter_outlet"
+            finish_colors[oname]=upvc_colors.get(ident,"E8E8DF")
+            for prop,value in (("EcoComponentRole","upvc_gutter_outlet"),("EcoFinishSRGB",finish_colors[oname])):
+                outlet.addProperty("App::PropertyString",prop,"EcoBlend");setattr(outlet,prop,value)
+            if ident in assignments:
+                assignments[oname]=assignments[ident]
+                level_groups[assignments[ident]].addObject(outlet)
+            components.append(outlet)
+            port=App.Vector(x,y,z)+rotation.multVec(App.Vector(station,0,-drop))
+            outlets.append(dict(id=oname,station_mm=station,outer_diameter_mm=d,inner_diameter_mm=2*bore,drop_mm=drop,port_mm=[port.x,port.y,port.z],volume_mm3=sleeve.Volume,installation_verified=False))
+        if not shape.isValid() or len(shape.Solids)!=1 or not math.isclose(shape.Volume,area*cut-removed,rel_tol=1e-7,abs_tol=.01):raise ValueError("Invalid perforated gutter")
         shape.translate(App.Vector(start,0,0))
         shape.Placement=App.Placement(App.Vector(x,y,z),rotation).multiply(shape.Placement)
         name=f"{ident}_G{i:03}"
@@ -578,7 +610,7 @@ for row in rows:
             level_groups[assignments[ident]].addObject(obj)
         components.append(obj)
         caps.append(dict(id=name,side=side,thickness_mm=ct,volume_mm3=shape.Volume,installation_verified=False))
-    gutter_rows.append(dict(id=ident,kind=kind,caps=caps,origin_mm=[x,y,z],azimuth_deg=az,slope_pct=slope,span_mm=span,stock_length_mm=length,joint_gap_mm=gap,width_mm=w,depth_mm=h,thickness_mm=t,piece_count=count,purchased_length_mm=count*length,geometric_full_section_area_mm2=flow_area,color_srgb=upvc_colors.get(ident,"E8E8DF"),pieces=pieces,hydraulic_verified=False,installation_verified=False))
+    gutter_rows.append(dict(id=ident,kind=kind,caps=caps,outlets=outlets,origin_mm=[x,y,z],azimuth_deg=az,slope_pct=slope,span_mm=span,stock_length_mm=length,joint_gap_mm=gap,width_mm=w,depth_mm=h,thickness_mm=t,piece_count=count,purchased_length_mm=count*length,geometric_full_section_area_mm2=flow_area,color_srgb=upvc_colors.get(ident,"E8E8DF"),pieces=pieces,hydraulic_verified=False,installation_verified=False))
 if gutter_rows:
     (out/"upvc_gutters.json").write_text(json.dumps(dict(scope="ideal_open_rainwater_gutters",engineering_verified=False,gutters=gutter_rows),indent=2,allow_nan=False),encoding="utf8")
 # UPVC preliminary sheet layout: one sloping plane, trapezoidal ideal ribs.
