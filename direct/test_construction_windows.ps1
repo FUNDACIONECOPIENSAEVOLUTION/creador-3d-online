@@ -85,7 +85,7 @@ if ($ClearanceSpec -and !$MepSpec) { throw "Clearance requires MepSpec" }
 foreach ($p in @($HouseSpec,$MepSpec,$ClearanceSpec)) { if ($p -and !(Test-Path -LiteralPath $p -PathType Leaf)) { throw "Missing input: $p" } }
 & cargo test --offline --manifest-path $Manifest --target-dir $Target --bin eco_scale --bin eco_mep --bin ecoia_mission --bin eco_house_spec --bin eco_cut_plan
 if ($LASTEXITCODE -ne 0) { throw 'Rust unit tests failed' }
-& cargo build --offline --release --manifest-path $Manifest --target-dir $Target --bin eco_factory --bin eco_scale --bin eco_house_spec --bin eco_mep
+& cargo build --offline --release --manifest-path $Manifest --target-dir $Target --bin eco_factory --bin eco_scale --bin eco_house_spec --bin eco_mep --bin eco_cut_plan
 if ($LASTEXITCODE -ne 0) { throw 'Rust build failed' }
 $Exe = Join-Path $Target 'release\eco_factory.exe'
 $Before = @(Get-ChildItem -LiteralPath $Projects -Directory -Filter 'job-construction-*' | ForEach-Object FullName)
