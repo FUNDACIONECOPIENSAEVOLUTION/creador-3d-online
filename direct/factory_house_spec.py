@@ -177,6 +177,48 @@ for row in rows:
     bend_rows.append(dict(id=ident,material=material,catalog_ref=reference,catalog_provenance=catalog_meta,center_mm=[x,y,z],center_radius_mm=radius,outer_diameter_mm=diameter,wall_mm=wall,start_deg=start,sweep_deg=sweep,centerline_length_mm=length,volume_mm3=shape.Volume,forming_verified=False))
 if bend_rows:
     (out/"tube_bends.json").write_text(json.dumps(dict(scope="ideal_planar_round_tube_bends",engineering_verified=False,profiles=bend_rows),indent=2,allow_nan=False),encoding="utf8")
+# Helical hollow tube using native helix and circular normal-section sweeps.
+helix_rows=[]
+for row in rows:
+    if row[0]!="HELIXTUBE":continue
+    ident,material=row[1:3]
+    x,y,z,radius,diameter,wall,start,sweep,rise=map(float,row[3:12])
+    reference=row[12]
+    catalog_meta=None
+    if reference!="Custom":
+        if tube_catalog is None:tube_catalog=load_tube_catalogs()
+        if reference not in tube_catalog:raise ValueError("Unknown helix stock reference")
+        item,catalog_meta=tube_catalog[reference]
+        if item["shape"]!="ROUND" or item["material"]!=material or abs(item["outer_width_mm"]-diameter)>1e-6 or abs(item["wall_mm"]-wall)>1e-6:raise ValueError("Helix stock mismatch")
+    pitch=rise*360/abs(sweep)
+    path=Part.makeHelix(pitch,rise,radius,0,sweep<0)
+    edge=path.Edges[0]
+    point=edge.valueAt(edge.FirstParameter)
+    tangent=edge.tangentAt(edge.FirstParameter)
+    def sweep_circle(rad):
+        section=Part.Wire([Part.makeCircle(rad,point,tangent)])
+        return path.makePipeShell([section],True,True)
+    shape=sweep_circle(diameter/2).cut(sweep_circle(diameter/2-wall))
+    length=math.hypot(radius*math.radians(sweep),rise)
+    expected=math.pi*wall*(diameter-wall)*length
+    if shape.isNull() or not shape.isValid() or len(shape.Solids)!=1 or not math.isclose(shape.Volume,expected,rel_tol=.002,abs_tol=.01):raise ValueError("Invalid helical tube "+ident)
+    shape.rotate(App.Vector(0,0,0),App.Vector(0,0,1),start)
+    shape.translate(App.Vector(x,y,z))
+    obj=doc.addObject("Part::Feature",ident)
+    obj.Shape=shape
+    if obj.Name!=ident:raise ValueError("Renamed helix "+ident)
+    for prop,value in (("EcoComponentRole","tube_helix"),("EcoMaterial",material),("EcoCatalogRef",reference)):
+        obj.addProperty("App::PropertyString",prop,"EcoBlend");setattr(obj,prop,value)
+    for prop,value in (("EcoBendRadius",radius),("EcoOuterDiameter",diameter),("EcoWallThickness",wall),("EcoRise",rise),("EcoPitch",pitch),("EcoCenterlineLength",length)):
+        obj.addProperty("App::PropertyLength",prop,"EcoBlend");setattr(obj,prop,value)
+    for prop,value in (("EcoStartDegrees",start),("EcoSweepDegrees",sweep)):
+        obj.addProperty("App::PropertyFloat",prop,"EcoBlend");setattr(obj,prop,value)
+    roles[ident]="tube_helix"
+    if ident in assignments:level_groups[assignments[ident]].addObject(obj)
+    components.append(obj)
+    helix_rows.append(dict(id=ident,material=material,catalog_ref=reference,catalog_provenance=catalog_meta,center_mm=[x,y,z],center_radius_mm=radius,outer_diameter_mm=diameter,wall_mm=wall,start_deg=start,sweep_deg=sweep,rise_mm=rise,pitch_mm=pitch,centerline_length_mm=length,volume_mm3=shape.Volume,forming_verified=False))
+if helix_rows:
+    (out/"tube_helices.json").write_text(json.dumps(dict(scope="ideal_round_helical_tubes",engineering_verified=False,profiles=helix_rows),indent=2,allow_nan=False),encoding="utf8")
 # Ideal sharp-corner open sections, not certified rolled products.
 open_profile_rows=[]
 for row in rows:
