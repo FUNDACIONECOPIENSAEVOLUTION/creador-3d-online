@@ -179,6 +179,8 @@ fn validate_expanded(lines:&[String])->Result<Vec<String>,String>{
  let mut gutter_ids=BTreeSet::<String>::new();let mut gutter_caps=BTreeMap::<(String,String),f64>::new();
  let mut gutter_geometry=BTreeMap::<String,(f64,f64,f64,f64,f64)>::new();
  let mut gutter_outlets=BTreeMap::<String,Vec<(f64,f64,f64,f64)>>::new();
+ let mut bracket_hosts=BTreeMap::<String,(f64,f64,f64)>::new();
+ let mut brackets=BTreeMap::<String,Vec<(f64,f64,f64,f64)>>::new();
  let mut upvc_ids=BTreeSet::<String>::new();let mut upvc_colors=BTreeMap::<String,String>::new();
  let mut tubes=BTreeSet::<String>::new();let mut links=Vec::<(String,String,String)>::new();let mut linked=BTreeSet::new();let mut flights=BTreeMap::<String,Flight>::new();let mut landings=BTreeMap::<String,Box3>::new();let mut headroom=BTreeMap::<String,i64>::new();let mut stairs=BTreeSet::<String>::new();let mut stair_ends=Vec::<(String,String,i64,i64)>::new();let mut vertical=BTreeSet::new();let mut cuts=BTreeMap::<String,i64>::new();let mut grids=BTreeSet::new();let mut levels=BTreeMap::<String,i64>::new();let mut assignments=BTreeMap::<String,String>::new();let mut structural=BTreeSet::new();let mut boxes=BTreeMap::new();let mut opens:Vec<(String,String,Box3)>=Vec::new();let mut ids=BTreeSet::new();let mut rows=Vec::new();
  for l in lines{
@@ -193,6 +195,15 @@ fn validate_expanded(lines:&[String])->Result<Vec<String>,String>{
  let list=gutter_outlets.entry(v[1].into()).or_default();
  if list.len()>=20||list.iter().any(|(os,od,_,_)|(s-os).abs()<=(d+od)/2.0){return Err("overlapping or excessive gutter outlets".into());}
  list.push((s,d,t,h));rows.push(l.clone());continue;
+ }
+ if v.first()==Some(&"GUTTERBRACKET"){
+ if v.len()!=6||!id(v[1]){return Err("invalid gutter bracket reference".into());}
+ let n=v[2..6].iter().map(|x|x.parse::<f64>().map_err(|_|"invalid bracket dimension")).collect::<Result<Vec<_>,_>>()?;
+ let (s,b,t,cl)=(n[0],n[1],n[2],n[3]);
+ if n.iter().any(|x|!x.is_finite())||s<=0.0||!(1.0..=500.0).contains(&b)||!(0.1..=50.0).contains(&t)||!(0.0..=50.0).contains(&cl){return Err("invalid bracket geometry".into());}
+ let list=brackets.entry(v[1].into()).or_default();
+ if list.len()>=200||list.iter().any(|(os,ob,_,_)|(s-os).abs()<=(b+ob)/2.0){return Err("overlapping or excessive gutter brackets".into());}
+ list.push((s,b,t,cl));rows.push(l.clone());continue;
  }
  if v.first()==Some(&"GUTTERCAP"){
  if v.len()!=4||!id(v[1])||!["START","END"].contains(&v[2]){return Err("invalid gutter cap reference".into());}
@@ -234,6 +245,7 @@ fn validate_expanded(lines:&[String])->Result<Vec<String>,String>{
  let count=((span+gap)/(l+gap)).ceil();
  if count>500.0||span-(count-1.0)*(l+gap)<0.1{return Err("invalid gutter coverage or final piece".into());}
  if v[2]=="RECT"{gutter_geometry.insert(v[1].into(),(span,l,gap,w,t));}
+ bracket_hosts.insert(v[1].into(),(span,l,gap));
  upvc_ids.insert(v[1].into());tubes.insert(v[1].into());structural.insert(v[1].into());
  },
  "UPVCFOLD" if v.len()==16=>{
@@ -357,6 +369,17 @@ fn validate_expanded(lines:&[String])->Result<Vec<String>,String>{
  "OPEN" if v.len()==9=>{opens.push((v[1].into(),v[2].into(),parse_geom(&v[3..])?));},
  _=>return Err("invalid record".into())
  } rows.push(l.clone());
+ }
+ for (key,list) in &brackets{
+ let &(span,l,gap)=bracket_hosts.get(key).ok_or("gutter bracket host missing")?;
+ for &(s,b,_,_) in list{
+ let start=(s/(l+gap)).floor()*(l+gap);
+ let end=(start+l).min(span);
+ if s-b/2.0<=start||s+b/2.0>=end{return Err("bracket crosses gutter end or joint".into());}
+ if let Some(outlets)=gutter_outlets.get(key){
+ if outlets.iter().any(|(os,d,_,_)|(s-os).abs()<=(b+d)/2.0){return Err("bracket overlaps outlet".into());}
+ }
+ }
  }
  for (key,list) in &gutter_outlets{
  let &(span,l,gap,w,wall)=gutter_geometry.get(key).ok_or("outlets require existing rectangular gutter")?;
@@ -564,6 +587,16 @@ fn lines(a:&[&str])->Vec<String>{a.iter().map(|x|x.to_string()).collect()}
  assert!(validate(&lines(&[o])).is_err());
  assert!(validate(&lines(&[&g.replace("RECT","ROUND"),o])).is_err());
  assert!(validate(&lines(&[g,&o.replace("1500","3000")])).is_err());
+}
+#[test]fn gutter_bracket_refs(){
+ let g="UPVCGUTTER\tG1\tRECT\t0\t0\t3000\t90\t-0.5\t8000\t3000\t3\t150\t75\t3";
+ let b="GUTTERBRACKET\tG1\t500\t30\t3\t1";
+ assert!(validate(&lines(&[g,b])).is_ok());
+ assert!(validate(&lines(&[&g.replace("RECT","ROUND"),b])).is_ok());
+ assert!(validate(&lines(&[g,b,b])).is_err());
+ assert!(validate(&lines(&[b])).is_err());
+ assert!(validate(&lines(&[g,&b.replace("\t500\t","\t3000\t")])).is_err());
+ assert!(validate(&lines(&[g,b,"GUTTEROUTLET\tG1\t500\t110\t3\t80"])).is_err());
 }
 #[test]fn fractional(){assert!(parse_geom(&["0","0","0","1.5","200","2600"]).is_err());}
 }
