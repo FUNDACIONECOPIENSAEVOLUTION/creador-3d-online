@@ -19,6 +19,8 @@ fn candidate(a:&Segment,b:&Segment)->bool{
  (0..3).all(|i|a.a[i].min(a.b[i])<=b.a[i].max(b.b[i])+r && b.a[i].min(b.b[i])<=a.a[i].max(a.b[i])+r)
 }
 fn run()->Result<(),String>{
+ let args:Vec<_>=std::env::args().skip(1).collect();
+ if !args.is_empty() && args!=["--validated-tsv"] {return Err("usage: eco_mep [--validated-tsv]".into());}
  let mut routes=Vec::new();let mut ids=BTreeSet::new();let mut totals=BTreeMap::<String,f64>::new();
  for (index,line) in io::stdin().lock().lines().enumerate(){
   if index>=10000{return Err("input line limit".into());}
@@ -31,6 +33,10 @@ fn run()->Result<(),String>{
   *totals.entry(s.system.clone()).or_default()+=length(&s);routes.push(s);
  }
  if routes.is_empty(){return Err("no segments".into());}
+ if !args.is_empty(){
+  for s in &routes {println!("{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",s.system,s.id,s.a[0],s.a[1],s.a[2],s.b[0],s.b[1],s.b[2],s.diameter);}
+  return Ok(());
+ }
  println!("status=conceptual_preflight engineering_verified=false");
  for (k,v) in totals{println!("length_m\t{k}\t{v:.3}");}
  let mut count=0;
