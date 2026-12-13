@@ -25,6 +25,7 @@ levels={row[1]:int(row[2]) for row in rows if row[0]=="LEVEL"}
 assignments={row[1]:row[2] for row in rows if row[0]=="AT"}
 grids=[dict(id=row[1],axis=row[2],coordinate_mm=int(row[3])) for row in rows if row[0]=="GRID"]
 cuts={row[1]:int(row[2]) for row in rows if row[0]=="CUT"}
+vertical_cuts=[dict(id=row[1],axis=row[2],coordinate_mm=int(row[3])) for row in rows if row[0]=="VCUT"]
 level_groups={}
 for ident,z in levels.items():
     group=doc.addObject("App::DocumentObjectGroup","EcoLevel_"+ident)
@@ -217,7 +218,7 @@ with (out/"cad_mm.tsv").open("x",encoding="utf8",newline="") as f:
         writer.writerow([obj.Name,b.XMin,b.YMin,b.ZMin,b.XMax,b.YMax,b.ZMax])
         vertices,faces=obj.Shape.tessellate(0.5)
         meshes.append({"id":obj.Name,"system":systems.get(obj.Name,"architecture" if roles.get(obj.Name)=="architecture" else "structure"),"component_role":roles.get(obj.Name,"route_envelope"),"level_id":assignments.get(obj.Name),"level_elevation_mm":levels.get(assignments.get(obj.Name)),"vertices_mm":[list(v) for v in vertices],"faces":[list(t) for t in faces]})
-(out/"cad_meshes.json").write_text(json.dumps({"units":"mm","fixture":"explicit_schedule_unverified","meshes":meshes,"levels_mm":levels,"grid_references":grids,"section_cuts_mm":cuts},allow_nan=False),encoding="utf8")
+(out/"cad_meshes.json").write_text(json.dumps({"units":"mm","fixture":"explicit_schedule_unverified","meshes":meshes,"levels_mm":levels,"grid_references":grids,"section_cuts_mm":cuts,"vertical_cuts":vertical_cuts},allow_nan=False),encoding="utf8")
 
 # Preliminary horizontal CAD sections, not approved TechDraw sheets.
 # A 1000 mm offset above each explicit datum is a preview convention only.
@@ -276,3 +277,58 @@ if levels and (grids or cuts):
         with (out/name).open("x",encoding="utf8") as f:f.write("".join(svg))
         sheets.append(dict(file=name,level=level,cut_z_mm=cut,cut_source="explicit" if level in cuts else "preview_default",section_edges=edges,status="section_generated" if edges else "empty_section",sha256=hashlib.sha256((out/name).read_bytes()).hexdigest()))
     (out/"section_previews.json").write_text(json.dumps(dict(scope="preliminary_horizontal_sections",engineering_verified=False,cad_revision=hashlib.sha256((out/"cad_meshes.json").read_bytes()).hexdigest(),sheets=sheets),indent=2),encoding="utf8")
+
+# Vertical section previews use native BRep intersections, not projections.
+if vertical_cuts:
+    import html, hashlib
+    hosts=[o for o in components if o.Name not in systems]
+    bounds=[o.Shape.BoundBox for o in hosts]
+    zmin=min(b.ZMin for b in bounds)
+    zmax=max(b.ZMax for b in bounds)
+    sheets=[]
+    for index,request in enumerate(vertical_cuts,1):
+        axis=request["axis"]
+        cut=request["coordinate_mm"]
+        # Plane is perpendicular to CAD X or Y. Explicit tangent direction
+        # ensures local plane length follows horizontal, width follows Z.
+        if axis=="X":
+            lo,hi=min(b.YMin for b in bounds),max(b.YMax for b in bounds)
+            origin=App.Vector(cut,lo-1,zmin-1)
+            normal,tangent=App.Vector(1,0,0),App.Vector(0,1,0)
+            horizontal=lambda p:p.y
+        else:
+            lo,hi=min(b.XMin for b in bounds),max(b.XMax for b in bounds)
+            # X cross Z = -Y; choose normal accordingly.
+            origin=App.Vector(lo-1,cut,zmin-1)
+            normal,tangent=App.Vector(0,-1,0),App.Vector(1,0,0)
+            horizontal=lambda p:p.x
+        plane=Part.makePlane(hi-lo+2,zmax-zmin+2,origin,normal,tangent)
+        scale=min(700/max(hi-lo,1),460/max(zmax-zmin,1))
+        def px(v):return 110+(v-lo)*scale
+        def py(v):return 110+(zmax-v)*scale
+        label=html.escape(request["id"])
+        svg=['<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="700" viewBox="0 0 1000 700"><rect width="100%" height="100%" fill="white"/><g font-family="sans-serif" fill="#243746">']
+        svg.append(f'<text x="30" y="35" font-size="22">EcoBlend | Corte vertical {label}</text><text x="30" y="60" font-size="14">{axis} = {cut} mm. Escala de pantalla variable.</text>')
+        edges=0
+        for obj in hosts:
+            b=obj.Shape.BoundBox
+            low,high=(b.XMin,b.XMax) if axis=="X" else (b.YMin,b.YMax)
+            if not low<cut<high:continue
+            section=obj.Shape.section(plane)
+            for edge in section.Edges:
+                pts=edge.discretize(Deflection=0.5)
+                if len(pts)<2:continue
+                coords=" ".join(f"{px(horizontal(p)):.3f},{py(p.z):.3f}" for p in pts)
+                svg.append(f'<polyline points="{coords}" fill="none" stroke="#243746" stroke-width="1.5"/>')
+                edges+=1
+        for level,z in sorted(levels.items(),key=lambda item:item[1]):
+            if zmin<=z<=zmax:
+                y=py(z)
+                svg.append(f'<path d="M90 {y:.3f} H820" stroke="#238879" stroke-dasharray="5 4"/><text x="830" y="{y:.3f}" font-size="11">{html.escape(level)} | {z} mm</text>')
+        a,b=py(zmax),py(zmin)
+        svg.append(f'<path d="M75 {a:.3f} V{b:.3f} M70 {a:.3f} H80 M70 {b:.3f} H80" stroke="#243746"/><text x="30" y="{(a+b)/2:.3f}" font-size="11">{zmax-zmin:.1f} mm</text>')
+        svg.append('<text x="30" y="650" font-size="13">PRELIMINAR: aristas de corte, sin proyecciones de fondo, MEP ni certificacion.</text></g></svg>')
+        name=f"vertical_section_{index:02d}.svg"
+        with (out/name).open("x",encoding="utf8") as f:f.write("".join(svg))
+        sheets.append(dict(file=name,id=request["id"],axis=axis,coordinate_mm=cut,section_edges=edges,status="section_generated" if edges else "empty_section",sha256=hashlib.sha256((out/name).read_bytes()).hexdigest()))
+    (out/"vertical_sections.json").write_text(json.dumps(dict(scope="preliminary_vertical_sections",engineering_verified=False,cad_revision=hashlib.sha256((out/"cad_meshes.json").read_bytes()).hexdigest(),sheets=sheets),indent=2),encoding="utf8")
