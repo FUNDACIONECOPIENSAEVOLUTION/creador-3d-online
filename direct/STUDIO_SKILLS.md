@@ -10,6 +10,7 @@ Estado: especificaciones de trabajo, no certificación de capacidades implementa
 - Las habilidades son guías Markdown del repositorio; no plugins instalados automáticamente.
 
 ## Architecture
+**CAD-first mandatory:** FreeCAD FCStd is the dimensional source of truth. Model all disciplines at real-world size in millimetres; TechDraw sheets may use presentation scales without changing geometry. Unverified dimensions remain unresolved, never silently inferred. Blender receives a versioned CAD export with stable component IDs and explicit mm-to-m conversion; no dimensional edits in Blender. Compare corresponding component dimensions against a declared project tolerance before accepting visual exports. MEP, structural and safety designs require specialist review. Preserve originals and separate conceptual from approved construction models.
 1. Interpretar plano y escala; separar medidas verificadas, supuestas y faltantes.
 2. Definir frente con el usuario, ejes, niveles, muros, aberturas, cubierta y espacios. No inferir norte real sin referencia.
 3. Crear inventario de superficies con ID, orientación, dimensiones, referencia fotográfica y estado.
