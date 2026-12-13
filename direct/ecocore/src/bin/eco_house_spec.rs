@@ -198,6 +198,14 @@ fn validate_expanded(lines:&[String])->Result<Vec<String>,String>{
  if !["WALL","EDGE"].contains(&v[2])||n.iter().any(|x|!x.is_finite())||n[..3].iter().any(|x|x.abs()>1000000.0)||az.abs()>360.0||slope.abs()>75.0||!(1.0..=100000.0).contains(&span)||!(1.0..=12000.0).contains(&l)||lap<0.0||lap>=l||w<=0.0||w>2000.0||h<=0.0||h>2000.0||t<=0.0||t>20.0||t>=w.min(h)||1.0+((span-l).max(0.0)/(l-lap)).ceil()>500.0{return Err("invalid flashing geometry or coverage".into());}
  upvc_ids.insert(v[1].into());tubes.insert(v[1].into());structural.insert(v[1].into());
  },
+ "RAINFITTING" if v.len()==13=>{
+ // RAINFITTING id COUPLING|REDUCER material x1 y1 z1 x2 y2 z2 outer_d1 outer_d2 wall
+ let n=v[4..13].iter().map(|x|x.parse::<f64>().map_err(|_|"invalid fitting dimension")).collect::<Result<Vec<_>,_>>()?;
+ let (d1,d2,t)=(n[6],n[7],n[8]);
+ let length=((n[3]-n[0]).powi(2)+(n[4]-n[1]).powi(2)+(n[5]-n[2]).powi(2)).sqrt();
+ if !["COUPLING","REDUCER"].contains(&v[2])||!id(v[3])||n.iter().any(|x|!x.is_finite())||n[..6].iter().any(|x|x.abs()>1000000.0)||!(1.0..=2000.0).contains(&length)||!(1.0..=2000.0).contains(&d1)||!(1.0..=2000.0).contains(&d2)||t<=0.0||2.0*t>=d1.min(d2)||(v[2]=="COUPLING"&&d1!=d2)||(v[2]=="REDUCER"&&d1==d2){return Err("invalid rain fitting geometry".into());}
+ upvc_ids.insert(v[1].into());tubes.insert(v[1].into());structural.insert(v[1].into());
+ },
  "UPVCGUTTER" if v.len()==14=>{
  // UPVCGUTTER id ROUND|RECT x y z azimuth slope_pct span stock_length joint_gap width depth thickness
  let n=v[3..14].iter().map(|x|x.parse::<f64>().map_err(|_|"invalid gutter dimension")).collect::<Result<Vec<_>,_>>()?;
@@ -503,6 +511,13 @@ fn lines(a:&[&str])->Vec<String>{a.iter().map(|x|x.to_string()).collect()}
  let elbow="RAINELBOW\tE1\tPVC\t0\t0\t3000\t150\t110\t3\t0\t90\tCustom\t45\t90";
  assert!(validate(&lines(&[elbow,"UPVCCOLOR\tE1\tE8E8DF"])).is_ok());
  assert!(validate(&lines(&[&elbow.replace("\t45\t90","\t45\t181")])).is_err());
+}
+#[test]fn rain_fitting_dimensions(){
+ let coupling="RAINFITTING\tC1\tCOUPLING\tPVC\t0\t0\t3000\t0\t0\t2900\t116\t116\t3";
+ let reducer="RAINFITTING\tR1\tREDUCER\tPVC\t0\t0\t2900\t0\t0\t2800\t116\t86\t3";
+ assert!(validate(&lines(&[coupling,reducer,"UPVCCOLOR\tC1\tE8E8DF"])).is_ok());
+ assert!(validate(&lines(&[&coupling.replace("COUPLING","REDUCER")])).is_err());
+ assert!(validate(&lines(&[&reducer.replace("\t86\t3","\t86\t44")])).is_err());
 }
 #[test]fn fractional(){assert!(parse_geom(&["0","0","0","1.5","200","2600"]).is_err());}
 }
