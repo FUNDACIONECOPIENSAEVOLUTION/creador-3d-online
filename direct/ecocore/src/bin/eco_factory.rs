@@ -17,12 +17,15 @@ fn invoke(exe:&Path,args:&[&std::ffi::OsStr],out:&Path,log:&str)->Result<(),Stri
 }
 fn run()->Result<(),String>{
  let args:Vec<_>=std::env::args_os().collect();
- if args.len()!=5{return Err("usage: eco_factory FREECADCMD BLENDER DIRECT_DIR PROJECTS_DIR".into());}
- let paths:Vec<PathBuf>=args[1..].iter().map(|p|fs::canonicalize(p).map_err(|e|e.to_string())).collect::<Result<_,_>>()?;
+ if args.len()!=5 && args.len()!=6{return Err("usage: eco_factory FREECADCMD BLENDER DIRECT_DIR PROJECTS_DIR [HOUSE_SPEC_TSV]".into());}
+ let paths:Vec<PathBuf>=args[1..5].iter().map(|p|fs::canonicalize(p).map_err(|e|e.to_string())).collect::<Result<_,_>>()?;
  let cad=&paths[0];let blender=&paths[1];let direct=&paths[2];let projects=&paths[3];
- let cad_script=direct.join("factory_cad_demo.py");let blend_script=direct.join("factory_blender_demo.py");
+ let spec=if args.len()==6{Some(fs::canonicalize(&args[5]).map_err(|e|e.to_string())?)}else{None};
+ let cad_script=direct.join(if spec.is_some(){"factory_house_spec.py"}else{"factory_cad_demo.py"});let blend_script=direct.join("factory_blender_demo.py");
  let mut scale=std::env::current_exe().map_err(|e|e.to_string())?;scale.set_file_name(if cfg!(windows){"eco_scale.exe"}else{"eco_scale"});
  for p in [cad,blender,&cad_script,&blend_script,&scale]{file(p)?;}
+ let mut validator=scale.clone();validator.set_file_name(if cfg!(windows){"eco_house_spec.exe"}else{"eco_house_spec"});
+ if let Some(p)=&spec{file(p)?;file(&validator)?;}
  let id=SystemTime::now().duration_since(UNIX_EPOCH).map_err(|e|e.to_string())?.as_millis();
  let out=projects.join(format!("factory-demo-{id}-{}",std::process::id()));
  fs::create_dir(&out).map_err(|e|e.to_string())?;
@@ -30,7 +33,10 @@ fn run()->Result<(),String>{
  let logs=projects.join(format!("factory-logs-{id}-{}",std::process::id()));fs::create_dir(&logs).map_err(|e|e.to_string())?;
  let log=fs::File::create(logs.join("cad.log")).map_err(|e|e.to_string())?;
  let err=log.try_clone().map_err(|e|e.to_string())?;
- let status=bounded(Command::new(cad).arg(&cad_script).env("ECO_FACTORY_OUT",&out).stdin(Stdio::null()).stdout(log).stderr(err),600)?;
+ let mut command=Command::new(cad);
+ command.arg(&cad_script).env("ECO_FACTORY_OUT",&out).stdin(Stdio::null()).stdout(log).stderr(err);
+ if let Some(p)=&spec{command.env("ECO_HOUSE_SPEC",p).env("ECO_HOUSE_VALIDATOR",&validator);}
+ let status=bounded(&mut command,600)?;
  if !status.success(){return Err(format!("CAD failed; see {}",logs.display()));}
  for name in ["demo.FCStd","demo.step","cad_meshes.json","cad_mm.tsv"]{file(&out.join(name))?;}
  use std::ffi::OsStr;
@@ -38,7 +44,8 @@ fn run()->Result<(),String>{
  for name in ["demo.blend","demo.glb","visual_m.tsv"]{let p=out.join(name);file(&p)?;if fs::metadata(&p).map_err(|e|e.to_string())?.len()==0{return Err("Empty output".into());}}
  let a=out.join("cad_mm.tsv");let b=out.join("visual_m.tsv");
  invoke(&scale,&[a.as_os_str(),b.as_os_str(),OsStr::new("1")],&out,"scale.log")?;
- fs::write(out.join("acceptance.txt"),"status=synthetic_bounds_pass\nengineering_verified=false\ntolerance_mm=1\nscope=world_aabb_only\n").map_err(|e|e.to_string())?;
- println!("status=synthetic_bounds_pass engineering_verified=false project={}",out.display());Ok(())
+ let label=if spec.is_some(){"explicit_schedule_bounds_pass"}else{"synthetic_bounds_pass"};
+ fs::write(out.join("acceptance.txt"),format!("status={label}\nengineering_verified=false\ntolerance_mm=1\nscope=world_aabb_only\n")).map_err(|e|e.to_string())?;
+ println!("status={label} engineering_verified=false project={}",out.display());Ok(())
 }
 fn main(){if let Err(e)=run(){eprintln!("{e}");std::process::exit(1);}}
