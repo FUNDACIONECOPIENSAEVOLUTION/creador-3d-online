@@ -28,6 +28,69 @@ def import_batch(data):
     return jobs[-1]['id'] if jobs else None
 
 
+
+def project_labels(q):
+    """Private display names; never alter project files or revision identifiers."""
+    path=q.path.parent/'project-labels-linux.json'
+    try:
+        if path.is_symlink() or path.stat().st_size>262144:
+            return {}
+        data=json.loads(path.read_text(encoding='utf-8'))
+        if not isinstance(data,dict):
+            return {}
+        return {k:v for k,v in data.items() if PROJECT.fullmatch(k) and isinstance(v,str) and 0<len(v)<=100}
+    except (OSError,ValueError,TypeError):
+        return {}
+
+
+def rename_project(q,project,revision,label):
+    import fcntl
+    import tempfile
+    label=label.strip()
+    if not 1<=len(label)<=100 or any(ord(ch)<32 or ord(ch)==127 for ch in label):
+        raise ValueError('Nombre inválido')
+    path=q.path.parent/'project-labels-linux.json'
+    with (q.path.parent/'project-labels.lock').open('a') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        if (project,revision) not in catalog(q.root):
+            raise ValueError('La revisión cambió')
+        labels=project_labels(q)
+        labels[project]=label
+        raw=json.dumps(labels,ensure_ascii=False,indent=2)
+        if len(raw.encode('utf-8'))>262144:
+            raise ValueError('Catálogo de nombres lleno')
+        with tempfile.NamedTemporaryFile(mode='w',encoding='utf-8',dir=path.parent,delete=False) as temp:
+            temp.write(raw)
+            temp_path=Path(temp.name)
+        try:
+            os.replace(temp_path,path)
+        finally:
+            temp_path.unlink(missing_ok=True)
+
+
+def project_cards(q,sources,labels,hidden):
+    from datetime import datetime
+    e=html.escape
+    cards=[]
+    for key,rev in sources:
+        folder=q.root/key
+        files=[]
+        for name in ('demo.blend','demo.glb','demo.FCStd','demo.step','demo.ifc','planta.dxf','render.png','recorrido.html','manifest.json'):
+            p=folder/name
+            if not p.is_symlink() and p.is_file():
+                files.append(name)
+        date=datetime.fromtimestamp(int(rev)//1000000000).strftime('%Y-%m-%d %H:%M')
+        url='http://127.0.0.1:8788/?job='+key+'&rev='+rev
+        cards.append(f"""<article><b>{e(labels.get(key,key))}</b>
+        <p><small>{e(key)} · Modificado {date} · Revisión {rev}</small></p>
+        <p>Archivos detectados: {e(', '.join(files))}</p>
+        <p><a href="{e(url)}" target="ecoblend_gallery" rel="noopener">Abrir modelo 3D</a></p>
+        <form method="post">{hidden}<input type="hidden" name="source" value="{key}@{rev}">
+        <label>Nombre local <input name="label" maxlength="100" required value="{e(labels.get(key,key),quote=True)}"></label>
+        <button name="action" value="integral-rename">Guardar nombre</button></form></article>""")
+    return '<details><summary>Catálogo de proyectos · '+str(len(sources))+'</summary>'+''.join(cards)+'</details>'
+
+
 def submit(get):
     q=queue()
     def selected(value):
@@ -36,7 +99,10 @@ def submit(get):
             raise ValueError('Seleccione una revisión válida')
         return project,rev
     action=get('action')
-    if action in ('integral-approve','integral-reject'):
+    if action=='integral-rename':
+        project,rev=selected(get('source'))
+        rename_project(q,project,rev,get('label'))
+    elif action in ('integral-approve','integral-reject'):
         q.decide(get('id'),get('digest'),action=='integral-approve')
     elif action=='integral-new':
         op=get('operation')
@@ -67,9 +133,11 @@ def section(hidden):
     q=queue()
     e=html.escape
     sources=catalog(q.root)
+    labels=project_labels(q)
+    cards=project_cards(q,sources,labels,hidden)
     def select(name):
         return '<select name="'+name+'"><option value="">Elegir proyecto</option>'+''.join(
-            f'<option value="{k}@{r}">{k} · {r}</option>' for k,r in sources)+'</select>'
+            f'<option value="{k}@{r}">{e(labels.get(k,k))} · {k} · {r}</option>' for k,r in sources)+'</select>'
     options=''.join(f'<option value="{op}">{label}</option>' for op,label in ACTIONS.items())
     items=[]
     for row in q.rows():
@@ -99,7 +167,7 @@ def section(hidden):
     <form method="post">{hidden}{select('source')}
     <button name="action" value="integral-grant">Autorizar capturas</button>
     <button name="action" value="integral-revoke">Revocar</button></form></details>
-    <h3>Solicitudes y resultados</h3><a href="/#integral">Actualizar estado</a>
+    {cards}<h3>Solicitudes y resultados</h3><a href="/#integral">Actualizar estado</a>
     {''.join(items) or '<p>Sin solicitudes.</p>'}</section>"""
 
 
