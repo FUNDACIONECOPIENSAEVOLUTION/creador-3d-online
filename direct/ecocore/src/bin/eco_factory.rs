@@ -1,12 +1,18 @@
 //! Explicit local CLI orchestration; synthetic fixture only.
-use std::{path::{Path,PathBuf},process::{Command,Stdio},fs,time::{SystemTime,UNIX_EPOCH}};
+use std::{path::{Path,PathBuf},process::{Command,Stdio,ExitStatus},fs,time::{SystemTime,UNIX_EPOCH,Instant,Duration},thread};
+fn bounded(cmd:&mut Command,seconds:u64)->Result<ExitStatus,String>{
+ let mut child=cmd.spawn().map_err(|e|e.to_string())?;let start=Instant::now();
+ loop{match child.try_wait(){Ok(Some(s))=>return Ok(s),Ok(None)=>{},Err(e)=>{let _=child.kill();let _=child.wait();return Err(e.to_string());}}
+ if start.elapsed()>=Duration::from_secs(seconds){let _=child.kill();let _=child.wait();return Err("Stage timeout; inspect logs".into());}
+ thread::sleep(Duration::from_millis(200));}
+}
 fn file(p:&Path)->Result<(),String>{
- if !p.is_file(){return Err(format!("Missing file: {}",p.display()));} Ok(())
+ if !p.is_file() || fs::metadata(p).map_err(|e|e.to_string())?.len()==0 {return Err(format!("Missing file: {}",p.display()));} Ok(())
 }
 fn invoke(exe:&Path,args:&[&std::ffi::OsStr],out:&Path,log:&str)->Result<(),String>{
  let f=fs::File::create(out.join(log)).map_err(|e|e.to_string())?;
  let err=f.try_clone().map_err(|e|e.to_string())?;
- let status=Command::new(exe).args(args).env("ECO_FACTORY_OUT",out).stdin(Stdio::null()).stdout(f).stderr(err).status().map_err(|e|e.to_string())?;
+ let status=bounded(Command::new(exe).args(args).env("ECO_FACTORY_OUT",out).stdin(Stdio::null()).stdout(f).stderr(err),600)?;
  if !status.success(){return Err(format!("Stage failed: {log} ({status})"));}Ok(())
 }
 fn run()->Result<(),String>{
@@ -24,7 +30,7 @@ fn run()->Result<(),String>{
  let logs=projects.join(format!("factory-logs-{id}-{}",std::process::id()));fs::create_dir(&logs).map_err(|e|e.to_string())?;
  let log=fs::File::create(logs.join("cad.log")).map_err(|e|e.to_string())?;
  let err=log.try_clone().map_err(|e|e.to_string())?;
- let status=Command::new(cad).arg(&cad_script).env("ECO_FACTORY_OUT",&out).stdin(Stdio::null()).stdout(log).stderr(err).status().map_err(|e|e.to_string())?;
+ let status=bounded(Command::new(cad).arg(&cad_script).env("ECO_FACTORY_OUT",&out).stdin(Stdio::null()).stdout(log).stderr(err),600)?;
  if !status.success(){return Err(format!("CAD failed; see {}",logs.display()));}
  for name in ["demo.FCStd","demo.step","cad_meshes.json","cad_mm.tsv"]{file(&out.join(name))?;}
  use std::ffi::OsStr;
@@ -32,6 +38,7 @@ fn run()->Result<(),String>{
  for name in ["demo.blend","demo.glb","visual_m.tsv"]{let p=out.join(name);file(&p)?;if fs::metadata(&p).map_err(|e|e.to_string())?.len()==0{return Err("Empty output".into());}}
  let a=out.join("cad_mm.tsv");let b=out.join("visual_m.tsv");
  invoke(&scale,&[a.as_os_str(),b.as_os_str(),OsStr::new("1")],&out,"scale.log")?;
+ fs::write(out.join("acceptance.txt"),"status=synthetic_bounds_pass\nengineering_verified=false\ntolerance_mm=1\nscope=world_aabb_only\n").map_err(|e|e.to_string())?;
  println!("status=synthetic_bounds_pass engineering_verified=false project={}",out.display());Ok(())
 }
 fn main(){if let Err(e)=run(){eprintln!("{e}");std::process::exit(1);}}
