@@ -1,0 +1,6 @@
+# Synthetic structural coordination fixture; NOT a structural design. mm.
+FOUNDATION	F1	0	0	-500	1000	1000	500
+COLUMN	C1	350	350	0	300	300	2600
+BEAM	B1	350	350	2600	3650	300	300
+SLAB	S1	0	0	2900	4000	3000	150
+BOX	WallTest	0	2800	0	4000	200	2600
