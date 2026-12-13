@@ -73,6 +73,29 @@ for ident,(v,openings) in boxes.items():
 # Rectangular sections use ideal sharp corners until catalog corner radii are supplied.
 tube_rows=[]
 tube_catalog=None
+def load_tube_catalogs():
+    import hashlib, re
+    base=Path(__file__).resolve().parent
+    result={}
+    for path in sorted(base.glob("tube_catalog_*.json")):
+        if path.is_symlink() or path.stat().st_size>5000000:raise ValueError("Invalid catalog file")
+        raw=path.read_bytes()
+        catalog=json.loads(raw)
+        if catalog.get("schema")!=1 or not isinstance(catalog.get("profiles"),list):raise ValueError("Unsupported catalog schema")
+        country=catalog.get("country_code","CO" if path.name=="tube_catalog_co.json" else "")
+        if not re.fullmatch(r"[A-Z]{2}",country):raise ValueError("Missing catalog country")
+        for key in ("manufacturer","edition","standard","source_url"):
+            if not isinstance(catalog.get(key),str) or not catalog[key].strip():raise ValueError("Missing catalog provenance")
+        if not catalog["source_url"].startswith("https://"):raise ValueError("Invalid catalog source")
+        for item in catalog["profiles"]:
+            ident=item["id"]
+            if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,63}",ident) or ident=="Custom" or ident in result:raise ValueError("Duplicate or invalid catalog ID "+ident)
+            vals=[item[k] for k in ("outer_width_mm","outer_height_mm","wall_mm","catalog_kg_m","standard_length_mm")]
+            if any(type(v) not in (float,int) or not math.isfinite(v) or v<=0 for v in vals):raise ValueError("Invalid catalog measurements")
+            w,h,t,m,length=vals
+            if item["shape"] not in ("ROUND","SQUARE","RECT") or 2*t>=min(w,h) or (item["shape"]!="RECT" and w!=h):raise ValueError("Invalid catalog section")
+            result[ident]=(item,dict(country_code=country,manufacturer=catalog["manufacturer"],edition=catalog["edition"],standard=catalog["standard"],source_url=catalog["source_url"],catalog_sha256=hashlib.sha256(raw).hexdigest(),original_units=catalog.get("original_units","mm"),source_designation=item.get("source_designation"),document_verified=bool(catalog.get("document_verified",False))))
+    return result
 for row in rows:
     if row[0]!="TUBE":continue
     ident,kind,material=row[1:4]
@@ -81,10 +104,9 @@ for row in rows:
     catalog_item=None
     if reference!="Custom":
         if tube_catalog is None:
-            tube_catalog=json.loads(Path(__file__).with_name("tube_catalog_co.json").read_text(encoding="utf8"))
-        matches=[p for p in tube_catalog["profiles"] if p["id"]==reference]
-        if len(matches)!=1:raise ValueError("Unknown tube catalog reference "+reference)
-        catalog_item=matches[0]
+            tube_catalog=load_tube_catalogs()
+        if reference not in tube_catalog:raise ValueError("Unknown tube catalog reference "+reference)
+        catalog_item,catalog_meta=tube_catalog[reference]
         if kind!=catalog_item["shape"] or material!=catalog_item["material"] or any(abs(v-catalog_item[k])>1e-6 for v,k in ((w,"outer_width_mm"),(h,"outer_height_mm"),(t,"wall_mm"))):
             raise ValueError("Tube dimensions do not match catalog reference "+reference)
     start=App.Vector(x,y,z)
@@ -111,7 +133,7 @@ for row in rows:
     roles[ident]="tube_profile"
     if ident in assignments:level_groups[assignments[ident]].addObject(obj)
     components.append(obj)
-    tube_rows.append(dict(id=ident,profile=kind,material=material,catalog_ref=reference,outer_width_mm=w,outer_height_mm=h,wall_mm=t,length_mm=length,volume_mm3=shape.Volume,corner_model="circular" if kind=="ROUND" else "ideal_sharp",catalog_verified=catalog_item is not None,catalog_edition=tube_catalog["edition"] if catalog_item else None,catalog_source=tube_catalog["source_url"] if catalog_item else None,catalog_kg_m=catalog_item["catalog_kg_m"] if catalog_item else None,catalog_mass_kg=catalog_item["catalog_kg_m"]*length/1000 if catalog_item else None,stock_verified=False))
+    tube_rows.append(dict(id=ident,profile=kind,material=material,catalog_ref=reference,outer_width_mm=w,outer_height_mm=h,wall_mm=t,length_mm=length,volume_mm3=shape.Volume,corner_model="circular" if kind=="ROUND" else "ideal_sharp",catalog_verified=catalog_meta["document_verified"] if catalog_item else False,catalog_match=catalog_item is not None,catalog_provenance=catalog_meta if catalog_item else None,catalog_edition=catalog_meta["edition"] if catalog_item else None,catalog_source=catalog_meta["source_url"] if catalog_item else None,catalog_kg_m=catalog_item["catalog_kg_m"] if catalog_item else None,catalog_mass_kg=catalog_item["catalog_kg_m"]*length/1000 if catalog_item else None,stock_verified=False))
 if tube_rows:
     (out/"tube_profiles.json").write_text(json.dumps(dict(scope="explicit_hollow_profile_geometry",engineering_verified=False,profiles=tube_rows),indent=2,allow_nan=False),encoding="utf8")
 # Straight solid stair envelope from explicitly supplied dimensions.
