@@ -21,6 +21,15 @@ rows=[s.split("\t") for s in r.stdout.decode("utf8").splitlines()]
 doc=App.newDocument("EcoHouse")
 boxes={}
 roles={}
+levels={row[1]:int(row[2]) for row in rows if row[0]=="LEVEL"}
+assignments={row[1]:row[2] for row in rows if row[0]=="AT"}
+level_groups={}
+for ident,z in levels.items():
+    group=doc.addObject("App::DocumentObjectGroup","EcoLevel_"+ident)
+    group.Label="Nivel "+ident
+    group.addProperty("App::PropertyLength","EcoElevation","EcoBlend")
+    group.EcoElevation=z
+    level_groups[ident]=group
 for row in rows:
     if row[0] in ("BOX","FOUNDATION","COLUMN","BEAM","SLAB"):
         boxes[row[1]]=(list(map(int,row[2:])),[])
@@ -51,6 +60,11 @@ for ident,(v,openings) in boxes.items():
         raise ValueError("Invalid or renamed component: "+ident)
     obj.addProperty("App::PropertyString","EcoComponentRole","EcoBlend")
     obj.EcoComponentRole=roles[ident]
+    if ident in assignments:
+        level=assignments[ident]
+        obj.addProperty("App::PropertyString","EcoLevelId","EcoBlend")
+        obj.EcoLevelId=level
+        level_groups[level].addObject(obj)
     components.append(obj)
 systems={}
 mep_rows=[]
@@ -187,5 +201,5 @@ with (out/"cad_mm.tsv").open("x",encoding="utf8",newline="") as f:
         b=obj.Shape.BoundBox
         writer.writerow([obj.Name,b.XMin,b.YMin,b.ZMin,b.XMax,b.YMax,b.ZMax])
         vertices,faces=obj.Shape.tessellate(0.5)
-        meshes.append({"id":obj.Name,"system":systems.get(obj.Name,"architecture" if roles.get(obj.Name)=="architecture" else "structure"),"component_role":roles.get(obj.Name,"route_envelope"),"vertices_mm":[list(v) for v in vertices],"faces":[list(t) for t in faces]})
-(out/"cad_meshes.json").write_text(json.dumps({"units":"mm","fixture":"explicit_schedule_unverified","meshes":meshes},allow_nan=False),encoding="utf8")
+        meshes.append({"id":obj.Name,"system":systems.get(obj.Name,"architecture" if roles.get(obj.Name)=="architecture" else "structure"),"component_role":roles.get(obj.Name,"route_envelope"),"level_id":assignments.get(obj.Name),"level_elevation_mm":levels.get(assignments.get(obj.Name)),"vertices_mm":[list(v) for v in vertices],"faces":[list(t) for t in faces]})
+(out/"cad_meshes.json").write_text(json.dumps({"units":"mm","fixture":"explicit_schedule_unverified","meshes":meshes,"levels_mm":levels},allow_nan=False),encoding="utf8")
