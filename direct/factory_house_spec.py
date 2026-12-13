@@ -152,8 +152,11 @@ if downpipe_rows:
     (out/"rainwater_downpipes.json").write_text(json.dumps(dict(scope="explicit_hollow_rainwater_downpipes",engineering_verified=False,pipes=downpipe_rows),indent=2,allow_nan=False),encoding="utf8")
 # Planar round tube bends: exact toroidal wall, no forming deformation.
 bend_rows=[]
+rain_elbow_rows=[]
 for row in rows:
-    if row[0]!="BENDTUBE":continue
+    if row[0] not in ("BENDTUBE","RAINELBOW"):continue
+    elbow=row[0]=="RAINELBOW"
+    role="rainwater_elbow" if elbow else "tube_bend"
     ident,material=row[1:3]
     x,y,z,radius,diameter,wall,start,sweep=map(float,row[3:11])
     reference=row[11]
@@ -173,10 +176,15 @@ for row in rows:
     length=radius*abs(math.radians(sweep))
     expected=math.pi*((diameter/2)**2-(diameter/2-wall)**2)*length
     if shape.isNull() or not shape.isValid() or len(shape.Solids)!=1 or not math.isclose(shape.Volume,expected,rel_tol=1e-6,abs_tol=.01):raise ValueError("Invalid hollow bend "+ident)
+    if elbow:
+        az,tilt=map(float,row[12:14])
+        # Rotate about circle center: local X tilt, then global Z azimuth.
+        rotation=App.Rotation(App.Vector(0,0,1),az).multiply(App.Rotation(App.Vector(1,0,0),tilt))
+        shape.rotate(origin,rotation.Axis,rotation.Angle*180/math.pi)
     obj=doc.addObject("Part::Feature",ident)
     obj.Shape=shape
     if obj.Name!=ident:raise ValueError("Renamed bend "+ident)
-    for prop,value in (("EcoComponentRole","tube_bend"),("EcoMaterial",material),("EcoCatalogRef",reference)):
+    for prop,value in (("EcoComponentRole",role),("EcoMaterial",material),("EcoCatalogRef",reference)):
         obj.addProperty("App::PropertyString",prop,"EcoBlend")
         setattr(obj,prop,value)
     for prop,value in (("EcoBendRadius",radius),("EcoOuterDiameter",diameter),("EcoWallThickness",wall),("EcoCenterlineLength",length)):
@@ -185,12 +193,24 @@ for row in rows:
     for prop,value in (("EcoStartDegrees",start),("EcoSweepDegrees",sweep)):
         obj.addProperty("App::PropertyFloat",prop,"EcoBlend")
         setattr(obj,prop,value)
-    roles[ident]="tube_bend"
+    roles[ident]=role
+    if elbow:
+        finish_colors[ident]=upvc_colors.get(ident,"E8E8DF")
+        obj.addProperty("App::PropertyString","EcoFinishSRGB","EcoBlend");obj.EcoFinishSRGB=finish_colors[ident]
     if ident in assignments:level_groups[assignments[ident]].addObject(obj)
     components.append(obj)
+    if elbow:
+        def port(angle):
+            a=math.radians(angle)
+            p=origin+rotation.multVec(App.Vector(radius*math.cos(a),radius*math.sin(a),0))
+            return [p.x,p.y,p.z]
+        rain_elbow_rows.append(dict(id=ident,material=material,center_mm=[x,y,z],center_radius_mm=radius,outer_diameter_mm=diameter,wall_mm=wall,start_deg=start,sweep_deg=sweep,azimuth_deg=az,tilt_deg=tilt,ports_mm=[port(start),port(start+sweep)],centerline_length_mm=length,volume_mm3=shape.Volume,color_srgb=finish_colors[ident],hydraulic_verified=False,installation_verified=False))
+        continue
     bend_rows.append(dict(id=ident,material=material,catalog_ref=reference,catalog_provenance=catalog_meta,center_mm=[x,y,z],center_radius_mm=radius,outer_diameter_mm=diameter,wall_mm=wall,start_deg=start,sweep_deg=sweep,centerline_length_mm=length,volume_mm3=shape.Volume,forming_verified=False))
 if bend_rows:
     (out/"tube_bends.json").write_text(json.dumps(dict(scope="ideal_planar_round_tube_bends",engineering_verified=False,profiles=bend_rows),indent=2,allow_nan=False),encoding="utf8")
+if rain_elbow_rows:
+    (out/"rainwater_elbows.json").write_text(json.dumps(dict(scope="ideal_oriented_rainwater_elbows",engineering_verified=False,elbows=rain_elbow_rows),indent=2,allow_nan=False),encoding="utf8")
 # Helical hollow tube using native helix and circular normal-section sweeps.
 helix_rows=[]
 for row in rows:
