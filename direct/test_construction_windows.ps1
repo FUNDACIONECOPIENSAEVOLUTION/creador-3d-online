@@ -8,6 +8,7 @@ param(
  [string]$MepSpec = '',
  [string]$ClearanceSpec = '',
  [switch]$MepRegression,
+ [switch]$StructureRegression,
  [switch]$BimProbeOnly
 )
 $ErrorActionPreference = 'Stop'
@@ -55,6 +56,11 @@ Path(os.environ["ECO_BIM_PROBE_OUT"]).write_text(json.dumps(report,indent=2),enc
 Get-Command cargo -ErrorAction Stop | Out-Null
 New-Item -ItemType Directory -Force -Path $Projects | Out-Null
 $Target = Join-Path $Projects 'rust-target'
+if ($StructureRegression) {
+ if ($MepRegression -or $HouseSpec -or $MepSpec -or $ClearanceSpec) { throw "StructureRegression uses its own fixtures" }
+ $HouseSpec = Join-Path $Direct "construction_structure_example_mm.tsv"
+ $MepSpec = Join-Path $Direct "construction_structure_mep_example_m.tsv"
+}
 if ($MepRegression) {
  if ($HouseSpec -or $MepSpec -or $ClearanceSpec) { throw 'MepRegression uses bundled synthetic fixtures only' }
  $HouseSpec = Join-Path $Direct 'construction_example_mm.tsv'
@@ -99,6 +105,21 @@ if ($MepSpec) {
   if ($Hits.Count -ne 1 -or $Report.issue_count -ne 1) { throw 'Synthetic clash regression failed' }
   $Components = @(Import-Csv -LiteralPath (Join-Path $New[0].FullName 'mep_components.csv'))
   if ($Components.Count -ne 4) { throw 'MEP component count mismatch' }
+ }
+ if ($StructureRegression) {
+  $Hits = @($Report.issues | Where-Object { $_.route_id -eq 'CrossColumn' -and $_.host_id -eq 'C1' -and $_.host_role -eq 'column' -and $_.overlap_mm3 -gt 0 })
+  if ($Hits.Count -ne 1 -or $Report.issue_count -ne 1) { throw 'Structural coordination regression failed' }
+  $Mesh = Get-Content -LiteralPath (Join-Path $New[0].FullName 'cad_meshes.json') -Raw | ConvertFrom-Json
+  $Expected = @{ F1='foundation'; C1='column'; B1='beam'; S1='slab' }
+  foreach ($Id in $Expected.Keys) {
+   $Items = @($Mesh.meshes | Where-Object { $_.id -eq $Id -and $_.system -eq 'structure' -and $_.component_role -eq $Expected[$Id] })
+   if ($Items.Count -ne 1) { throw "Missing structural metadata: $Id" }
+  }
+  $Qty = @(Import-Csv -LiteralPath (Join-Path $New[0].FullName 'quantities.csv'))
+  foreach ($Id in $Expected.Keys) {
+   $Items = @($Qty | Where-Object { $_.component_id -eq $Id -and $_.geometry_role -eq $Expected[$Id] })
+   if ($Items.Count -ne 1) { throw "Missing structural quantities: $Id" }
+  }
  }
  Write-Host "MEP geometry audit completed (not engineering approval): $($New[0].FullName)"
 }
