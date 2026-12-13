@@ -21,6 +21,8 @@ rows=[s.split("\t") for s in r.stdout.decode("utf8").splitlines()]
 doc=App.newDocument("EcoHouse")
 boxes={}
 roles={}
+upvc_colors={row[1]:row[2].upper() for row in rows if row[0]=="UPVCCOLOR"}
+finish_colors={}
 levels={row[1]:int(row[2]) for row in rows if row[0]=="LEVEL"}
 assignments={row[1]:row[2] for row in rows if row[0]=="AT"}
 grids=[dict(id=row[1],axis=row[2],coordinate_mm=int(row[3])) for row in rows if row[0]=="GRID"]
@@ -344,12 +346,15 @@ for row in rows:
         for prop,value in (("EcoComponentRole",role),("EcoMaterial",mat)):
             obj.addProperty("App::PropertyString",prop,"EcoBlend");setattr(obj,prop,value)
         roles[name]=role
+        if role=="upvc_cap":
+            finish_colors[name]=upvc_colors.get(ident,"E8E8DF")
+            obj.addProperty("App::PropertyString","EcoFinishSRGB","EcoBlend");obj.EcoFinishSRGB=finish_colors[name]
         if ident in assignments:
             assignments[name]=assignments[ident]
             level_groups[assignments[ident]].addObject(obj)
         components.append(obj)
         names.append(name)
-    upvc_fix_rows.append(dict(id=ident,kind=kind,origin_mm=[x,y,z],screw_diameter_mm=d,screw_length_mm=l,head_af_mm=af,head_height_mm=h,washer_outer_mm=wo,washer_height_mm=wh,cap_outer_mm=co,cap_height_mm=ch,nut_height_mm=nh,components=names,installation_verified=False))
+    upvc_fix_rows.append(dict(id=ident,kind=kind,origin_mm=[x,y,z],screw_diameter_mm=d,screw_length_mm=l,head_af_mm=af,head_height_mm=h,washer_outer_mm=wo,washer_height_mm=wh,cap_outer_mm=co,cap_height_mm=ch,nut_height_mm=nh,components=names,cap_color_srgb=upvc_colors.get(ident,"E8E8DF"),installation_verified=False))
 if upvc_fix_rows:
     (out/"upvc_fixings.json").write_text(json.dumps(dict(scope="visual_roof_fixing_kits",engineering_verified=False,kits=upvc_fix_rows),indent=2,allow_nan=False),encoding="utf8")
 # UPVC preliminary sheet layout: one sloping plane, trapezoidal ideal ribs.
@@ -397,12 +402,14 @@ for row in rows:
             obj.Shape=shape
             obj.addProperty("App::PropertyString","EcoComponentRole","EcoBlend");obj.EcoComponentRole="upvc_sheet"
             roles[name]="upvc_sheet"
+            finish_colors[name]=upvc_colors.get(ident,"E8E8DF")
+            obj.addProperty("App::PropertyString","EcoFinishSRGB","EcoBlend");obj.EcoFinishSRGB=finish_colors[name]
             if ident in assignments:
                 level_groups[assignments[ident]].addObject(obj)
                 assignments[name]=assignments[ident]
             components.append(obj)
             sheets.append(dict(id=name,cut_width_mm=width,cut_length_mm=size,stock_width_mm=w,stock_length_mm=l))
-    roof_rows.append(dict(id=ident,run_mm=run,rise_mm=rise,span_mm=span,slope_pct=100*rise/run,slope_length_mm=length,side_lap_mm=sl,end_lap_mm=el,sheet_count=len(sheets),gross_stock_area_mm2=len(sheets)*w*l,roof_area_mm2=span*length,sheets=sheets,profile_model="ideal_trapezoidal_visual",installation_verified=False))
+    roof_rows.append(dict(id=ident,run_mm=run,rise_mm=rise,span_mm=span,slope_pct=100*rise/run,slope_length_mm=length,side_lap_mm=sl,end_lap_mm=el,sheet_count=len(sheets),gross_stock_area_mm2=len(sheets)*w*l,roof_area_mm2=span*length,sheets=sheets,color_srgb=upvc_colors.get(ident,"E8E8DF"),profile_model="ideal_trapezoidal_visual",installation_verified=False))
 if roof_rows:
     (out/"upvc_roofs.json").write_text(json.dumps(dict(scope="preliminary_upvc_sheet_layout",engineering_verified=False,roofs=roof_rows),indent=2,allow_nan=False),encoding="utf8")
 # Ideal sharp-corner open sections, not certified rolled products.
@@ -741,7 +748,7 @@ with (out/"cad_mm.tsv").open("x",encoding="utf8",newline="") as f:
         b=obj.Shape.BoundBox
         writer.writerow([obj.Name,b.XMin,b.YMin,b.ZMin,b.XMax,b.YMax,b.ZMax])
         vertices,faces=obj.Shape.tessellate(0.5)
-        meshes.append({"id":obj.Name,"system":systems.get(obj.Name,"architecture" if roles.get(obj.Name) in ("architecture","stair_envelope") else "structure"),"component_role":roles.get(obj.Name,"route_envelope"),"level_id":assignments.get(obj.Name),"level_elevation_mm":levels.get(assignments.get(obj.Name)),"vertices_mm":[list(v) for v in vertices],"faces":[list(t) for t in faces]})
+        meshes.append({"id":obj.Name,"system":systems.get(obj.Name,"architecture" if roles.get(obj.Name) in ("architecture","stair_envelope") else "structure"),"component_role":roles.get(obj.Name,"route_envelope"),"level_id":assignments.get(obj.Name),"level_elevation_mm":levels.get(assignments.get(obj.Name)),"finish_srgb":finish_colors.get(obj.Name),"vertices_mm":[list(v) for v in vertices],"faces":[list(t) for t in faces]})
 (out/"cad_meshes.json").write_text(json.dumps({"units":"mm","fixture":"explicit_schedule_unverified","meshes":meshes,"levels_mm":levels,"grid_references":grids,"section_cuts_mm":cuts,"vertical_cuts":vertical_cuts},allow_nan=False),encoding="utf8")
 
 # Preliminary horizontal CAD sections, not approved TechDraw sheets.
