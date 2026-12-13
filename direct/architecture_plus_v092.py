@@ -100,7 +100,7 @@ def interior_svg(spec,pieces):
         x,y,z=p["xyz"];a,b,c=p["size"];elements.append(f'<rect x="{X+x*k}" y="{Y+(d-y-b)*k}" width="{a*k}" height="{b*k}" fill="#29464a"/>')
     return '<svg xmlns="http://www.w3.org/2000/svg" width="620" height="620"><rect width="620" height="620" fill="white"/><g font-family="Arial" font-size="12"><text x="20" y="25">EcoBlend - anteproyecto conceptual, no constructivo</text>'+''.join(elements)+'</g></svg>'
 def main():
-    p=argparse.ArgumentParser(); p.add_argument("--demo",action="store_true"); p.add_argument("--spec",type=pathlib.Path); p.add_argument("--selftest",action="store_true"); p.add_argument("--engine",choices=["blender","freecad","both"],default="both"); a=p.parse_args()
+    p=argparse.ArgumentParser(); p.add_argument("--demo",action="store_true"); p.add_argument("--spec",type=pathlib.Path); p.add_argument("--selftest",action="store_true"); p.add_argument("--approved-cad",type=pathlib.Path); p.add_argument("--engine",choices=["blender","freecad","both"],default="both"); a=p.parse_args()
     if a.selftest:
         pieces,surfaces=build(DEMO)
         assert len(surfaces)==18 and len({o["id"] for o in pieces})==len(pieces)
@@ -114,8 +114,19 @@ def main():
         except ValueError: pass
         else: raise AssertionError("Invalid wall accepted")
         print("SELFTEST OK: dimensiones, volumen, identificadores, rechazo de datos invalidos"); return
-    if a.demo==bool(a.spec): p.error("Seleccione --demo o --spec")
-    spec=DEMO if a.demo else json.loads(a.spec.read_text(encoding="utf-8-sig"))
+    if a.approved_cad:
+        if a.demo or a.spec or a.engine=="freecad": p.error("Use --approved-cad alone")
+        source=a.approved_cad.resolve()
+        if source.parent!=ROOT.resolve() or not re.fullmatch(r"job-[A-Za-z0-9_-]+",source.name): p.error("Proyecto CAD local invalido")
+        if not (source/"cad_review.json").is_file(): p.error("Falta revision CAD")
+        review=json.loads((source/"cad_review.json").read_text(encoding="utf-8"))
+        import hashlib, shutil
+        names=("demo.FCStd","demo.step","cad_meshes.json","cad_mm.tsv","surface_inventory.json")
+        if review.get("state")!="approved_for_visualization" or any(hashlib.sha256((source/n).read_bytes()).hexdigest()!=review.get("sha256",{}).get(n) for n in names): p.error("CAD modificado: nueva revision requerida")
+        spec=json.loads((source/"surface_inventory.json").read_text(encoding="utf-8"))["spec"]
+    else:
+        if a.demo==bool(a.spec): p.error("Seleccione --demo o --spec")
+        spec=DEMO if a.demo else json.loads(a.spec.read_text(encoding="utf-8-sig"))
     pieces,surfaces=build(spec)
     ROOT.mkdir(exist_ok=True); out=pathlib.Path(tempfile.mkdtemp(prefix="architecture-staging-",dir=ROOT))
     report={"units":"m","demo":a.demo,"spec":spec,"surfaces":surfaces,"pieces":pieces,"limitations":["Una planta rectangular","Cubierta plana opcional; sin calculo estructural ni materiales fotograficos","No es plano de construccion"]}
@@ -124,7 +135,9 @@ def main():
     svg=f'<svg xmlns="http://www.w3.org/2000/svg" width="500" height="470" viewBox="0 0 500 470"><rect width="500" height="470" fill="white"/><g font-family="Arial" font-size="13" fill="#173e3b"><text x="20" y="25">EcoBlend - mapa de referencias (frente abajo)</text><rect x="{X}" y="{Y}" width="{W}" height="{D}" fill="#e2f1ee" stroke="#173e3b" stroke-width="3"/><text x="{X+W/2}" y="{Y+D+20}" text-anchor="middle">F01 Frente</text><text x="{X+W/2}" y="{Y-10}" text-anchor="middle">F02 Posterior</text><text x="{X-8}" y="{Y+D/2}" text-anchor="end">F03</text><text x="{X+W+8}" y="{Y+D/2}">F04</text><text x="{X+W/2}" y="{Y+D/2}" text-anchor="middle">P01 Piso / C01 Cubierta</text></g></svg>'
     (out/"surface_map.svg").write_text(svg,encoding="utf-8")
     (out/"interior_plan.svg").write_text(interior_svg(spec,pieces),encoding="utf-8")
-    engines=["freecad"] if a.engine=="freecad" else ["freecad","blender"]; results={}
+    if a.approved_cad:
+        for n in names+("cad_review.json",): shutil.copy2(source/n,out/n)
+    engines=["blender"] if a.approved_cad else ["freecad"] if a.engine=="freecad" else ["freecad","blender"]; results={}
     # CAD geometry is authoritative, including when a visual-only output is requested.
     for engine in engines:
         exe=locate(engine)
@@ -204,6 +217,8 @@ with (out/'cad_mm.tsv').open('w',encoding='utf-8',newline='') as f:
             results["scale"]=False
             (out/"scale.log").write_text("ECO-SCALE not compiled; dimensional acceptance pending",encoding="utf-8")
     if all(results.values()):
+        state="visualized" if results.get("blender") else "cad_ready_for_review"
+        (out/"construction_state.json").write_text(json.dumps(dict(stage=state,engineering_verified=False,parent=source.name if a.approved_cad else None)),encoding="utf-8")
         dest=ROOT/("job-"+out.name.removeprefix("architecture-staging-"))
         if dest.exists(): raise FileExistsError(dest)
         out.rename(dest);out=dest
