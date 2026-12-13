@@ -4,7 +4,7 @@ from pathlib import Path
 import bpy
 out=Path(os.environ["ECO_FACTORY_OUT"])
 data=json.loads((out/"cad_meshes.json").read_text(encoding="utf8"))
-if data["units"]!="mm" or data["fixture"]!="synthetic_not_for_construction":
+if data["units"]!="mm" or data["fixture"] not in ("synthetic_not_for_construction","explicit_schedule_unverified"):
     raise ValueError("Unexpected fixture")
 for name in ("demo.blend","demo.glb","visual_m.tsv"):
     if (out/name).exists():raise FileExistsError(name)
