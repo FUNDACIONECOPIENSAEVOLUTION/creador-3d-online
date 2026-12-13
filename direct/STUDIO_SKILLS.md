@@ -29,6 +29,15 @@ Estado: especificaciones de trabajo, no certificación de capacidades implementa
 9. Exportar BLEND, FCStd/STEP si aplica, GLB en metros, USDZ cuando haya herramienta validada. AR requiere dispositivo compatible y prueba.
 10. Comparar renders con planos y referencias, verificar dimensiones y obtener aprobación.
 
+## Architecture / Reality / Explorer — procedimiento integrado
+- Reutilizar architecture_plus_v092, reality_v092, reality_painter_v092 y gallery_v0916; no crear visores paralelos.
+- Revisar CAD antes de acabados, conservar inventario de superficies e identificadores y revisar referencias si cambia la geometría.
+- Navegación interactiva y render final son entregables diferentes: GLB optimizado para tiempo real, BLEND con materiales y luces para render bajo demanda.
+- El recorrido existente usa colisiones AABB conservadoras en una planta. No certificar tránsito por aberturas, escaleras, exteriores o accesibilidad hasta probar geometría y rutas. No desactivar colisiones para ocultar fallos.
+- Comprobar recorrido con teclado y táctil, salida del modo caminar, cambios de proyecto, memoria, puertas, paredes y revisión de captura. Mantener navegación orbital para otras especialidades.
+- Para iluminación, cámaras y animación reutilizar Blender; añadir perfiles CPU ligeros y render final sin modificar sólidos constructivos. Validar referencias, materiales, exposición y calidad con capturas reales.
+- Publicar revisiones únicamente tras pruebas de geometría, textura y exportación. Marcar las capacidades pendientes como tales.
+
 ## Anatomy
 Inventariar activos existentes, licencia, fuente anatómica, lateralidad, estructura, nivel de detalle y faltantes.
 Usar terminología anatómica normalizada, IDs estables, capas y etiquetas.
