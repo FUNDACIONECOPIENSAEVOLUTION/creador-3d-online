@@ -54,7 +54,7 @@ with (out/"visual_m.tsv").open("x",encoding="utf8",newline="") as f:
             bsdf.inputs["Roughness"].default_value=0.08
             bsdf.inputs["Transmission Weight"].default_value=1.0
             bsdf.inputs["IOR"].default_value=1.45
-        if item.get("component_role") in ("upvc_sheet","upvc_ridge","upvc_flashing","upvc_hip","upvc_valley","upvc_gutter","upvc_gutter_cap","rainwater_downpipe","rainwater_elbow","rainwater_coupling","rainwater_reducer"):
+        if item.get("component_role") in ("upvc_sheet","upvc_ridge","upvc_flashing","upvc_hip","upvc_valley","upvc_gutter","upvc_gutter_cap","upvc_gutter_outlet","rainwater_downpipe","rainwater_elbow","rainwater_coupling","rainwater_reducer"):
             bsdf.inputs["Base Color"].default_value=(0.83,0.85,0.82,1)
             bsdf.inputs["Roughness"].default_value=0.38
         if item.get("component_role") in ("upvc_screw","upvc_nut"):
