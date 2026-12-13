@@ -28,7 +28,39 @@ fn touches_landing(f:&Flight,g:&Box3,end:bool)->bool{
  let landing_face=if positive==end{g.p[axis]}else{g.p[axis]+g.s[axis]};
  coordinate==landing_face && g.p[other]<=f.p[other] && g.p[other]+g.s[other]>=f.p[other]+f.width
 }
+// Expand straight/sloped rail assemblies into the existing TUBE grammar.
+// RAILING id material x1 y1 z1 x2 y2 z2 height max_spacing rail_d rail_wall post_d post_wall rail_ref post_ref
+fn expand_railings(lines:&[String])->Result<Vec<String>,String>{
+ let mut out=Vec::new();let mut assembly_ids=BTreeSet::new();
+ for l in lines{
+ let v:Vec<_>=l.split('\t').collect();
+ if v.first()!=Some(&"RAILING"){out.push(l.clone());continue;}
+ if v.len()!=17||v[1].len()>48||!id(v[1])||!id(v[2])||!id(v[15])||!id(v[16])||!assembly_ids.insert(v[1].to_string()){return Err("invalid railing record".into());}
+ let n=v[3..15].iter().map(|x|x.parse::<f64>().map_err(|_|"invalid railing dimensions")).collect::<Result<Vec<_>,_>>()?;
+ if n.iter().any(|x|!x.is_finite())||n[..6].iter().any(|x|x.abs()>1000000.0){return Err("invalid railing coordinates".into());}
+ let (height,spacing,rd,rt,pd,pt)=(n[6],n[7],n[8],n[9],n[10],n[11]);
+ let horizontal=(n[3]-n[0]).hypot(n[4]-n[1]);
+ if !(100.0..=100000.0).contains(&horizontal)||!(100.0..=5000.0).contains(&height)||!(10.0..=10000.0).contains(&spacing)||rd<=0.0||pd<=0.0||rt<=0.0||pt<=0.0||2.0*rt>=rd||2.0*pt>=pd{return Err("invalid railing section or dimensions".into());}
+ let intervals=(horizontal/spacing).ceil() as usize;
+ if intervals>200||horizontal/(intervals as f64)<pd{return Err("too many or overlapping railing posts".into());}
+ let name=v[1];let mat=v[2];let rail_ref=v[15];let post_ref=v[16];
+ out.push(format!("TUBE\t{name}_Rail\tROUND\t{mat}\t{}\t{}\t{}\t{}\t{}\t{}\t{rd}\t{rd}\t{rt}\t{rail_ref}",n[0],n[1],n[2]+height,n[3],n[4],n[5]+height));
+ for i in 0..=intervals{
+ let f=i as f64/intervals as f64;
+ let x=n[0]+f*(n[3]-n[0]);let y=n[1]+f*(n[4]-n[1]);let z=n[2]+f*(n[5]-n[2]);
+ out.push(format!("TUBE\t{name}_Post{i:03}\tROUND\t{mat}\t{x}\t{y}\t{z}\t{x}\t{y}\t{}\t{pd}\t{pd}\t{pt}\t{post_ref}",z+height));
+ }
+ if out.len()>2000{return Err("expanded record limit exceeded".into());}
+ }
+ for l in &out {let v:Vec<_>=l.split('\t').collect();if v.len()>1&&assembly_ids.contains(v[1]){return Err("railing assembly id collision or unsupported assembly reference".into());}}
+ Ok(out)
+}
 fn validate(lines:&[String])->Result<Vec<String>,String>{
+ let expanded=expand_railings(lines)?;
+ if expanded.len()>2000{return Err("expanded record limit exceeded".into());}
+ validate_expanded(&expanded)
+}
+fn validate_expanded(lines:&[String])->Result<Vec<String>,String>{
  let mut tubes=BTreeSet::<String>::new();let mut links=Vec::<(String,String,String)>::new();let mut linked=BTreeSet::new();let mut flights=BTreeMap::<String,Flight>::new();let mut landings=BTreeMap::<String,Box3>::new();let mut headroom=BTreeMap::<String,i64>::new();let mut stairs=BTreeSet::<String>::new();let mut stair_ends=Vec::<(String,String,i64,i64)>::new();let mut vertical=BTreeSet::new();let mut cuts=BTreeMap::<String,i64>::new();let mut grids=BTreeSet::new();let mut levels=BTreeMap::<String,i64>::new();let mut assignments=BTreeMap::<String,String>::new();let mut structural=BTreeSet::new();let mut boxes=BTreeMap::new();let mut opens:Vec<(String,String,Box3)>=Vec::new();let mut ids=BTreeSet::new();let mut rows=Vec::new();
  for l in lines{
  if l.trim().is_empty()||l.starts_with('#'){continue;}
@@ -160,6 +192,13 @@ fn lines(a:&[&str])->Vec<String>{a.iter().map(|x|x.to_string()).collect()}
 #[test]fn tube_helix(){
  assert!(validate(&lines(&["HELIXTUBE\tH1\tSteel\t0\t0\t0\t1000\t48.3\t2.6\t0\t360\t3000\tCustom"])).is_ok());
  assert!(validate(&lines(&["HELIXTUBE\tH1\tSteel\t0\t0\t0\t1000\t48.3\t2.6\t0\t720\t50\tCustom"])).is_err());
+}
+#[test]fn railing_expansion(){
+ let row="RAILING\tR1\tSteel\t0\t0\t0\t3000\t0\t1500\t1000\t1200\t48.3\t2.6\t40\t2\tCustom\tCustom";
+ let result=validate(&lines(&[row])).unwrap();
+ assert_eq!(result.len(),5);
+ assert!(result.iter().any(|r|r.starts_with("TUBE\tR1_Post003\t")));
+ assert!(validate(&lines(&[row,"TUBE\tR1_Rail\tROUND\tSteel\t0\t0\t0\t0\t0\t1000\t40\t40\t2\tCustom"])).is_err());
 }
 #[test]fn fractional(){assert!(parse_geom(&["0","0","0","1.5","200","2600"]).is_err());}
 }
