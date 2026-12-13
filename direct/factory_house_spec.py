@@ -20,9 +20,11 @@ if r.returncode:
 rows=[s.split("\t") for s in r.stdout.decode("utf8").splitlines()]
 doc=App.newDocument("EcoHouse")
 boxes={}
+roles={}
 for row in rows:
-    if row[0]=="BOX":
+    if row[0] in ("BOX","FOUNDATION","COLUMN","BEAM","SLAB"):
         boxes[row[1]]=(list(map(int,row[2:])),[])
+        roles[row[1]]=row[0].lower() if row[0]!="BOX" else "architecture"
 for row in rows:
     if row[0]=="OPEN":
         boxes[row[2]][1].append(list(map(int,row[3:])))
@@ -47,6 +49,8 @@ for ident,(v,openings) in boxes.items():
     doc.recompute()
     if obj.Name!=ident or obj.Shape.isNull() or not obj.Shape.isValid() or obj.Shape.Volume<=0:
         raise ValueError("Invalid or renamed component: "+ident)
+    obj.addProperty("App::PropertyString","EcoComponentRole","EcoBlend")
+    obj.EcoComponentRole=roles[ident]
     components.append(obj)
 systems={}
 mep_rows=[]
@@ -110,7 +114,7 @@ if systems:
                 volume=0.0 if overlap.isNull() else float(overlap.Volume)
                 if volume>0:
                     center=overlap.CenterOfMass
-                    issues.append(dict(route_id=route.EcoRouteId,cad_id=route.Name,system=route.EcoSystem,host_id=host.Name,status="review_required",overlap_mm3=volume,center_mm=[center.x,center.y,center.z]))
+                    issues.append(dict(route_id=route.EcoRouteId,cad_id=route.Name,system=route.EcoSystem,host_id=host.Name,host_role=roles.get(host.Name,"architecture"),status="review_required",overlap_mm3=volume,center_mm=[center.x,center.y,center.z]))
             except Exception as exc:
                 errors+=1
                 issues.append(dict(route_id=route.EcoRouteId,cad_id=route.Name,system=route.EcoSystem,host_id=host.Name,status="intersection_failed",message=str(exc)[:500]))
@@ -175,7 +179,7 @@ with (out/"quantities.csv").open("x",encoding="utf8",newline="") as f:
     writer=csv.writer(f)
     writer.writerow(["component_id","solid_volume_m3","total_surface_m2","geometry_role"])
     for obj in components:
-        writer.writerow([obj.Name,format(obj.Shape.Volume/1e9,".9f"),format(obj.Shape.Area/1e6,".6f"),"route_envelope_not_material" if obj.Name in systems else "solid"])
+        writer.writerow([obj.Name,format(obj.Shape.Volume/1e9,".9f"),format(obj.Shape.Area/1e6,".6f"),"route_envelope_not_material" if obj.Name in systems else roles.get(obj.Name,"architecture")])
 meshes=[]
 with (out/"cad_mm.tsv").open("x",encoding="utf8",newline="") as f:
     writer=csv.writer(f,delimiter="\t",lineterminator="\n")
@@ -183,5 +187,5 @@ with (out/"cad_mm.tsv").open("x",encoding="utf8",newline="") as f:
         b=obj.Shape.BoundBox
         writer.writerow([obj.Name,b.XMin,b.YMin,b.ZMin,b.XMax,b.YMax,b.ZMax])
         vertices,faces=obj.Shape.tessellate(0.5)
-        meshes.append({"id":obj.Name,"system":systems.get(obj.Name,"architecture"),"vertices_mm":[list(v) for v in vertices],"faces":[list(t) for t in faces]})
+        meshes.append({"id":obj.Name,"system":systems.get(obj.Name,"architecture" if roles.get(obj.Name)=="architecture" else "structure"),"component_role":roles.get(obj.Name,"route_envelope"),"vertices_mm":[list(v) for v in vertices],"faces":[list(t) for t in faces]})
 (out/"cad_meshes.json").write_text(json.dumps({"units":"mm","fixture":"explicit_schedule_unverified","meshes":meshes},allow_nan=False),encoding="utf8")
