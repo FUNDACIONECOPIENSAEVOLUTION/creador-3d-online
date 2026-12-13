@@ -277,6 +277,39 @@ for row in rows:
     plate_rows.append(dict(id=ident,material=material,center_bottom_mm=[x,y,z],width_mm=w,depth_mm=h,thickness_mm=t,hole_diameter_mm=d,hole_count=4,pitch_x_mm=px,pitch_y_mm=py,roll_deg=roll,volume_mm3=shape.Volume,connection_verified=False))
 if plate_rows:
     (out/"anchor_plates.json").write_text(json.dumps(dict(scope="ideal_four_hole_anchor_plates",engineering_verified=False,plates=plate_rows),indent=2,allow_nan=False),encoding="utf8")
+# Simplified fastener solids: no helical threads or certified standard dimensions.
+fastener_rows=[]
+for row in rows:
+    if row[0]!="FASTENER":continue
+    ident,kind,material=row[1:4]
+    x,y,z,d,length,size,height,roll,bore=map(float,row[4:13])
+    def hex_prism(across_flats,h,base_z):
+        rad=across_flats/math.sqrt(3)
+        points=[App.Vector(rad*math.cos(i*math.pi/3),rad*math.sin(i*math.pi/3),base_z) for i in range(6)]
+        return Part.Face(Part.makePolygon(points+[points[0]])).extrude(App.Vector(0,0,h))
+    if kind=="BOLT":
+        shape=Part.makeCylinder(d/2,length).fuse(hex_prism(size,height,length)).removeSplitter()
+        expected=math.pi*d*d*length/4+math.sqrt(3)*size*size*height/2
+    else:
+        blank=hex_prism(size,height,0) if kind=="NUT" else Part.makeCylinder(size/2,height)
+        shape=blank.cut(Part.makeCylinder(bore/2,height+2,App.Vector(0,0,-1)))
+        expected=((math.sqrt(3)*size*size/2 if kind=="NUT" else math.pi*size*size/4)-math.pi*bore*bore/4)*height
+    if shape.isNull() or not shape.isValid() or len(shape.Solids)!=1 or not math.isclose(shape.Volume,expected,rel_tol=1e-7,abs_tol=.01):raise ValueError("Invalid fastener "+ident)
+    shape.rotate(App.Vector(0,0,0),App.Vector(0,0,1),roll)
+    shape.translate(App.Vector(x,y,z))
+    obj=doc.addObject("Part::Feature",ident)
+    obj.Shape=shape
+    if obj.Name!=ident:raise ValueError("Renamed fastener "+ident)
+    for prop,value in (("EcoComponentRole","fastener"),("EcoFastenerKind",kind),("EcoMaterial",material)):
+        obj.addProperty("App::PropertyString",prop,"EcoBlend");setattr(obj,prop,value)
+    for prop,value in (("EcoNominalDiameter",d),("EcoShankLength",length),("EcoOuterSize",size),("EcoHeadHeight",height),("EcoBore",bore)):
+        obj.addProperty("App::PropertyLength",prop,"EcoBlend");setattr(obj,prop,value)
+    roles[ident]="fastener"
+    if ident in assignments:level_groups[assignments[ident]].addObject(obj)
+    components.append(obj)
+    fastener_rows.append(dict(id=ident,kind=kind,material=material,origin_mm=[x,y,z],diameter_mm=d,shank_length_mm=length,outer_size_mm=size,height_mm=height,bore_mm=bore,roll_deg=roll,volume_mm3=shape.Volume,threads_modeled=False,standard_verified=False))
+if fastener_rows:
+    (out/"fasteners.json").write_text(json.dumps(dict(scope="simplified_fastener_geometry",engineering_verified=False,components=fastener_rows),indent=2,allow_nan=False),encoding="utf8")
 # Ideal sharp-corner open sections, not certified rolled products.
 open_profile_rows=[]
 for row in rows:
