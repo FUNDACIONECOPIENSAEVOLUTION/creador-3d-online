@@ -64,6 +64,15 @@ with (out/"visual_m.tsv").open("x",encoding="utf8",newline="") as f:
             bsdf.inputs["Base Color"].default_value=(0.035,0.035,0.035,1)
         elif item.get("component_role")=="upvc_cap":
             bsdf.inputs["Base Color"].default_value=(0.83,0.85,0.82,1)
+        if item.get("finish_srgb") is not None:
+            value=item["finish_srgb"]
+            if not re.fullmatch(r"[0-9A-Fa-f]{6}",value):raise ValueError("Invalid CAD finish color")
+            def linear(c):
+                return c/12.92 if c<=0.04045 else ((c+0.055)/1.055)**2.4
+            rgba=tuple(linear(int(value[i:i+2],16)/255) for i in (0,2,4))+(1.0,)
+            bsdf.inputs["Base Color"].default_value=rgba
+            mat.diffuse_color=rgba
+            obj["eco_finish_srgb"]=value.upper()
         obj.data.materials.append(mat)
         bpy.context.view_layer.update()
         coords=[obj.matrix_world@v.co for v in mesh.vertices]
