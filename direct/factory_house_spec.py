@@ -310,6 +310,59 @@ for row in rows:
     fastener_rows.append(dict(id=ident,kind=kind,material=material,origin_mm=[x,y,z],diameter_mm=d,shank_length_mm=length,outer_size_mm=size,height_mm=height,bore_mm=bore,roll_deg=roll,volume_mm3=shape.Volume,threads_modeled=False,standard_verified=False))
 if fastener_rows:
     (out/"fasteners.json").write_text(json.dumps(dict(scope="simplified_fastener_geometry",engineering_verified=False,components=fastener_rows),indent=2,allow_nan=False),encoding="utf8")
+# UPVC preliminary sheet layout: one sloping plane, trapezoidal ideal ribs.
+roof_rows=[]
+for row in rows:
+    if row[0]!="UPVCROOF":continue
+    ident=row[1]
+    x,y,z,run,rise,span,w,l,sl,el,t,min_slope,rh,rp,cw=map(float,row[2:17])
+    length=math.hypot(run,rise)
+    cols=1+math.ceil(max(0,span-w)/(w-sl))
+    courses=1+math.ceil(max(0,length-l)/(l-el))
+    # Local X is upslope, Y across the roof; thickness along local Z.
+    # Ideal trapezoidal waveform, not a manufacturer's exact mating profile.
+    def profile(u):
+        phase=(u%rp)/rp
+        crest=cw/rp
+        if phase<.25:return rh*phase/.25
+        if phase<.25+crest:return rh
+        if phase<.5+crest:return rh*(.5+crest-phase)/.25
+        return 0.0
+    rotation=App.Rotation(App.Vector(0,1,0),-math.degrees(math.atan2(rise,run)))
+    sheets=[]
+    for j in range(cols):
+        across=j*(w-sl)
+        width=min(w,span-across)
+        for i in range(courses):
+            along=i*(l-el)
+            size=min(l,length-along)
+            if min(width,size)<=0:raise ValueError("Invalid sheet coverage")
+            breaks={0.0,width}
+            for k in range(math.ceil(width/rp)+1):
+                for f in (0,.25,.25+cw/rp,.5+cw/rp):
+                    u=(k+f)*rp
+                    if 0<u<width:breaks.add(u)
+            points=[App.Vector(0,u,profile(u)) for u in sorted(breaks)]
+            outline=points+[p+App.Vector(0,0,t) for p in reversed(points)]
+            shape=Part.Face(Part.makePolygon(outline+[outline[0]])).extrude(App.Vector(size,0,0))
+            if not shape.isValid() or len(shape.Solids)!=1:raise ValueError("Invalid UPVC sheet")
+            # Offset overlapping sheets visually; physical interlocking not solved.
+            shape.translate(App.Vector(along,across,t*((i+j)%2)))
+            shape.Placement=App.Placement(App.Vector(x,y,z),rotation).multiply(shape.Placement)
+            name=f"{ident}_S{j:03}_{i:03}"
+            obj=doc.addObject("Part::Feature",name)
+            if obj.Name!=name:raise ValueError("Sheet ID collision "+name)
+            obj.Shape=shape
+            obj.addProperty("App::PropertyString","EcoComponentRole","EcoBlend");obj.EcoComponentRole="upvc_sheet"
+            roles[name]="upvc_sheet"
+            if ident in assignments:
+                level_groups[assignments[ident]].addObject(obj)
+                assignments[name]=assignments[ident]
+            components.append(obj)
+            sheets.append(dict(id=name,cut_width_mm=width,cut_length_mm=size,stock_width_mm=w,stock_length_mm=l))
+    roof_rows.append(dict(id=ident,run_mm=run,rise_mm=rise,span_mm=span,slope_pct=100*rise/run,slope_length_mm=length,side_lap_mm=sl,end_lap_mm=el,sheet_count=len(sheets),gross_stock_area_mm2=len(sheets)*w*l,roof_area_mm2=span*length,sheets=sheets,profile_model="ideal_trapezoidal_visual",installation_verified=False))
+if roof_rows:
+    (out/"upvc_roofs.json").write_text(json.dumps(dict(scope="preliminary_upvc_sheet_layout",engineering_verified=False,roofs=roof_rows),indent=2,allow_nan=False),encoding="utf8")
 # Ideal sharp-corner open sections, not certified rolled products.
 open_profile_rows=[]
 for row in rows:
