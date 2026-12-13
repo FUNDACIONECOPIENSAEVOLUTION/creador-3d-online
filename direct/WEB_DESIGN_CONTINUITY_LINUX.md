@@ -1,0 +1,24 @@
+# EcoBlend Linux · Contrato de continuidad Web
+     
+ChatGPT Web dirige el diseño y la evaluación; Work apoya código y pruebas. Este documento describe objetivos, no certifica conexiones.
+     
+## Identificación y evidencia
+- Consultar STUDIO_SKILLS.md, OS_PROFILES.md y WORK_WEB_HANDOFF_LINUX.md antes de operar.
+- Seleccionar explícitamente instalación Linux, proyecto y revisión; nunca seleccionar el último proyecto por defecto.
+- Conservar identificadores de componente, nombre, clase, material, dimensiones, coordenadas y orientación cuando estén disponibles.
+- Relacionar cada evidencia visual con proyecto, revisión, cámara y SHA-256. Diferenciar captura WebGL de render Cycles.
+- No publicar modelos, fotografías, identificadores privados, rutas personales ni credenciales.
+     
+## Integraciones pendientes y aceptación
+| Capacidad | Estado | Criterio de aceptación |
+|---|---|---|
+| Catálogo de componentes | ampliar | localizar una pieza por ID, devolver límites mundiales y materiales de la revisión solicitada |
+| EcoRender | verificar | inventariar servicio existente antes de crear adaptador; render de una cámara autorizada mediante Direct Engine |
+| Fotografía por superficie | pendiente | importar imagen local autorizada, rectificar, asignar UV y exportar copia BLEND/GLB coherente |
+| LLM local | pendiente | traducir instrucciones a acciones tipadas del protocolo existente, sin shell arbitrario ni autoaprobación |
+| ECOAGENT | bloqueado | recibir una imagen autorizada con identidad y revisión coincidentes; último error remoto observado HTTP 404 en sondeo SSE |
+     
+## Continuidad
+Cada cambio debe registrar commit, prueba, resultado, limitaciones y siguiente paso. Mantener el registro en GitHub y sincronizar Jira únicamente si está autorizado y disponible. No modificar Windows. No confundir prueba de laboratorio con ejecución en el equipo real. No sustituir el buzón histórico compartido.
+     
+Siguiente acción: verificar actualización local y catálogo; validar identidad y autorización; solicitar evidencia visual de la revisión elegida. Si el transporte falla, conservar resultados y avanzar con pruebas aisladas sin eludir controles.
