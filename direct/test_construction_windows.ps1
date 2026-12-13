@@ -10,6 +10,7 @@ param(
  [switch]$MepRegression,
  [switch]$StructureRegression,
  [switch]$LevelRegression,
+ [switch]$StairRegression,
  [switch]$BimProbeOnly
 )
 $ErrorActionPreference = 'Stop'
@@ -57,6 +58,10 @@ Path(os.environ["ECO_BIM_PROBE_OUT"]).write_text(json.dumps(report,indent=2),enc
 Get-Command cargo -ErrorAction Stop | Out-Null
 New-Item -ItemType Directory -Force -Path $Projects | Out-Null
 $Target = Join-Path $Projects 'rust-target'
+if ($StairRegression) {
+ if ($LevelRegression -or $StructureRegression -or $MepRegression -or $HouseSpec -or $MepSpec -or $ClearanceSpec -or $BimProbeOnly) { throw 'StairRegression uses bundled fixtures only' }
+ $HouseSpec = Join-Path $Direct 'construction_stair_example_mm.tsv'
+}
 if ($LevelRegression) {
  if ($StructureRegression -or $MepRegression -or $HouseSpec -or $MepSpec -or $ClearanceSpec) { throw 'LevelRegression uses bundled fixtures only' }
  $HouseSpec = Join-Path $Direct 'construction_levels_example_mm.tsv'
@@ -169,6 +174,35 @@ if ($LevelRegression) {
   if ($Hash -ne $Found[0].sha256 -or $Hash -ne $Snapshot.sha256.($Filename)) { throw "Elevation hash mismatch: $Name" }
  }
  Write-Host "Multilevel section regression completed: $Root"
+}
+if ($StairRegression) {
+ $New = @(Get-ChildItem -LiteralPath $Projects -Directory -Filter 'job-construction-*' | Where-Object { $_.FullName -notin $Before })
+ if ($New.Count -ne 1) { throw 'Cannot uniquely identify stair regression output' }
+ $Root = $New[0].FullName
+ $Snapshot = Get-Content -LiteralPath (Join-Path $Root 'coordination_snapshot.json') -Raw | ConvertFrom-Json
+ foreach ($Name in @('cad_meshes.json','demo.FCStd','demo.glb','stair_geometry.json','stair_coordination.json','stair_headroom.json')) {
+  $Hash = (Get-FileHash -LiteralPath (Join-Path $Root $Name) -Algorithm SHA256).Hash.ToLowerInvariant()
+  if ($Hash -ne $Snapshot.sha256.($Name)) { throw "Stair snapshot mismatch: $Name" }
+ }
+ $Geometry = Get-Content -LiteralPath (Join-Path $Root 'stair_geometry.json') -Raw | ConvertFrom-Json
+ $Clashes = Get-Content -LiteralPath (Join-Path $Root 'stair_coordination.json') -Raw | ConvertFrom-Json
+ $Headroom = Get-Content -LiteralPath (Join-Path $Root 'stair_headroom.json') -Raw | ConvertFrom-Json
+ if ($Geometry.engineering_verified -ne $false -or $Clashes.engineering_verified -ne $false -or $Headroom.engineering_verified -ne $false -or $Headroom.reference_verified -ne $false) { throw 'Unexpected certification flag' }
+ if (@($Geometry.stairs).Count -ne 2 -or $Headroom.steps_checked -ne 40 -or $Clashes.intersection_errors -ne 0 -or $Headroom.intersection_errors -ne 0) { throw 'Unexpected stair counts or geometry errors' }
+ foreach ($Id in @('Flight1','FlightClear')) {
+  $Found = @($Geometry.stairs | Where-Object { $_.id -eq $Id -and $_.step_count -eq 20 -and $_.height_mm -eq 3000 -and $_.run_mm -eq 5600 -and $_.lower_level -eq 'Lower' -and $_.upper_level -eq 'Upper' })
+  if ($Found.Count -ne 1 -or $Headroom.requirements_mm.($Id) -ne 2000) { throw "Stair metadata mismatch: $Id" }
+ }
+ $Hits = @($Clashes.issues | Where-Object { $_.stair_id -eq 'Flight1' -and $_.host_id -eq 'Obstruction' -and $_.status -eq 'review_required' -and $_.overlap_mm3 -gt 0 })
+ if ($Hits.Count -ne 1 -or $Clashes.issue_count -ne 1) { throw 'Unexpected solid stair intersections' }
+ # Analytic fixture: positive overlap with the slab occurs on treads 15..17.
+ $Expected = @(15,16,17)
+ $Hits = @($Headroom.issues | Where-Object { $_.stair_id -eq 'Flight1' -and $_.host_id -eq 'Obstruction' -and $_.status -eq 'required_envelope_obstructed' -and $_.overlap_mm3 -gt 0 })
+ if ($Hits.Count -ne 3 -or $Headroom.issue_count -ne 3 -or @($Headroom.issues).Count -ne 3) { throw 'Unexpected headroom intersections' }
+ foreach ($Step in $Expected) {
+  if (@($Hits | Where-Object step -eq $Step).Count -ne 1) { throw "Missing obstructed tread: $Step" }
+ }
+ Write-Host "Synthetic stair regression completed (not engineering approval): $Root"
 }
 Write-Host "CAD-first bounds acceptance completed. Reports: $Projects"
 # Does not install or replace EcoBlend, ECOdot, FreeCAD, or Blender.
