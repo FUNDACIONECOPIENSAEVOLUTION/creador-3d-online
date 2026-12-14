@@ -163,6 +163,7 @@ def section(hidden):
           <small>{e(str(result.get('detail','')))}</small>
           <details><summary>Evidencia local</summary><pre>{e(json.dumps(result,ensure_ascii=False,indent=2))}</pre></details></article>""")
     return f"""<section id="integral"><h2>Integral · Linux</h2>
+    <p><a href="http://127.0.0.1:8788/compare" target="ecoblend_compare" rel="noopener">EcoRender Compare · comparar revisiones</a></p>
     <p>Equipo <code>{q.device}</code><br>Protocolo <code>{PROTOCOL}</code> · Cola privada</p>
     <details open><summary>ECOIA · instrucciones en español</summary>
     <p>Seleccione una revisión y escriba una sola operación. Se agrega como pendiente; no inicia el motor.</p>
