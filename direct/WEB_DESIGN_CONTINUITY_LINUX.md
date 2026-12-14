@@ -59,3 +59,8 @@ Siguiente acción: verificar actualización local y catálogo; validar identidad
 - Operador confirmó 4040d77: 20 pruebas Integral OK (4.138 s). Perfiles de calidad y cámara aún requieren render real.
 - Catálogos Prompt Studio: 306+69 referencias; aviso MIT del catálogo principal no acredita derechos individuales de medios ni del catálogo adicional. No ejecutar referencias ni confundirlas con adaptadores funcionales.
 - 3ab9a4e: ECOIA Companion añade plan local mediante Prompt Studio; no autoriza ni ejecuta operaciones. Prueba CLI añadida; pendiente validación ASUS. El clasificador sigue siendo heurístico; no hay entrenamiento LLM ni traducción automática a cola Integral.
+
+## Relevancia de ECOIA
+- Operador confirmó 24 pruebas OK en 152c3ca, pero la consulta de vivienda devolvió referencias irrelevantes por empate de puntuación cero.
+- 5859958: vocabulario bilingüe y filtro de dominio/motor, sin selección automática de coincidencias vacías. Pruebas de regresión añadidas. No es comprensión semántica entrenada; puede omitir referencias pertinentes.
+- prompt_execute.py ya prepara encargos architecture, roof y polygon_frame con especificación explícita y validación del panel histórico. No ejecuta por sí mismo ni sustituye la cola privada Integral Linux. No duplicar adaptador ni publicar encargos privados. Pendiente prueba local y conexión tipada con Integral.
