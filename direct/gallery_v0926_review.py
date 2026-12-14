@@ -66,6 +66,33 @@ def save_review(d):
         fd=os.open(folder/(rid+".json"),os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
         with os.fdopen(fd,"w",encoding="utf-8") as out: json.dump(record,out,ensure_ascii=False)
     return {"id":rid,"status":"pending"}
+def render_evidence(jid,revision):
+    """Read only manifested PNGs for an active, exact model revision."""
+    import hashlib
+    p=project(jid)
+    glb=p/'demo.glb'
+    manifest=p/'manifest.json'
+    if metadata(p).get('state')!='active' or glb.is_symlink() or not glb.is_file() or str(glb.stat().st_mtime_ns)!=revision:
+        raise ValueError('Revisión no disponible')
+    if manifest.is_symlink() or not manifest.is_file() or manifest.stat().st_size>1048576:
+        return {}
+    data=json.loads(manifest.read_text(encoding='utf-8'))
+    if data.get('job')!=jid or data.get('revision')!=revision or data.get('action') not in ('render','integral'):
+        return {}
+    files=data.get('files',{})
+    result={}
+    for name,digest in files.items():
+        if not re.fullmatch(r'[A-Za-z0-9_-]{1,64}\.png',name) or not isinstance(digest,str) or not re.fullmatch(r'[0-9a-f]{64}',digest):
+            continue
+        f=p/name
+        if f.is_symlink() or not f.is_file() or not 24<=f.stat().st_size<=32*1024*1024:
+            continue
+        with f.open('rb') as stream:
+            raw=stream.read(32*1024*1024+1)
+        if len(raw)<=32*1024*1024 and raw.startswith(b'\x89PNG\r\n\x1a\n') and hashlib.sha256(raw).hexdigest()==digest:
+            result[name]=digest
+    return result
+
 class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path=="/api/reviews":
@@ -92,6 +119,28 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get("Host")!="127.0.0.1:8788":
             self.send_error(403); return
         path=urlsplit(self.path).path
+        evidence=re.fullmatch(r"/renders/(job-[A-Za-z0-9_-]+)(?:/([A-Za-z0-9_-]{1,64}\.png))?",path)
+        if evidence:
+            try:
+                jid,name=evidence.groups()
+                revision=parse_qs(urlsplit(self.path).query).get('rev',[''])[0]
+                files=render_evidence(jid,revision)
+                if name:
+                    import hashlib
+                    if name not in files:raise ValueError()
+                    f=project(jid)/name
+                    if f.is_symlink():raise ValueError()
+                    with f.open('rb') as stream:
+                        raw=stream.read(32*1024*1024+1)
+                    if hashlib.sha256(raw).hexdigest()!=files[name]:raise ValueError()
+                    kind='image/png'
+                else:
+                    items=''.join(f'<figure><a href="/renders/{jid}/{n}?rev={revision}"><img loading="lazy" src="/renders/{jid}/{n}?rev={revision}" alt="{n}" width="640"></a><figcaption>{n} · SHA-256 {d}</figcaption></figure>' for n,d in files.items())
+                    raw=('<!doctype html><meta charset="utf-8"><title>EcoBlend · Renders</title><h1>Renders de la revisión</h1><p>'+html.escape(jid)+' · '+html.escape(revision)+'</p><a href="/?job='+jid+'&amp;rev='+revision+'">Volver al modelo</a>'+(items or '<p>No hay renders verificados en esta revisión.</p>')).encode()
+                    kind='text/html; charset=utf-8'
+                self.send_response(200);self.send_header('Content-Type',kind);self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('X-Frame-Options','DENY');self.send_header('Content-Security-Policy',"default-src 'none'; img-src 'self'; frame-ancestors 'none'");self.send_header('Content-Length',str(len(raw)));self.end_headers();self.wfile.write(raw)
+            except (OSError,ValueError,TypeError,AttributeError):self.send_error(404,'Evidencia no disponible')
+            return
         if path=="/api/projects":
             data=json.dumps({"version":"0.9.26-review","projects":catalog()},ensure_ascii=False).encode()
             self.send_response(200);self.send_header("Content-Type","application/json; charset=utf-8");self.send_header("Cache-Control","no-store");self.send_header("Content-Length",str(len(data)));self.end_headers();self.wfile.write(data);return
