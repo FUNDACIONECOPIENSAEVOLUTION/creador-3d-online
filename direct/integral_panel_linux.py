@@ -104,6 +104,11 @@ def submit(get):
         rename_project(q,project,rev,get('label'))
     elif action in ('integral-approve','integral-reject'):
         q.decide(get('id'),get('digest'),action=='integral-approve')
+    elif action=='integral-ecoia':
+        from prompt_execute import interpret_revision_request, enqueue_integral
+        project,rev=selected(get('source'))
+        proposal=interpret_revision_request(get('phrase'),project,rev)
+        enqueue_integral(q,**proposal)
     elif action=='integral-new':
         op=get('operation')
         job={'protocol':PROTOCOL,'action':op,'id':'local-'+secrets.token_hex(10),'device':q.device}
@@ -159,6 +164,13 @@ def section(hidden):
           <details><summary>Evidencia local</summary><pre>{e(json.dumps(result,ensure_ascii=False,indent=2))}</pre></details></article>""")
     return f"""<section id="integral"><h2>Integral · Linux</h2>
     <p>Equipo <code>{q.device}</code><br>Protocolo <code>{PROTOCOL}</code> · Cola privada</p>
+    <details open><summary>ECOIA · instrucciones en español</summary>
+    <p>Seleccione una revisión y escriba una sola operación. Se agrega como pendiente; no inicia el motor.</p>
+    <form method="post">{hidden}<label>Proyecto {select('source')}</label>
+    <p><label>Instrucción <input name="phrase" required maxlength="300" style="width:90%" placeholder="Renderizar fachada en previa"></label></p>
+    <button name="action" value="integral-ecoia">Preparar para revisión</button></form>
+    <p><small>Ejemplos: auditar geometría, revisar modelo, renderizar jardín en media, exportar GLB, generar recorrido.</small></p>
+    </details>
     <form method="post">{hidden}<label>Operación <select name="operation">{options}</select></label>
     <p>Origen {select('source')}</p><p>Referencia de materiales {select('reference')}</p>
     <p>Solo para Render: <label>Calidad <select name="quality"><option value="preview">Previsualización</option><option value="medium">Intermedio</option><option value="final">Final</option></select></label> <label>Cámara <select name="camera"><option value="active">Activa</option><option value="fachada">Fachada</option><option value="jardin">Jardín</option><option value="sala">Sala</option><option value="cocina">Cocina</option><option value="dormitorio">Dormitorio</option><option value="estudio">Estudio</option><option value="bano">Baño</option></select></label></p>
