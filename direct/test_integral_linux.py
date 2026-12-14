@@ -146,6 +146,28 @@ class Integral(unittest.TestCase):
                     ui.submit(lambda key: data.get(key,''))
         self.assertEqual(self.queue.rows(),[])
 
+    def test_render_output_profile(self):
+        import struct
+        job=dict(self.job,action='render',quality='preview',camera='fachada')
+        profile=dict(quality='preview',camera='fachada',active_camera='Vista_fachada',width=640,height=360,samples=12,threads=2,engine='CYCLES CPU')
+        scene={'render_profile':profile}
+        png=self.root/'render.png'
+        header=bytes.fromhex('89504e470d0a1a0a0000000d49484452')
+        png.write_bytes(header+struct.pack('>II',640,360)+b'x'*100)
+        self.assertEqual(runner.render_evidence(self.root,scene,job)['views'],['render'])
+        for key,value in [('active_camera','Vista_sala'),('samples',40),('width',2400)]:
+            with self.subTest(key=key),self.assertRaises(ValueError):
+                runner.render_evidence(self.root,{'render_profile':dict(profile,**{key:value})},job)
+        png.write_bytes(header+struct.pack('>II',640,480)+b'x'*100)
+        with self.assertRaises(ValueError):
+            runner.render_evidence(self.root,scene,job)
+
+    def test_integral_render_requires_seven_views(self):
+        job=dict(self.job,action='integral')
+        profile=dict(quality='preview',camera='active',active_camera='Vista_fachada',width=640,height=360,samples=12,threads=2,engine='CYCLES CPU')
+        with self.assertRaises(ValueError):
+            runner.render_evidence(self.root,{'render_profile':profile,'cameras':{'fachada':{}}},job)
+
     def test_reference_required(self):
         with self.assertRaises(ValueError):
             self.queue.put(dict(self.job,action='materials'))
