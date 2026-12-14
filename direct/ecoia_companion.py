@@ -11,10 +11,21 @@ def db(path):
 TARGETS={"blender":["blender"],"freecad":["flatpak","run","org.freecad.FreeCAD"],"godot":["godot3"],"kicad":["kicad"],"ecoblend":["gtk-launch","ecoblend-integral"]}
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument("action",choices=["status","learn","open","list","forget","test","architecture-rules"])
+    p.add_argument("action",choices=["status","learn","open","list","forget","test","architecture-rules","plan"])
     p.add_argument("phrase",nargs="?")
     p.add_argument("target",nargs="?")
     a=p.parse_args()
+    if a.action=="plan":
+        if not a.phrase: p.error("Indique el encargo de diseño")
+        from prompt_studio import load_catalog, plan
+        try:
+            result=plan(a.phrase,load_catalog(),a.target)
+        except ValueError as exc:
+            p.error(str(exc))
+        result["execution_authorized"]=False
+        result["source_policy"]="reference_only; no external code or media imported"
+        print(json.dumps(result,ensure_ascii=False,indent=2))
+        return
     if a.action=="architecture-rules":
         print(json.dumps(json.loads(pathlib.Path(__file__).with_name("ecoia_architecture_rules.json").read_text(encoding="utf-8")),ensure_ascii=False,indent=2)); return
     if a.action=="test":
