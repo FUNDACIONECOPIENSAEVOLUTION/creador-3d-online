@@ -42,6 +42,46 @@ def validate_glb(out,scene):
     return str(glb.stat().st_mtime_ns)
 
 
+def photographic_metrics(path,width,height):
+    """Decode bounded PNG and report display-referred luminance, not artistic quality."""
+    from PIL import Image
+    if path.is_symlink() or path.stat().st_size>64*1024*1024:
+        raise ValueError('PNG excede límites de auditoría')
+    with Image.open(path) as im:
+        if im.format!='PNG' or im.size!=(width,height):
+            raise ValueError('PNG incompatible')
+        im.verify()
+    with Image.open(path) as im:
+        im.load()
+        rgba=im.convert('RGBA')
+        alpha=rgba.getchannel('A')
+        mask=alpha.point(lambda v:255 if v>=250 else 0)
+        opaque=mask.histogram()[255]
+        total=width*height
+        if not opaque:
+            return {'opaque_fraction':0.0,'warnings':['no_opaque_pixels']}
+        hist=rgba.convert('RGB').convert('L').histogram(mask=mask)
+        mean=sum(i*n for i,n in enumerate(hist))/opaque
+        def percentile(p):
+            count=0
+            for i,n in enumerate(hist):
+                count+=n
+                if count>=opaque*p:
+                    return i
+            return 255
+        dark=sum(hist[:16])/opaque
+        bright=sum(hist[240:])/opaque
+        spread=percentile(.95)-percentile(.05)
+        warnings=[]
+        if dark>.45: warnings.append('large_dark_region')
+        if bright>.25: warnings.append('large_bright_region')
+        if spread<35: warnings.append('low_luminance_contrast')
+        if opaque/total<.95: warnings.append('transparency_excluded')
+        return {'opaque_fraction':round(opaque/total,4),'mean_luma_8bit':round(mean,2),
+                'dark_fraction':round(dark,4),'bright_fraction':round(bright,4),
+                'p05':percentile(.05),'p95':percentile(.95),'contrast_range':spread,
+                'warnings':warnings}
+
 def render_evidence(out,scene,job):
     """Verify PNG header dimensions and requested camera/profile before publication."""
     quality=job.get('quality','preview')
@@ -140,6 +180,10 @@ def execute(job,root,inputs):
                     (out/'recorrido.html').write_text('<!doctype html><meta charset="utf-8"><a href="'+url.replace('&','&amp;')+'&amp;walk=1">Abrir recorrido local de la revisión '+output+'</a>')
             if action in ('integral','render'):
                 receipt['render']=render_evidence(out,scene,job)
+                profile=receipt['render']['profile']
+                metrics={view:photographic_metrics(out/(view+'.png'),profile['width'],profile['height']) for view in receipt['render']['views']}
+                dump(out/'photographic_report.json',{'method':'opaque display-referred 8-bit luma histogram','thresholds':'heuristic, not realism or exposure certification','views':metrics})
+                receipt['render']['photographic_metrics']=metrics
             for k in ('correction','checks','partition_service_crossings'):
                 if k in scene:
                     receipt[k]=scene[k]
