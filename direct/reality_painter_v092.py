@@ -2,7 +2,7 @@
 Run on localhost only. No image upload to external services.
 """
 import os, argparse, pathlib, json, re, tempfile, subprocess, sys, math, hashlib, stat, io
-from PIL import Image, ImageOps, ImageChops
+from PIL import Image, ImageOps, ImageChops, ImageFilter
 from reality_v092 import validate, ROOT, surface_ids
 Image.MAX_IMAGE_PIXELS=30_000_000
 def prepare(path, corners=None, size=(1024,1024)):
@@ -35,6 +35,31 @@ def prepare(path, corners=None, size=(1024,1024)):
             if j!=i:
                 q=A[j][i];A[j]=[a-q*b for a,b in zip(A[j],A[i])]
     return im.transform(size,Image.Transform.PERSPECTIVE,[r[-1] for r in A],Image.Resampling.BICUBIC)
+def photo_normal(image,strength=1.0,tile=False):
+    """Approximate tangent-space detail, not measured physical relief.
+    Use high-pass luminance and limit resolution for older CPUs.
+    """
+    if type(strength) not in (int,float) or not math.isfinite(strength) or not 0<=strength<=4:
+        raise ValueError('Intensidad de relieve inválida')
+    gray=image.convert('L')
+    gray.thumbnail((512,512),Image.Resampling.LANCZOS)
+    low=gray.filter(ImageFilter.GaussianBlur(6))
+    height=ImageChops.subtract(gray,low,scale=1,offset=128)
+    w,h=height.size
+    pixels=height.load()
+    result=bytearray(w*h*3)
+    def bound(i,n):
+        return i%n if tile else max(0,min(n-1,i))
+    for y in range(h):
+        ym,yp=bound(y-1,h),bound(y+1,h)
+        for x in range(w):
+            dx=(pixels[bound(x+1,w),y]-pixels[bound(x-1,w),y])*strength/255
+            dy=(pixels[x,yp]-pixels[x,ym])*strength/255
+            length=math.sqrt(1+dx*dx+dy*dy)
+            i=(y*w+x)*3
+            result[i:i+3]=bytes(round(127.5*(1+v/length)) for v in (-dx,dy,1))
+    return Image.frombytes('RGB',(w,h),bytes(result))
+
 def source_revision(p):
     glb=p/'demo.glb'
     if p.is_symlink() or glb.is_symlink() or not glb.is_file():
@@ -122,6 +147,13 @@ def run(project, manifest, expected_revision=None, expected_inputs=None):
                 total+=weight
             name=side+".png";acc.save(out/name)
             mapping[side]={"image":name,"mode":mode,"repeat_m":entry.get("repeat_m",1),"source":entry["source"],"roughness":entry.get("roughness",.65)}
+            relief=entry.get('relief_strength',0)
+            if type(relief) not in (int,float) or not math.isfinite(relief) or not 0<=relief<=4:
+                raise ValueError('Intensidad de relieve inválida')
+            if relief:
+                normal_name=side+'_normal.png'
+                photo_normal(acc,relief,mode=='tile').save(out/normal_name)
+                mapping[side]['normal']=normal_name
         validate(mapping,out,surface_ids(spec))
         m=out/"mapping.json";m.write_text(json.dumps(mapping),encoding="utf-8")
         check_revision(p,expected_revision)
@@ -167,7 +199,19 @@ def selftest():
         try: input_fingerprints(folder,pathlib.Path(t),refs)
         except ValueError: pass
         else: raise AssertionError('Symlink accepted')
-    print("SELFTEST OK: perspective, revision guard and input fingerprints")
+        flat=photo_normal(Image.new('RGB',(16,16),(80,80,80)),1)
+        assert flat.getpixel((8,8))==(128,128,255)
+        stripes=Image.new('RGB',(32,32))
+        for x in range(32):
+            for y in range(32):
+                stripes.putpixel((x,y),(255,255,255) if x>=16 else (0,0,0))
+        normal=photo_normal(stripes,2)
+        assert normal.getpixel((15,16))[0]<128
+        assert photo_normal(stripes,0).getpixel((15,16))==(128,128,255)
+        try: photo_normal(stripes,5)
+        except ValueError: pass
+        else: raise AssertionError('Invalid relief accepted')
+    print("SELFTEST OK: perspective, revision, fingerprints and photo normals")
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--project");p.add_argument("--manifest",type=pathlib.Path);p.add_argument("--selftest",action="store_true");p.add_argument("--revision");p.add_argument("--fingerprints",type=pathlib.Path);a=p.parse_args()
     if a.selftest:selftest()
