@@ -1,7 +1,7 @@
 """Local Reality Painter: select prepared photographs, rectify and blend, then export.
 Run on localhost only. No image upload to external services.
 """
-import os, argparse, pathlib, json, re, tempfile, subprocess, sys, math
+import os, argparse, pathlib, json, re, tempfile, subprocess, sys, math, hashlib, stat, io
 from PIL import Image, ImageOps, ImageChops
 from reality_v092 import validate, ROOT, surface_ids
 Image.MAX_IMAGE_PIXELS=30_000_000
@@ -45,7 +45,38 @@ def check_revision(p,expected):
     if expected is not None and source_revision(p)!=expected:
         raise ValueError('La revisión cambió; vuelva a seleccionar el proyecto')
 
-def run(project, manifest, expected_revision=None):
+def file_digest(path,limit=1024*1024*1024):
+    if path.is_symlink() or not path.is_file():
+        raise ValueError('Archivo local inválido')
+    h=hashlib.sha256()
+    with path.open('rb') as stream:
+        before=os.fstat(stream.fileno())
+        if not stat.S_ISREG(before.st_mode) or before.st_size>limit:
+            raise ValueError('Archivo fuera del límite local')
+        total=0
+        for chunk in iter(lambda:stream.read(1024*1024),b''):
+            total+=len(chunk)
+            if total>limit: raise ValueError('Archivo fuera del límite local')
+            h.update(chunk)
+        after=os.fstat(stream.fileno())
+    if (before.st_size,before.st_mtime_ns,before.st_ctime_ns)!=(after.st_size,after.st_mtime_ns,after.st_ctime_ns):
+        raise ValueError('Archivo modificado durante lectura')
+    return h.hexdigest()
+
+def input_fingerprints(p,folder,data):
+    if p.is_symlink() or folder.is_symlink():
+        raise ValueError('Carpeta local inválida')
+    models={n:file_digest(p/n) for n in ('demo.blend','demo.glb','surface_inventory.json')}
+    photos={}
+    for entry in data.values():
+        for ref in entry['references']:
+            name=ref['image']
+            if not isinstance(name,str) or pathlib.Path(name).name!=name or pathlib.Path(name).suffix.lower() not in ('.jpg','.jpeg','.png'):
+                raise ValueError('Referencia local inválida')
+            photos[name]=file_digest(folder/name,32*1024*1024)
+    return {'models':models,'photos':photos}
+
+def run(project, manifest, expected_revision=None, expected_inputs=None):
     if not re.fullmatch(r"job-[A-Za-z0-9_-]+",project): raise ValueError("Proyecto invalido")
     p=ROOT/project
     if not p.resolve().is_relative_to(ROOT.resolve()) or not (p/"surface_inventory.json").is_file(): raise ValueError("Proyecto sin inventario")
@@ -53,6 +84,9 @@ def run(project, manifest, expected_revision=None):
     inv=json.loads((p/"surface_inventory.json").read_text(encoding="utf-8"));spec=inv["spec"]
     data=json.loads(manifest.read_text(encoding="utf-8-sig"))
     if not isinstance(data,dict) or not data or set(data)-set(surface_ids(spec)): raise ValueError("Superficies invalidas")
+    inputs=input_fingerprints(p,manifest.parent,data)
+    if expected_inputs is not None and inputs!=expected_inputs:
+        raise ValueError('Los archivos cambiaron desde la autorización local')
     with tempfile.TemporaryDirectory(prefix="ecoblend-painter-") as tmp:
         out=pathlib.Path(tmp);mapping={}
         for side,entry in data.items():
@@ -79,7 +113,11 @@ def run(project, manifest, expected_revision=None):
                 if not f.is_relative_to(manifest.parent.resolve()) or f.suffix.lower() not in (".png",".jpg",".jpeg") or f.stat().st_size>32*1024*1024: raise ValueError("Referencia invalida")
                 weight=ref.get("weight",1)
                 if type(weight) not in (int,float) or not math.isfinite(weight) or not 0<weight<=100: raise ValueError("Peso invalido")
-                im=prepare(f,ref.get("corners"),size)
+                with f.open('rb') as stream:
+                    raw=stream.read(32*1024*1024+1)
+                if len(raw)>32*1024*1024 or hashlib.sha256(raw).hexdigest()!=inputs['photos'][ref['image']]:
+                    raise ValueError('La fotografía cambió')
+                im=prepare(io.BytesIO(raw),ref.get("corners"),size)
                 acc=im if acc is None else Image.blend(acc,im,weight/(total+weight))
                 total+=weight
             name=side+".png";acc.save(out/name)
@@ -87,10 +125,12 @@ def run(project, manifest, expected_revision=None):
         validate(mapping,out,surface_ids(spec))
         m=out/"mapping.json";m.write_text(json.dumps(mapping),encoding="utf-8")
         check_revision(p,expected_revision)
+        if input_fingerprints(p,manifest.parent,data)!=inputs:
+            raise ValueError('Los archivos cambiaron antes de ejecutar Blender')
         proc=subprocess.run([sys.executable,str(pathlib.Path(__file__).with_name("reality_v092.py")),"--project",project,"--mapping",str(m)],check=True,capture_output=True,text=True,timeout=300)
         report=json.loads(proc.stdout.strip().splitlines()[-1]); dest=pathlib.Path(report["folder"])
         if not dest.resolve().is_relative_to(ROOT.resolve()) or not report["ok"]: raise RuntimeError("Exportacion no validada")
-        (dest/"painter_source.json").write_text(json.dumps({"project":project,"revision":expected_revision,"surfaces":list(data)},indent=2),encoding="utf-8")
+        (dest/"painter_source.json").write_text(json.dumps({"project":project,"revision":expected_revision,"surfaces":list(data),"inputs_sha256":inputs},indent=2),encoding="utf-8")
         (dest/"painter_manifest.json").write_text(json.dumps(data,indent=2,ensure_ascii=False),encoding="utf-8")
         print(json.dumps(report))
 def selftest():
@@ -115,9 +155,21 @@ def selftest():
         try: check_revision(folder,'0')
         except ValueError: pass
         else: raise AssertionError('Stale revision accepted')
-    print("SELFTEST OK: perspective, corner ordering, resolution limits and revision guard")
+        (folder/'demo.blend').write_bytes(b'blend')
+        (folder/'surface_inventory.json').write_text('{}')
+        refs={'F01':{'references':[{'image':'test.png'}]}}
+        original=input_fingerprints(folder,pathlib.Path(t),refs)
+        (folder/'demo.blend').write_bytes(b'changed')
+        assert original!=input_fingerprints(folder,pathlib.Path(t),refs)
+        photo=pathlib.Path(t)/'test.png'
+        photo.unlink()
+        photo.symlink_to(folder/'demo.blend')
+        try: input_fingerprints(folder,pathlib.Path(t),refs)
+        except ValueError: pass
+        else: raise AssertionError('Symlink accepted')
+    print("SELFTEST OK: perspective, revision guard and input fingerprints")
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--project");p.add_argument("--manifest",type=pathlib.Path);p.add_argument("--selftest",action="store_true");p.add_argument("--revision");a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("--project");p.add_argument("--manifest",type=pathlib.Path);p.add_argument("--selftest",action="store_true");p.add_argument("--revision");p.add_argument("--fingerprints",type=pathlib.Path);a=p.parse_args()
     if a.selftest:selftest()
-    elif a.project and a.manifest:run(a.project,a.manifest.resolve(),a.revision)
+    elif a.project and a.manifest:run(a.project,a.manifest.resolve(),a.revision,json.loads(a.fingerprints.read_text()) if a.fingerprints else None)
     else:p.error("Use --selftest or --project and --manifest")
