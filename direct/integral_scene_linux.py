@@ -53,6 +53,26 @@ def apply_lighting(preset):
     bg.inputs['Color'].default_value=(*sky,1)
     bg.inputs['Strength'].default_value=strength
     scene.world=world
+    atmosphere='constant'
+    if preset in ('day','sunset','interior'):
+        # Nishita is supported by the Blender 4.x Cycles CPU target.
+        # Disable the procedural solar disk: the existing Sun supplies direct light.
+        sky_node=world.node_tree.nodes.new('ShaderNodeTexSky')
+        sky_node.sky_type='NISHITA'
+        sky_node.sun_disc=False
+        v=Vector(direction).normalized()
+        sky_node.sun_elevation=math.asin(v.z)
+        sky_node.sun_rotation=math.atan2(v.y,v.x)
+        sky_node.altitude=0.2
+        sky_node.air_density=1.0
+        sky_node.dust_density=1.8 if preset=='sunset' else 1.0
+        sky_node.ozone_density=1.0
+        world.node_tree.links.new(sky_node.outputs['Color'],bg.inputs['Color'])
+        bg.inputs['Strength'].default_value={'day':.25,'sunset':.20,'interior':.12}[preset]
+        atmosphere='nishita'
+    scene.view_settings.view_transform='AgX'
+    scene.view_settings.exposure={'day':-.5,'sunset':0.0,'night':0.0,'interior':.5}[preset]
+    scene.view_settings.gamma=1.0
     for obj in list(scene.objects):
         if obj.type!='LIGHT':
             continue
@@ -71,6 +91,7 @@ def apply_lighting(preset):
     scene.collection.objects.link(sun)
     sun['ecoblend_preset_sun']=True
     sun.rotation_euler=(-Vector(direction)).to_track_quat('-Z','Y').to_euler()
+    return {'atmosphere':atmosphere,'view_transform':scene.view_settings.view_transform,'exposure_ev':scene.view_settings.exposure,'sun_elevation_deg':round(math.degrees(math.asin(Vector(direction).normalized().z)),2),'geographic':False}
 
 def bounds():
     b.context.view_layer.update()
@@ -297,8 +318,10 @@ else:
             scene.camera=chosen
         if not scene.camera: raise ValueError('No active camera')
         lighting=spec.get('lighting','original')
-        apply_lighting(lighting)
+        lighting_details=apply_lighting(lighting)
         metadata['render_profile']={'lighting':lighting,'quality':quality,'camera':camera,'active_camera':scene.camera.name,'width':RENDER_PROFILES[quality][0],'height':RENDER_PROFILES[quality][1],'samples':RENDER_PROFILES[quality][2],'threads':2,'engine':'CYCLES CPU','denoising':scene.cycles.use_denoising}
+        if lighting_details is not None:
+            metadata['render_profile']['lighting_details']=lighting_details
     save('scene.json',metadata)
     scene['revision_design']=json.dumps({k:v for k,v in metadata.items() if k not in ('components','revision_id','source','source_revision')})
     for obj in scene.objects:
