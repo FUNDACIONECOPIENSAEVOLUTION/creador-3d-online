@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 from agent_v04 import locate
-from integral_queue_linux import checksum, fingerprints, project_file
+from integral_queue_linux import checksum, fingerprints, project_file, RENDER_PROFILES
 from integral_exports_linux import plan, bim, step
 from studio_material_audit_linux import audit
 
@@ -41,6 +41,32 @@ def validate_glb(out,scene):
     dump(out/'materials_report.json',report)
     return str(glb.stat().st_mtime_ns)
 
+
+def render_evidence(out,scene,job):
+    """Verify PNG header dimensions and requested camera/profile before publication."""
+    quality=job.get('quality','preview')
+    camera=job.get('camera','active')
+    width,height,samples,_=RENDER_PROFILES[quality]
+    profile=scene.get('render_profile',{})
+    expected={'quality':quality,'camera':camera,'width':width,'height':height,'samples':samples,'threads':2,'engine':'CYCLES CPU'}
+    if any(profile.get(k)!=v for k,v in expected.items()):
+        raise ValueError('Perfil de render no coincide con solicitud')
+    if not profile.get('active_camera') or (camera!='active' and profile['active_camera']!='Vista_'+camera):
+        raise ValueError('Cámara de render no coincide')
+    views=list(scene['cameras']) if job['action']=='integral' else ['render']
+    if not views or any(v not in ('render','fachada','jardin','sala','cocina','dormitorio','estudio','bano') for v in views):
+        raise ValueError('Vistas de render inválidas')
+    if job['action']=='integral' and set(views)!={'fachada','jardin','sala','cocina','dormitorio','estudio','bano'}:
+        raise ValueError('Faltan vistas integrales')
+    for view in views:
+        path=out/(view+'.png')
+        if path.is_symlink() or path.stat().st_size<=100:
+            raise ValueError('Render incompleto')
+        with path.open('rb') as f:
+            header=f.read(24)
+        if len(header)!=24 or header[:16]!=bytes.fromhex('89504e470d0a1a0a0000000d49484452') or struct.unpack('>II',header[16:])!=(width,height):
+            raise ValueError('PNG o resolución de render inválida')
+    return {'profile':profile,'views':views,'verification':'PNG header and dimensions'}
 
 def catalog(root):
     rows=[]
@@ -111,9 +137,7 @@ def execute(job,root,inputs):
                 if not receipt['portable']:
                     (out/'recorrido.html').write_text('<!doctype html><meta charset="utf-8"><a href="'+url.replace('&','&amp;')+'&amp;walk=1">Abrir recorrido local de la revisión '+output+'</a>')
             if action in ('integral','render'):
-                views=list(scene['cameras']) if action=='integral' else ['render']
-                if not all((out/(view+'.png')).stat().st_size>100 for view in views):
-                    raise ValueError('Render incompleto')
+                receipt['render']=render_evidence(out,scene,job)
             for k in ('correction','checks','partition_service_crossings'):
                 if k in scene:
                     receipt[k]=scene[k]
