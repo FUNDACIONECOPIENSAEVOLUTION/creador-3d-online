@@ -53,3 +53,9 @@ Siguiente acción: verificar actualización local y catálogo; validar identidad
 - SELFTEST de normales confirmado en ASUS, aecd8d3.
 - 3847a3b y fa97518: rugosidad base y variación aproximada por contraste local, 512 px máximo, opcional y desactivada por defecto. No es medición óptica. Nuevos casos sintéticos pendientes.
 - Exportación Reality exige presencia de slots normal y metallicRoughness cuando se solicitaron; no prueba todavía calidad ni correspondencia visual del mapa. Falta ensayo real Blender/GLB y revisión de Casa 48. Los modelos originales siguen intactos.
+
+## Validación PBR, render y planificación ECOIA
+- Operador confirmó 9551886: prueba real Blender, F01/P01, seis imágenes incrustadas, ningún mapa solicitado faltante, BLEND reabierto, originales conservados.
+- Operador confirmó 4040d77: 20 pruebas Integral OK (4.138 s). Perfiles de calidad y cámara aún requieren render real.
+- Catálogos Prompt Studio: 306+69 referencias; aviso MIT del catálogo principal no acredita derechos individuales de medios ni del catálogo adicional. No ejecutar referencias ni confundirlas con adaptadores funcionales.
+- 3ab9a4e: ECOIA Companion añade plan local mediante Prompt Studio; no autoriza ni ejecuta operaciones. Prueba CLI añadida; pendiente validación ASUS. El clasificador sigue siendo heurístico; no hay entrenamiento LLM ni traducción automática a cola Integral.
