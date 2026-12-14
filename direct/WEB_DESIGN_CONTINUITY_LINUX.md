@@ -48,3 +48,8 @@ Siguiente acción: verificar actualización local y catálogo; validar identidad
 - Operador confirmó SELFTEST OK en 4a00a23: perspectiva, revisión y huellas de entrada.
 - f0a9cba: normales tangenciales aproximadas desde luminancia de alta frecuencia, máximo 512 px, intensidad 0–4, desactivado por defecto. Reutiliza el soporte normal del motor Reality. No representa relieve físico medido; sombras pueden producir artefactos.
 - Panel añade control por superficie. Pruebas sintéticas nuevas pendientes en ASUS; falta prueba de exportación BLEND/GLB y evaluación visual. No se añadió rugosidad derivada ni se modificaron originales.
+
+## Rugosidad y comprobación PBR
+- SELFTEST de normales confirmado en ASUS, aecd8d3.
+- 3847a3b y fa97518: rugosidad base y variación aproximada por contraste local, 512 px máximo, opcional y desactivada por defecto. No es medición óptica. Nuevos casos sintéticos pendientes.
+- Exportación Reality exige presencia de slots normal y metallicRoughness cuando se solicitaron; no prueba todavía calidad ni correspondencia visual del mapa. Falta ensayo real Blender/GLB y revisión de Casa 48. Los modelos originales siguen intactos.
