@@ -43,3 +43,8 @@ Siguiente acción: verificar actualización local y catálogo; validar identidad
 - Operador confirmó SELFTEST OK de Reality Painter en f33fb32 (perspectiva, esquinas y resolución).
 - 1aec98a y f2e9ede: el panel transmite la revisión GLB seleccionada, el preparador la comprueba antes de procesar y antes de invocar el motor; la salida registra proyecto, revisión y superficies. Se añadió prueba de revisión obsoleta. Pendiente ejecución en ASUS.
 - Limitaciones: revisión basada en mtime GLB, no huella integral de BLEND, inventario y fotos; queda pendiente copia de entradas y comprobación de integridad de todos los activos, integración con cola Integral y ensayo visual. La CLI anterior conserva compatibilidad sin revisión explícita. No se modificaron modelos privados.
+
+## Detalle fotográfico
+- Operador confirmó SELFTEST OK en 4a00a23: perspectiva, revisión y huellas de entrada.
+- f0a9cba: normales tangenciales aproximadas desde luminancia de alta frecuencia, máximo 512 px, intensidad 0–4, desactivado por defecto. Reutiliza el soporte normal del motor Reality. No representa relieve físico medido; sombras pueden producir artefactos.
+- Panel añade control por superficie. Pruebas sintéticas nuevas pendientes en ASUS; falta prueba de exportación BLEND/GLB y evaluación visual. No se añadió rugosidad derivada ni se modificaron originales.
