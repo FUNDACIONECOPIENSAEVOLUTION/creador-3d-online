@@ -25,6 +25,7 @@ PROTOCOL='ecoblend.linux/1'
 # Width, height, samples, bounce limit; legacy preview remains unchanged.
 RENDER_PROFILES={'preview':(640,360,12,4),'medium':(1400,788,40,6),'final':(2400,1350,96,8)}
 RENDER_CAMERAS=('active','fachada','jardin','sala','cocina','dormitorio','estudio','bano')
+RENDER_LIGHTING=('original','day','sunset','night','interior')
 
 
 def installation(root=None):
@@ -75,6 +76,9 @@ def validate(job,device):
         if not re.fullmatch('[a-fA-F0-9]{6}',job.get('color','')) or not re.fullmatch(r'[\w .-]{1,100}',job.get('piece','')):
             raise ValueError('Pieza o color inválido')
     if job['action']=='render':
+        if 'lighting' in job:
+            fields.add('lighting')
+            if job['lighting'] not in RENDER_LIGHTING: raise ValueError('Iluminación inválida')
         if 'quality' in job:
             fields.add('quality')
             if job['quality'] not in RENDER_PROFILES: raise ValueError('Calidad inválida')
