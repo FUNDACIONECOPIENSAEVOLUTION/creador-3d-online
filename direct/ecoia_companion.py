@@ -11,10 +11,21 @@ def db(path):
 TARGETS={"blender":["blender"],"freecad":["flatpak","run","org.freecad.FreeCAD"],"godot":["godot3"],"kicad":["kicad"],"ecoblend":["gtk-launch","ecoblend-integral"]}
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument("action",choices=["status","learn","open","list","forget","test","architecture-rules","plan","queue"])
+    p.add_argument("action",choices=["status","learn","open","list","forget","test","architecture-rules","plan","queue","interpret"])
     p.add_argument("phrase",nargs="?")
     p.add_argument("target",nargs="?")
     a=p.parse_args()
+    if a.action=="interpret":
+        if not a.phrase or not a.target: p.error("Indique instrucción y proyecto@revisión")
+        try:
+            project,sep,revision=a.target.partition("@")
+            if not sep: raise ValueError("Falta revisión explícita")
+            from prompt_execute import interpret_revision_request
+            result=interpret_revision_request(a.phrase,project,revision)
+        except (ValueError,TypeError) as exc:
+            p.error(str(exc))
+        print(json.dumps({"proposal":result,"execution_authorized":False},ensure_ascii=False))
+        return
     if a.action=="queue":
         if not a.phrase or a.target is not None: p.error("Indique un objeto JSON con acción, proyecto, revisión y opciones")
         try:
