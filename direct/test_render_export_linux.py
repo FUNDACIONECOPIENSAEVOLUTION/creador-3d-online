@@ -114,9 +114,15 @@ print('ECOBLEND_ATMOSPHERE_OK')
             deviation=max(ImageStat.Stat(image.convert('RGB')).stddev)
             assert deviation>2, 'Blank or near-uniform render'
         assert manifest['files']['render.png']==checksum(dest/'render.png')
+        photo=json.loads((dest/'photographic_report.json').read_text())
+        metrics=photo['views']['render']
+        assert metrics==manifest['render']['photographic_metrics']['render']
+        assert metrics['opaque_fraction']>0
+        assert 0<=metrics['mean_luma_8bit']<=255
+        assert manifest['files']['photographic_report.json']==checksum(dest/'photographic_report.json')
         assert before=={n:checksum(src/n) for n in before}
         assert (dest.name,receipt['revision']) in catalog(root)
-        print(json.dumps({'ok':True,'lighting':lighting,'atmosphere':profile.get('lighting_details',{}),'camera':profile['active_camera'],'resolution':[640,360],'samples':profile['samples'],'cpu_threads':profile['threads'],'png_decoded':True,'nonuniform_pixels':True,'originals_preserved':True,'isolated':True}))
+        print(json.dumps({'ok':True,'lighting':lighting,'atmosphere':profile.get('lighting_details',{}),'camera':profile['active_camera'],'resolution':[640,360],'samples':profile['samples'],'cpu_threads':profile['threads'],'photographic_metrics':metrics,'png_decoded':True,'nonuniform_pixels':True,'originals_preserved':True,'isolated':True}))
 
 if __name__=='__main__':
     import argparse
