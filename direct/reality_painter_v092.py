@@ -60,6 +60,16 @@ def photo_normal(image,strength=1.0,tile=False):
             result[i:i+3]=bytes(round(127.5*(1+v/length)) for v in (-dx,dy,1))
     return Image.frombytes('RGB',(w,h),bytes(result))
 
+def photo_roughness(image,base=.65,variation=.15):
+    """Artist-controlled roughness proxy; not a measured optical property."""
+    if any(type(v) not in (int,float) or not math.isfinite(v) or not 0<=v<=1 for v in (base,variation)):
+        raise ValueError('Rugosidad o variación inválida')
+    gray=image.convert('L')
+    gray.thumbnail((512,512),Image.Resampling.LANCZOS)
+    detail=ImageChops.difference(gray,gray.filter(ImageFilter.GaussianBlur(6)))
+    lut=[round(255*max(0,min(1,base+variation*min(1,i/64)))) for i in range(256)]
+    return detail.point(lut).convert('RGB')
+
 def source_revision(p):
     glb=p/'demo.glb'
     if p.is_symlink() or glb.is_symlink() or not glb.is_file():
@@ -154,6 +164,13 @@ def run(project, manifest, expected_revision=None, expected_inputs=None):
                 normal_name=side+'_normal.png'
                 photo_normal(acc,relief,mode=='tile').save(out/normal_name)
                 mapping[side]['normal']=normal_name
+            variation=entry.get('roughness_variation',0)
+            if type(variation) not in (int,float) or not math.isfinite(variation) or not 0<=variation<=1:
+                raise ValueError('Variación de rugosidad inválida')
+            if variation:
+                rough_name=side+'_roughness.png'
+                photo_roughness(acc,mapping[side]['roughness'],variation).save(out/rough_name)
+                mapping[side]['roughness_map']=rough_name
         validate(mapping,out,surface_ids(spec))
         m=out/"mapping.json";m.write_text(json.dumps(mapping),encoding="utf-8")
         check_revision(p,expected_revision)
@@ -211,7 +228,15 @@ def selftest():
         try: photo_normal(stripes,5)
         except ValueError: pass
         else: raise AssertionError('Invalid relief accepted')
-    print("SELFTEST OK: perspective, revision, fingerprints and photo normals")
+        rough=photo_roughness(Image.new('RGB',(16,16),(80,80,80)),.5,.2)
+        assert rough.getpixel((8,8))==(128,128,128)
+        assert photo_roughness(stripes,.5,.3).getpixel((15,16))[0]>128
+        assert photo_roughness(stripes,.5,0).getpixel((15,16))==(128,128,128)
+        assert photo_roughness(stripes,1,1).getpixel((15,16))==(255,255,255)
+        try: photo_roughness(stripes,.5,float('nan'))
+        except ValueError: pass
+        else: raise AssertionError('Invalid roughness accepted')
+    print("SELFTEST OK: perspective, revision, fingerprints, normals and roughness")
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--project");p.add_argument("--manifest",type=pathlib.Path);p.add_argument("--selftest",action="store_true");p.add_argument("--revision");p.add_argument("--fingerprints",type=pathlib.Path);a=p.parse_args()
     if a.selftest:selftest()
