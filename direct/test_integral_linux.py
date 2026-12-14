@@ -49,6 +49,27 @@ class Integral(unittest.TestCase):
         self.assertEqual(self.blend.read_bytes(),b'original')
         self.assertEqual(self.glb.read_bytes(),b'glb')
 
+    def test_render_evidence_revision_and_hash(self):
+        import hashlib
+        import gallery_v0926_review as gallery
+        jid=self.job['project']
+        rev=self.job['revision']
+        folder=self.root/jid
+        png=folder/'render.png'
+        raw=b'\x89PNG\r\n\x1a\n'+b'x'*32
+        png.write_bytes(raw)
+        digest=hashlib.sha256(raw).hexdigest()
+        (folder/'manifest.json').write_text(json.dumps(dict(job=jid,revision=rev,action='render',files={'render.png':digest})))
+        with patch.object(gallery,'ROOT',self.root):
+            self.assertEqual(gallery.render_evidence(jid,rev),{'render.png':digest})
+            with self.assertRaises(ValueError):
+                gallery.render_evidence(jid,'1')
+            png.write_bytes(raw+b'changed')
+            self.assertEqual(gallery.render_evidence(jid,rev),{})
+            png.unlink()
+            png.symlink_to(self.blend)
+            self.assertEqual(gallery.render_evidence(jid,rev),{})
+
     def test_identity(self):
         self.assertEqual(self.device,api.installation(self.state))
         self.assertNotEqual(self.device,api.installation(self.root/'elsewhere'))
