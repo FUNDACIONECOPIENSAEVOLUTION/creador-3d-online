@@ -22,6 +22,9 @@ REV=re.compile(r'[0-9]{1,30}')
 ID=re.compile(r'[a-zA-Z0-9_-]{1,96}')
 DEVICE=re.compile(r'linux-[0-9a-f]{32}')
 PROTOCOL='ecoblend.linux/1'
+# Width, height, samples, bounce limit; legacy preview remains unchanged.
+RENDER_PROFILES={'preview':(640,360,12,4),'medium':(1400,788,40,6),'final':(2400,1350,96,8)}
+RENDER_CAMERAS=('active','fachada','jardin','sala','cocina','dormitorio','estudio','bano')
 
 
 def installation(root=None):
@@ -71,6 +74,13 @@ def validate(job,device):
         fields.update(('color','piece'))
         if not re.fullmatch('[a-fA-F0-9]{6}',job.get('color','')) or not re.fullmatch(r'[\w .-]{1,100}',job.get('piece','')):
             raise ValueError('Pieza o color inválido')
+    if job['action']=='render':
+        if 'quality' in job:
+            fields.add('quality')
+            if job['quality'] not in RENDER_PROFILES: raise ValueError('Calidad inválida')
+        if 'camera' in job:
+            fields.add('camera')
+            if job['camera'] not in RENDER_CAMERAS: raise ValueError('Cámara inválida')
     if set(job)!=fields:
         raise ValueError('Campos inesperados')
     return job
