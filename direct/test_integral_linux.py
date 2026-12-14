@@ -168,6 +168,15 @@ class Integral(unittest.TestCase):
         with self.assertRaises(ValueError):
             runner.render_evidence(self.root,{'render_profile':profile,'cameras':{'fachada':{}}},job)
 
+    def test_render_lighting_contract(self):
+        job=dict(self.job,action='render')
+        for preset in api.RENDER_LIGHTING:
+            proposal=dict(job,lighting=preset)
+            self.assertEqual(api.validate(proposal,self.device),proposal)
+        for proposal in (dict(job,lighting='custom'),dict(self.job,lighting='day')):
+            with self.assertRaises(ValueError):
+                api.validate(proposal,self.device)
+
     def test_reference_required(self):
         with self.assertRaises(ValueError):
             self.queue.put(dict(self.job,action='materials'))
