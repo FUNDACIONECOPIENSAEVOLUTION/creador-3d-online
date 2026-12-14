@@ -69,3 +69,8 @@ Siguiente acción: verificar actualización local y catálogo; validar identidad
 - Operador confirmó 26 pruebas OK en c9fd793 (5.280 s) y referencias de arquitectura pertinentes para la consulta en español.
 - 6879a66 amplía prompt_execute con propuestas Integral tipadas para proyectos existentes, revisión explícita, catálogo vigente y opciones permitidas. No sustituye los adaptadores de geometría nueva.
 - 0ef5941 añade comando ECOIA queue con JSON explícito. No infiere acción, proyecto ni consentimiento; inserta solicitudes pendientes y conserva la autorización del panel. Dos pruebas de regresión añadidas; pendientes en ASUS. No se envían encargos privados a GitHub ni se inicia Blender por esta interfaz sin aprobación.
+
+## ECOIA en panel web Linux
+- Operador confirmó de0bc4e: 28 pruebas OK; c558fbf: 31 pruebas OK (4.812 s).
+- 3e657b7 integra el intérprete existente en Integral, con selector de revisión y campo de instrucciones en español. La propuesta queda pendiente; reutiliza POST protegido y autorización de la cola. No añade procesos ni puertos.
+- Dos pruebas de regresión del formulario añadidas; requieren validación en ASUS y reinicio normal del panel cuando no existan tareas activas. No se ha probado interacción de navegador real ni voz. No se modifican proyectos ni rama Windows.
