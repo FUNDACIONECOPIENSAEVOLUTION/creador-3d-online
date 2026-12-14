@@ -3,6 +3,7 @@ import html,json,pathlib,re,secrets,threading,subprocess,sys,webbrowser,os
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import parse_qs,urlsplit
 from reality_v092 import ROOT,surface_ids
+from reality_painter_v092 import source_revision,check_revision
 def ids(p):
     return surface_ids(json.loads((p/'surface_inventory.json').read_text(encoding='utf-8'))['spec'])
 TOKEN=secrets.token_urlsafe(32)
@@ -17,9 +18,9 @@ def references(p):
     d=p/"photo_references";d.mkdir(exist_ok=True)
     if not d.resolve().is_relative_to(p.resolve()):raise ValueError("Carpeta invalida")
     return d
-def worker(j,m):
+def worker(j,m,revision):
     try:
-        r=subprocess.run([sys.executable,str(pathlib.Path(__file__).with_name("reality_painter_v092.py")),"--project",j,"--manifest",str(m)],capture_output=True,text=True,timeout=360)
+        r=subprocess.run([sys.executable,str(pathlib.Path(__file__).with_name("reality_painter_v092.py")),"--project",j,"--manifest",str(m),"--revision",revision],capture_output=True,text=True,timeout=360)
         STATE.update(status="Completado" if r.returncode==0 else "Error",log=(r.stdout+r.stderr)[-12000:])
     except Exception as e:STATE.update(status="Error",log=str(e))
     finally:LOCK.release()
@@ -43,13 +44,13 @@ class Handler(BaseHTTPRequestHandler):
         fields=""
         if j:
             try:
-                p=project(j);d=references(p)
+                p=project(j);revision=source_revision(p);d=references(p)
                 files=[f.name for f in d.iterdir() if f.is_file() and f.suffix.lower() in (".png",".jpg",".jpeg") and f.resolve().is_relative_to(d.resolve())]
                 labels={"F01":"Frente","F02":"Posterior","F03":"Izquierda","F04":"Derecha","P01":"Piso","C01":"Cubierta","C01-IN":"Cielo raso"}
                 for side in ids(p):
                     choices="".join(f'<option value="{e(n,quote=True)}">{e(n)}</option>' for n in sorted(files))
                     fields+=f'<fieldset><legend>{side} · {labels.get(side,'Piso de ambiente' if side.endswith('-P') else 'Cara interior')}</legend><label>Imagenes alineadas (Ctrl para varias)<select name="{side}" multiple size="4">{choices}</select></label><label>Procedencia<select name="{side}_source"><option value="photo">Foto</option><option value="ai">IA</option><option value="synthetic">Sintetica</option></select></label><label>Modo<select name="{side}_mode"><option value="facade">Imagen completa</option><option value="tile">Repetible</option></select></label><label>Repeticion (m)<input name="{side}_repeat" type="number" value="1" min=".05" max="100" step=".05"></label><label>Esquinas opcionales TL TR BR BL (JSON 0-1; una imagen)<input name="{side}_corners" placeholder="[[0,0],[1,0],[1,1],[0,1]]"></label></fieldset>'
-                fields=f'<p>Guarde fotos JPG/PNG en esta carpeta local y actualice:</p><pre>{e(str(d))}</pre><form method="post"><input type="hidden" name="token" value="{TOKEN}"><input type="hidden" name="project" value="{e(j)}">{fields}<button>Aplicar y generar nueva version</button></form>'
+                fields=f'<p>Guarde fotos JPG/PNG en esta carpeta local y actualice:</p><pre>{e(str(d))}</pre><form method="post"><input type="hidden" name="token" value="{TOKEN}"><input type="hidden" name="project" value="{e(j)}"><input type="hidden" name="revision" value="{revision}"><p>Revisión: {revision}</p>{fields}<button>Aplicar y generar nueva version</button></form>'
             except ValueError:fields="<p>Seleccione un proyecto valido</p>"
         self.reply(f"""<!doctype html><html lang="es"><meta charset="utf-8"><title>Reality Painter</title><style>body{{font:16px system-ui;background:#101923;color:#edf5f8;max-width:1100px;margin:30px auto;padding:20px}}fieldset{{border:1px solid #405565;margin:12px 0;padding:14px;border-radius:8px;display:flex;gap:12px;flex-wrap:wrap}}label{{display:flex;flex-direction:column;gap:5px}}select,input,button{{padding:8px}}button{{background:#36b8a0;border:0;border-radius:6px;margin:10px 0}}a{{color:#8ee}}pre{{white-space:pre-wrap;overflow-wrap:anywhere}}</style><h1>EcoBlend Reality Painter v0.9.2</h1><p>Fotografias locales · Proyeccion UV · Nueva version editable</p><a href="http://127.0.0.1:8788/">Visor 3D</a> · <a href="http://127.0.0.1:8787/">Control</a><form method="get"><select name="project">{opts}</select><button>Seleccionar / actualizar</button></form>{fields}<h2>{e(STATE['status'])}</h2><pre>{e(STATE['log'])}</pre><p>Recargue para consultar resultados. No se generan imagenes IA automaticamente. Las referencias multiples deben estar alineadas.</p></html>""")
     def do_POST(self):
@@ -59,7 +60,7 @@ class Handler(BaseHTTPRequestHandler):
             if not 0<n<=32768:raise ValueError("Solicitud invalida")
             d=parse_qs(self.rfile.read(n).decode());g=lambda k,v="":d.get(k,[v])[0]
             if not secrets.compare_digest(g("token"),TOKEN):return self.reply("Token invalido",403)
-            j=g("project");p=project(j);folder=references(p);manifest={}
+            j=g("project");p=project(j);revision=g("revision");check_revision(p,revision);folder=references(p);manifest={}
             for side in ids(p):
                 selected=d.get(side,[])
                 if not selected:continue
@@ -79,7 +80,7 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 m=folder/("manifest-"+secrets.token_hex(8)+".json");m.write_text(json.dumps(manifest,indent=2),encoding="utf-8")
                 STATE.update(status="Ejecutando",log="")
-                threading.Thread(target=worker,args=(j,m),daemon=True).start()
+                threading.Thread(target=worker,args=(j,m,revision),daemon=True).start()
             except Exception:LOCK.release();raise
             self.send_response(303);self.send_header("Location","/?project="+j);self.end_headers()
         except Exception as e:return self.reply(html.escape(str(e))+' <a href="/">Volver</a>',400)
