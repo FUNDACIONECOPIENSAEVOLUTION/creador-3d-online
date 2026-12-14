@@ -27,3 +27,9 @@ Siguiente acción: verificar actualización local y catálogo; validar identidad
 - Commit bf4dc1a: nombres privados editables, fecha GLB, formatos detectados, enlace con revisión exacta y selectores con nombre. El API anterior conserva su contrato.
 - Se agregó una prueba de regresión para persistencia, escape HTML, revisión obsoleta y conservación de originales. Pendiente ejecutar en ASUS; no se declara validación funcional.
 - Pendiente: miniaturas, categorías, inventario de componentes y comprobación de EcoRender. No publicar nombres privados.
+
+## Inspector y galería de renders
+- 27e11de: búsqueda de piezas, foco de cámara y ficha de componente ligada a revisión. Descarga local confirmada; inspección visual pendiente.
+- 59a1d67 y 6d07fb3: galería local de PNG registrados en manifiesto de revisión y verificación SHA-256. No publica archivos ni concede permiso remoto. Solo revisiones con manifiesto render/integral.
+- e01e9bb: prueba de revisión obsoleta, alteración de PNG y enlaces simbólicos. Pendiente ejecución. Las 18 pruebas anteriores pasaron en ASUS; no incluyen esta nueva prueba.
+- EcoRender como servicio independiente y devolución remota siguen pendientes de verificar.
