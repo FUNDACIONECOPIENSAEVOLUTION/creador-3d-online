@@ -1,4 +1,8 @@
 import unittest
+import json
+import subprocess
+import sys
+from pathlib import Path
 from prompt_studio import load_catalog, plan
 class PromptStudioTests(unittest.TestCase):
     def test_catalog(self):
@@ -12,6 +16,15 @@ class PromptStudioTests(unittest.TestCase):
             self.assertEqual(p["engine"],e["engine"])
             self.assertEqual(p["references"][0]["id"],e["id"])
             self.assertEqual(p["status"],"planned")
+    def test_ecoia_plan(self):
+        script=Path(__file__).with_name("ecoia_companion.py")
+        result=subprocess.run([sys.executable,str(script),"plan","Diseñar pieza CAD paramétrica"],capture_output=True,text=True,check=True,timeout=15)
+        data=json.loads(result.stdout)
+        self.assertEqual(data["engine"],"freecad")
+        self.assertEqual(data["status"],"planned")
+        self.assertIs(data["execution_authorized"],False)
+        self.assertTrue(all(e["reference_only"] for e in data["references"]))
+
     def test_unknown(self):
         with self.assertRaises(ValueError):
             plan("Crear modelo",load_catalog(),"unknown")
