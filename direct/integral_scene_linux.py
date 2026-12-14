@@ -11,7 +11,7 @@ from mathutils import Vector,Matrix
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
 from integral_rules_linux import layer, partitions, circulation, correction_loop
-from integral_queue_linux import RENDER_PROFILES, RENDER_CAMERAS
+from integral_queue_linux import RENDER_PROFILES, RENDER_CAMERAS, RENDER_LIGHTING
 from studio_mesh_audit import audit
 from coord48 import brief, networks, segments, conflicts, build
 
@@ -33,6 +33,44 @@ scene.cycles.use_denoising=bool(getattr(__import__('_cycles'),'with_openimageden
 def save(name,value):
     (out/name).write_text(json.dumps(value,ensure_ascii=False,allow_nan=False),encoding='utf-8')
 
+
+def apply_lighting(preset):
+    # Artistic local-axis lighting, not a geographic solar simulation.
+    if preset not in RENDER_LIGHTING:
+        raise ValueError('Unsupported lighting profile')
+    if preset=='original':
+        return
+    settings={
+        'day':((.65,.78,1),.40,2.5,(1,.94,.84),(.6,-.8,1.4),.35),
+        'sunset':((.38,.48,.75),.22,1.8,(1,.58,.28),(.9,-1,.25),.65),
+        'night':((.14,.22,.48),.10,.08,(.45,.58,1),(.6,-.8,1),1.0),
+        'interior':((.65,.75,1),.18,.35,(1,.88,.72),(.6,-.8,1.4),1.0),
+    }
+    sky,strength,energy,color,direction,lamp_scale=settings[preset]
+    world=b.data.worlds.new('EcoBlend '+preset)
+    world.use_nodes=True
+    bg=world.node_tree.nodes.get('Background')
+    bg.inputs['Color'].default_value=(*sky,1)
+    bg.inputs['Strength'].default_value=strength
+    scene.world=world
+    for obj in list(scene.objects):
+        if obj.type!='LIGHT':
+            continue
+        if obj.get('ecoblend_preset_sun'):
+            b.data.objects.remove(obj,do_unlink=True)
+            continue
+        obj.data=obj.data.copy()
+        base=float(obj.get('ecoblend_original_energy',obj.data.energy))
+        obj['ecoblend_original_energy']=base
+        obj.data.energy=0 if obj.data.type=='SUN' else base*lamp_scale
+    lamp=b.data.lights.new('EcoBlend preset sun','SUN')
+    lamp.energy=energy
+    lamp.color=color
+    lamp.angle=math.radians(2 if preset=='sunset' else 1)
+    sun=b.data.objects.new('EcoBlend preset sun',lamp)
+    scene.collection.objects.link(sun)
+    sun['ecoblend_preset_sun']=True
+    sun.rotation_euler=(-Vector(direction)).to_track_quat('-Z','Y').to_euler()
 
 def bounds():
     b.context.view_layer.update()
@@ -258,7 +296,9 @@ else:
             if not chosen or chosen.type!='CAMERA': raise ValueError('Camera missing in selected revision')
             scene.camera=chosen
         if not scene.camera: raise ValueError('No active camera')
-        metadata['render_profile']={'quality':quality,'camera':camera,'active_camera':scene.camera.name,'width':RENDER_PROFILES[quality][0],'height':RENDER_PROFILES[quality][1],'samples':RENDER_PROFILES[quality][2],'threads':2,'engine':'CYCLES CPU','denoising':scene.cycles.use_denoising}
+        lighting=spec.get('lighting','original')
+        apply_lighting(lighting)
+        metadata['render_profile']={'lighting':lighting,'quality':quality,'camera':camera,'active_camera':scene.camera.name,'width':RENDER_PROFILES[quality][0],'height':RENDER_PROFILES[quality][1],'samples':RENDER_PROFILES[quality][2],'threads':2,'engine':'CYCLES CPU','denoising':scene.cycles.use_denoising}
     save('scene.json',metadata)
     scene['revision_design']=json.dumps({k:v for k,v in metadata.items() if k not in ('components','revision_id','source','source_revision')})
     for obj in scene.objects:
