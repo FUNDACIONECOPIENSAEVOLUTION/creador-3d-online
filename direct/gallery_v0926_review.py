@@ -93,6 +93,43 @@ def render_evidence(jid,revision):
             result[name]=digest
     return result
 
+def comparison_page(baseline='',candidate=''):
+    from render_compare_linux import load, compare
+    e=html.escape
+    options=[]
+    for row in catalog():
+        try:
+            jid,rev=row['id'],row['revision']
+            p=project(jid)/'manifest.json'
+            if p.is_symlink() or not p.is_file() or p.stat().st_size>1048576:
+                continue
+            m=json.loads(p.read_text(encoding='utf-8'))
+            if m.get('action')=='render' and m.get('job')==jid and m.get('revision')==rev and 'render.png' in m.get('files',{}):
+                options.append((jid+'@'+rev,row['name']+' · '+jid+' · '+rev))
+        except (OSError,ValueError,TypeError,AttributeError):
+            continue
+    def select(name,value):
+        return '<select required name="'+name+'"><option value="">Elegir render</option>'+''.join('<option value="'+e(k,quote=True)+'"'+(' selected' if k==value else '')+'>'+e(label)+'</option>' for k,label in options)+'</select>'
+    body='<h1>EcoRender Compare</h1><p>Compare dos renders individuales del mismo origen, cámara y calidad. Solo lectura.</p><form method="get" action="/compare"><p>Base '+select('baseline',baseline)+'</p><p>Candidato '+select('candidate',candidate)+'</p><button>Comparar</button></form>'
+    if baseline or candidate:
+        try:
+            if len(baseline)>180 or len(candidate)>180:
+                raise ValueError('Selección inválida')
+            a=load(ROOT,*baseline.split('@'))
+            b=load(ROOT,*candidate.split('@'))
+            result=compare(a,b)
+            figures=[]
+            for label,record in (('Base',a),('Candidato',b)):
+                jid,rev=record['project'],record['revision']
+                if 'render.png' not in render_evidence(jid,rev):
+                    raise ValueError('Imagen no disponible en galería')
+                url='/renders/'+jid+'/render.png?rev='+rev
+                figures.append('<figure><img loading="lazy" src="'+e(url,quote=True)+'" alt="'+label+'"><figcaption>'+label+' · '+e(record['profile'].get('lighting','original'))+'</figcaption><pre>'+e(json.dumps(record['metrics'],ensure_ascii=False,indent=2))+'</pre></figure>')
+            body+='<div class="pair">'+''.join(figures)+'</div><h2>Diferencias (candidato menos base)</h2><pre>'+e(json.dumps(result['delta_candidate_minus_baseline'],ensure_ascii=False,indent=2))+'</pre><h2>Propuesta de exposición</h2><pre>'+e(json.dumps(result['candidate_exposure_hint'],ensure_ascii=False,indent=2))+'</pre><p>No se ejecuta ningún ajuste. Las métricas no certifican hiperrealismo.</p>'
+        except (ValueError,TypeError,KeyError,OSError,AttributeError) as exc:
+            body+='<p role="alert">Comparación no disponible: '+e(str(exc)[:200])+'</p>'
+    return '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EcoRender Compare</title><style>body{font:16px system-ui;background:#101923;color:#edf5f8;margin:20px}a{color:#8cd9ec}select{max-width:100%}figure{margin:0;min-width:0}img{width:100%;height:auto}pre{white-space:pre-wrap;overflow-wrap:anywhere}.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:20px}</style><a href="/">Volver al visor</a>'+body+'</html>'
+
 class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path=="/api/reviews":
@@ -119,6 +156,11 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get("Host")!="127.0.0.1:8788":
             self.send_error(403); return
         path=urlsplit(self.path).path
+        if path=="/compare":
+            query=parse_qs(urlsplit(self.path).query)
+            raw=comparison_page(query.get('baseline',[''])[0],query.get('candidate',[''])[0]).encode('utf-8')
+            self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('X-Frame-Options','DENY');self.send_header('Content-Security-Policy',"default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");self.send_header('Content-Length',str(len(raw)));self.end_headers();self.wfile.write(raw)
+            return
         evidence=re.fullmatch(r"/renders/(job-[A-Za-z0-9_-]+)(?:/([A-Za-z0-9_-]{1,64}\.png))?",path)
         if evidence:
             try:
