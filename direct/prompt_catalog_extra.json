@@ -1,0 +1,623 @@
+[
+  {
+    "id": "astra63-sutro-baths-blender",
+    "title": "Sutro Baths before the fire: a 60-second Blender fly-through",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-sutro-baths-blender.md",
+    "author": "@sharifshameem",
+    "category": "showcase",
+    "engine": "blender",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-zombie-city-blender-threejs",
+    "title": "50-minute zero-asset stormy zombie city: 80 Blender Python models (759K polys) + Three.js",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-zombie-city-blender-threejs.md",
+    "author": "@TokenGremlin",
+    "category": "showcase",
+    "engine": "threejs",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-crystal-palace-blender",
+    "title": "Reconstructing London’s Crystal Palace in Blender Cycles",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-crystal-palace-blender.md",
+    "author": "@Dimillian",
+    "category": "showcase",
+    "engine": "blender",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-200-gummy-bears-vs-fable",
+    "title": "200 gummy bears merging into a giant bear physics benchmark (Astra 6.3 vs Fable 5.2)",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-200-gummy-bears-vs-fable.md",
+    "author": "@0xRhinoX",
+    "category": "showcase",
+    "engine": "blender",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-dark-fantasy-rpg-single-html",
+    "title": "Single-file 9.3 MB HTML dark fantasy 3D RPG (56-bone character + 35-bone cloak)",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-dark-fantasy-rpg-single-html.md",
+    "author": "@TokenGremlin",
+    "category": "showcase",
+    "engine": "threejs",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-1h11m-open-3d-world-html",
+    "title": "71-minute single-file (<15 MB) zero-asset playable 3D open world",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-1h11m-open-3d-world-html.md",
+    "author": "@TokenGremlin",
+    "category": "showcase",
+    "engine": "threejs",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-qingming-scroll-blender",
+    "title": "Walking through a Song-dynasty street from the Qingming scroll",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-qingming-scroll-blender.md",
+    "author": "@Khazix0918",
+    "category": "showcase",
+    "engine": "blender",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-keegabit-3day-3d-world",
+    "title": "3-day iterative 4K cinematic 3D world showcase",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-keegabit-3day-3d-world.md",
+    "author": "@keegabit",
+    "category": "showcase",
+    "engine": "blender",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-michaelskywal-188383",
+    "title": "KiCad PCB circuit-board layout comparison (GPT-6.3 Astra vs Claude Fable 5.2)",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-michaelskywal-188383.md",
+    "author": "@Michaelskywal",
+    "category": "showcase",
+    "engine": "blender",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-wandering-earth-elevator-blender",
+    "title": "The Wandering Earth 2 space elevator in one continuous shot",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-wandering-earth-elevator-blender.md",
+    "author": "@Khazix0918",
+    "category": "showcase",
+    "engine": "blender",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-japanese-castle-night-24m",
+    "title": "Japanese castle night 3D benchmark built and rendered in 24 minutes",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-japanese-castle-night-24m.md",
+    "author": "@nemumusitocha",
+    "category": "showcase",
+    "engine": "blender",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-pokemon-black-unity-remake",
+    "title": "Unity 3D Pokemon Black remake upgrade: locomotion, lighting, and follower animation",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-pokemon-black-unity-remake.md",
+    "author": "@JasonTurco",
+    "category": "showcase",
+    "engine": "blender",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-cagyjan1-688254",
+    "title": "First quick 3D scene generation test in GPT-6.3 Astra",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-cagyjan1-688254.md",
+    "author": "@cagyjan1",
+    "category": "showcase",
+    "engine": "blender",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-robotic-hand-blender-bench",
+    "title": "Fitting and animating a robotic hand in Blender Cycles",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-robotic-hand-blender-bench.md",
+    "author": "@AmirMushich",
+    "category": "showcase",
+    "engine": "blender",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-j4kcdq-745298",
+    "title": "3D character modeling comparison: GPT-6.2 Astra vs GPT-6.3 Astra",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-j4kcdq-745298.md",
+    "author": "@j4kcdq",
+    "category": "showcase",
+    "engine": "blender",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-dimillian-555557",
+    "title": "3D architectural house benchmark demo in GPT-6.3 Astra",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-dimillian-555557.md",
+    "author": "@Dimillian",
+    "category": "showcase",
+    "engine": "blender",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-servasyy-ai-881812",
+    "title": "Independent Sutro Baths 3D video replication test",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-servasyy-ai-881812.md",
+    "author": "@servasyy_ai",
+    "category": "showcase",
+    "engine": "blender",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-fal-mcp-blender-character-rigging",
+    "title": "From concept art to a rigged, animated Blender character",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-fal-mcp-blender-character-rigging.md",
+    "author": "@fal",
+    "category": "showcase",
+    "engine": "blender",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-shenfanlaogou-771177",
+    "title": "Old Summer Palace (Yuanmingyuan) architectural 3D reconstruction in Blender",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-shenfanlaogou-771177.md",
+    "author": "@shenfanlaogou",
+    "category": "showcase",
+    "engine": "blender",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-midori-tatsuta-305510",
+    "title": "Interactive Blender + Web 3D Kuroshio aquarium with fish-feeding demo",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-midori-tatsuta-305510.md",
+    "author": "@midori_tatsuta",
+    "category": "showcase",
+    "engine": "blender",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-densitylucky-340545",
+    "title": "One-shot WebGPU 3D real-time \"pelican riding a bicycle\" render",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-densitylucky-340545.md",
+    "author": "@Densitylucky",
+    "category": "showcase",
+    "engine": "blender",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-leo114119-711128",
+    "title": "30-minute playable 3D browser open-world game with gliding, swimming, and waypoints",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-leo114119-711128.md",
+    "author": "@leo114119",
+    "category": "showcase",
+    "engine": "blender",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-xujennyc-104017",
+    "title": "One-shot otter Hades-style roguelike game lessons and evaluation",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-xujennyc-104017.md",
+    "author": "@xujennyc",
+    "category": "showcase",
+    "engine": "blender",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-blender-mcp-jukebox-sfx",
+    "title": "Blender MCP retro jukebox animation with autonomously synced mechanical SFX",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-blender-mcp-jukebox-sfx.md",
+    "author": "@hayashimon1",
+    "category": "showcase",
+    "engine": "blender",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-5min-repo-to-launch-video",
+    "title": "5-minute one-shot launch video from codebase using Blender and ElevenLabs",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-5min-repo-to-launch-video.md",
+    "author": "@bryann2k",
+    "category": "showcase",
+    "engine": "blender",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-leo114119-342231",
+    "title": "Monument Valley-inspired isometric 3D puzzle mini-game",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-leo114119-342231.md",
+    "author": "@leo114119",
+    "category": "showcase",
+    "engine": "blender",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-rubiks-cube-shatter-blender",
+    "title": "Solving and shattering a Rubik’s Cube in Blender",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-rubiks-cube-shatter-blender.md",
+    "author": "@MrTacticalX",
+    "category": "showcase",
+    "engine": "blender",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-ohmyunicorn-warship-blender",
+    "title": "A cruiser reference render across three Blender runs",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-ohmyunicorn-warship-blender.md",
+    "author": "u/Timisageek",
+    "category": "showcase",
+    "engine": "blender",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-davis7-3d-showcase-thread",
+    "title": "7-part 3D worlds and concept films showcase thread",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-davis7-3d-showcase-thread.md",
+    "author": "@davis7",
+    "category": "showcase",
+    "engine": "blender",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-blacktide-pirate-threejs",
+    "title": "Blacktide: playable Three.js pirate ship cannon battle built in 20 minutes",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-blacktide-pirate-threejs.md",
+    "author": "@akakuma0219",
+    "category": "showcase",
+    "engine": "threejs",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-18min-fps-and-trailer",
+    "title": "18-minute single-prompt playable 3D FPS game and MP4 trailer",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-18min-fps-and-trailer.md",
+    "author": "@RezAIT00",
+    "category": "showcase",
+    "engine": "blender",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-paris-metro-1to1-webgl",
+    "title": "Driving a Paris Métro train across a 16-line browser simulation",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-paris-metro-1to1-webgl.md",
+    "author": "@Dimillian",
+    "category": "showcase",
+    "engine": "threejs",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-model-train-garage-3line",
+    "title": "3-line prompt garage 3D model train simulator",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-model-train-garage-3line.md",
+    "author": "@MatthewBerman",
+    "category": "showcase",
+    "engine": "blender",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-venturetwins-154240",
+    "title": "Code-rendered 3D scene replacing live-action filming",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-venturetwins-154240.md",
+    "author": "@venturetwins",
+    "category": "showcase",
+    "engine": "threejs",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-universeice-662109",
+    "title": "Single-sentence interactive 3D WebGL scene demo",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-universeice-662109.md",
+    "author": "@UniverseIce",
+    "category": "showcase",
+    "engine": "threejs",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-uno-mille-96-174kb-html",
+    "title": "174 KB single-file zero-engine 3D Uno Mille 96 racer with synthesized engine audio",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-uno-mille-96-174kb-html.md",
+    "author": "@ViktorKav",
+    "category": "showcase",
+    "engine": "blender",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-mrtacticalx-163321",
+    "title": "Playable WW2 3D sniper game built in under one hour",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-mrtacticalx-163321.md",
+    "author": "@MrTacticalX",
+    "category": "showcase",
+    "engine": "threejs",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-foundry-shift-6v6-shooter",
+    "title": "Foundry Shift: a 6v6 robot arena with synthesized spatial audio",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-foundry-shift-6v6-shooter.md",
+    "author": "@VraserX",
+    "category": "showcase",
+    "engine": "threejs",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-christmas-tree-3d-qr",
+    "title": "Three.js 3D Christmas tree that resolves into a scannable QR code on orbit",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-christmas-tree-3d-qr.md",
+    "author": "@ann_nnng",
+    "category": "showcase",
+    "engine": "threejs",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-samgcoder-605893",
+    "title": "5.5-hour iterative interactive 3D browser world build (playable demo)",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-samgcoder-605893.md",
+    "author": "@SamGCoder",
+    "category": "showcase",
+    "engine": "threejs",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-51min-multiagent-scifi-webgl2",
+    "title": "51-minute multi-agent JS/WebGL2 sci-fi film (7,833-part ship + 24,565 ice crystals, pausable)",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-51min-multiagent-scifi-webgl2.md",
+    "author": "@RezAIT00",
+    "category": "showcase",
+    "engine": "threejs",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-softpoo-848591",
+    "title": "Procedural 3D WebGL visual experiment built in one session",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-softpoo-848591.md",
+    "author": "@softpoo",
+    "category": "showcase",
+    "engine": "threejs",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-qwjcool-527348",
+    "title": "Three-Body solar system 2D flattening scene rebuilt with GPT-6.3 Astra",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-qwjcool-527348.md",
+    "author": "@qwjcool",
+    "category": "showcase",
+    "engine": "threejs",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-webgpu-tower-crowd-sim",
+    "title": "Real-time WebGPU large-scale 3D crowd simulation inside a high-rise tower",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-webgpu-tower-crowd-sim.md",
+    "author": "@dreamwieber",
+    "category": "showcase",
+    "engine": "blender",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-pettuswx-528944",
+    "title": "Interactive 3D weather and physical simulation in WebGL",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-pettuswx-528944.md",
+    "author": "@PettusWX",
+    "category": "showcase",
+    "engine": "threejs",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-leo114119-084920",
+    "title": "Playable 3D \"pelican riding a bicycle\" mini-game",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-leo114119-084920.md",
+    "author": "@leo114119",
+    "category": "showcase",
+    "engine": "threejs",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-xiangxiang103-616782",
+    "title": "Three-Body \"Droplet vs 2,000 warships\" Doomsday Battle 3D WebGL sequence",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-xiangxiang103-616782.md",
+    "author": "@xiangxiang103",
+    "category": "showcase",
+    "engine": "threejs",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-nayuengin-193778",
+    "title": "Detailed-prompt standalone MP4 video synthesis via code",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-nayuengin-193778.md",
+    "author": "@nayuengin",
+    "category": "showcase",
+    "engine": "threejs",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-three-body-dual-vector-foil",
+    "title": "Three-Body dual-vector foil 2D collapse in a 543 KB HTML file (27 draw calls, 60 FPS)",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-three-body-dual-vector-foil.md",
+    "author": "@FiniYang",
+    "category": "showcase",
+    "engine": "threejs",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-midori-tatsuta-188871",
+    "title": "Three.js Rube Goldberg contraption video with synchronized music",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-midori-tatsuta-188871.md",
+    "author": "@midori_tatsuta",
+    "category": "showcase",
+    "engine": "threejs",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-gyutei-4koma-735608",
+    "title": "Zero-to-finished 3D character modeling workflow completed in 11 minutes",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-gyutei-4koma-735608.md",
+    "author": "@gyutei_4koma",
+    "category": "showcase",
+    "engine": "threejs",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-gkev1n-819711",
+    "title": "High-detail 3D \"pelican riding a bicycle\" WebGL showcase",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-gkev1n-819711.md",
+    "author": "@GKev1n",
+    "category": "showcase",
+    "engine": "threejs",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-dannypostma-265194",
+    "title": "Iterative 3D game world-building and environment population session",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-dannypostma-265194.md",
+    "author": "@dannypostma",
+    "category": "showcase",
+    "engine": "threejs",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-nayuengin-166902",
+    "title": "Single-file HTML cinematic sequence built from an explicit single-HTML prompt",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-nayuengin-166902.md",
+    "author": "@nayuengin",
+    "category": "showcase",
+    "engine": "threejs",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-juanjovn-466546",
+    "title": "3D WebGL render adapted from an existing app welcome animation",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-juanjovn-466546.md",
+    "author": "@juanjovn",
+    "category": "showcase",
+    "engine": "threejs",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-super-nius-621746",
+    "title": "Resin diorama island 3D benchmark: GPT-6.3 Astra vs Opus 5.5 & Gemini 4 Neon",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-super-nius-621746.md",
+    "author": "@Super_Nius",
+    "category": "showcase",
+    "engine": "threejs",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-stargridcompass-042355",
+    "title": "3D animated \"pelican riding a bicycle\" city street short vs GPT-6.2 Astra",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-stargridcompass-042355.md",
+    "author": "@Stargridcompass",
+    "category": "showcase",
+    "engine": "threejs",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-densitylucky-653599",
+    "title": "One-shot playable 3D WebGL game showcase",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-densitylucky-653599.md",
+    "author": "@Densitylucky",
+    "category": "showcase",
+    "engine": "threejs",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-talkaboutdesign-665906",
+    "title": "Early-access 3D WebGL creative coding demonstration",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-talkaboutdesign-665906.md",
+    "author": "@talkaboutdesign",
+    "category": "showcase",
+    "engine": "threejs",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-kingbootoshi-602316",
+    "title": "One-shot Boo-themed 3D roguelike browser game",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-kingbootoshi-602316.md",
+    "author": "@KingBootoshi",
+    "category": "showcase",
+    "engine": "threejs",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-soyukke-game-467304",
+    "title": "Custom game engine feature extension and 3D showcase demo",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-soyukke-game-467304.md",
+    "author": "@soyukke_game",
+    "category": "showcase",
+    "engine": "threejs",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-lepadphone-032057",
+    "title": "Interactive 3D WebGL scene built in a single session",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-lepadphone-032057.md",
+    "author": "@lepadphone",
+    "category": "showcase",
+    "engine": "threejs",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-rust-wasm-webgpu-glass-physics",
+    "title": "Rust + Wasm + WebGPU + Rapier interactive indoor glass-shattering physics demo",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-rust-wasm-webgpu-glass-physics.md",
+    "author": "@notf",
+    "category": "showcase",
+    "engine": "blender",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-ohmyunicorn-tinyworld-threejs",
+    "title": "Four runs of a cartoon planet prompt in Three.js",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-ohmyunicorn-tinyworld-threejs.md",
+    "author": "u/Timisageek",
+    "category": "showcase",
+    "engine": "threejs",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-custom-gpu-renderer-forest-pov",
+    "title": "A dusk drive through a forest in a custom GPU renderer",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-custom-gpu-renderer-forest-pov.md",
+    "author": "@dkundel",
+    "category": "showcase",
+    "engine": "blender",
+    "reference_only": true
+  },
+  {
+    "id": "astra63-drone-flight-3d-tiktok-reconstruct",
+    "title": "Reconstructing a drone flight from cockpit and controller footage",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/astra63-drone-flight-3d-tiktok-reconstruct.md",
+    "author": "@jxnlco",
+    "category": "showcase",
+    "engine": "blender",
+    "reference_only": true
+  },
+  {
+    "id": "blender-dolly",
+    "title": "Dolly through a miniature arcade",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/blender-dolly.md",
+    "author": "BeatAPI",
+    "category": "blueprint",
+    "engine": "freecad",
+    "reference_only": true
+  },
+  {
+    "id": "blender-turntable",
+    "title": "Light a brushed-metal turntable",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/blender-turntable.md",
+    "author": "BeatAPI",
+    "category": "blueprint",
+    "engine": "blender",
+    "reference_only": true
+  },
+  {
+    "id": "threejs-rail",
+    "title": "Keep a Three.js rail shot smooth",
+    "source": "https://github.com/BeatAPI/awesome-gpt-6-3-astra-prompts/blob/main/prompts/threejs-rail.md",
+    "author": "BeatAPI",
+    "category": "blueprint",
+    "engine": "threejs",
+    "reference_only": true
+  }
+]
