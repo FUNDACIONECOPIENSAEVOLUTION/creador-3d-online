@@ -90,6 +90,35 @@ class Integral(unittest.TestCase):
                 api.validate(dict(proposal,**changes),self.device)
         self.assertEqual(api.RENDER_PROFILES['preview'],(640,360,12,4))
 
+    def test_ecoia_queue_requires_consent(self):
+        from prompt_execute import enqueue_integral
+        pair=(self.job['project'],self.job['revision'])
+        with patch.object(runner,'catalog',return_value=[pair]):
+            result=enqueue_integral(self.queue,'render',*pair,options={'quality':'preview','camera':'active'})
+        self.assertEqual(result['state'],'pending')
+        self.assertFalse(result['execution_authorized'])
+        action=Mock(return_value={'ok':True})
+        self.assertFalse(self.queue.process(action))
+        action.assert_not_called()
+        row=self.queue.rows()[0]
+        job=json.loads(row['payload'])
+        self.assertEqual(job['action'],'render')
+        self.queue.decide(job['id'],row['digest'],True)
+        self.assertTrue(self.queue.process(action))
+        action.assert_called_once()
+
+    def test_ecoia_queue_rejects_invalid_proposals(self):
+        from prompt_execute import enqueue_integral
+        pair=(self.job['project'],self.job['revision'])
+        with patch.object(runner,'catalog',return_value=[pair]):
+            for action,project,revision,options in [
+                ('shell',*pair,{}),('render',*pair,{'quality':'unlimited'}),
+                ('audit',*pair,{'approved':'true'}),('audit',pair[0],'1',{}),
+                ('materials',*pair,{'reference':'job-other','reference_revision':'1'})]:
+                with self.subTest(action=action,options=options),self.assertRaises(ValueError):
+                    enqueue_integral(self.queue,action,project,revision,options=options)
+        self.assertEqual(self.queue.rows(),[])
+
     def test_reference_required(self):
         with self.assertRaises(ValueError):
             self.queue.put(dict(self.job,action='materials'))
