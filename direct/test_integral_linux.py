@@ -80,6 +80,16 @@ class Integral(unittest.TestCase):
             with self.subTest(k=k),self.assertRaises(ValueError):
                 self.queue.put({**self.job,k:v})
 
+    def test_render_profiles(self):
+        legacy=dict(self.job,action='render')
+        self.assertEqual(api.validate(legacy,self.device),legacy)
+        proposal=dict(legacy,quality='final',camera='fachada')
+        self.assertEqual(self.queue.put(proposal),'pending')
+        for changes in ({'quality':'unlimited'},{'camera':'../../x'},{'action':'audit'}):
+            with self.assertRaises(ValueError):
+                api.validate(dict(proposal,**changes),self.device)
+        self.assertEqual(api.RENDER_PROFILES['preview'],(640,360,12,4))
+
     def test_reference_required(self):
         with self.assertRaises(ValueError):
             self.queue.put(dict(self.job,action='materials'))
