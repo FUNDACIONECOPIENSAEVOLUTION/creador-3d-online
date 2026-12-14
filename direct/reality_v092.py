@@ -193,7 +193,16 @@ bpy.ops.export_scene.gltf(filepath=str(out/'demo.glb'),export_format='GLB',expor
         textured=[m for i,m in enumerate(doc.get('materials',[])) if i in used and m.get('name','').startswith('Reality_') and 'baseColorTexture' in m.get('pbrMetallicRoughness',{})]
         embedded=all("bufferView" in i for i in doc.get("images",[]))
         audit={"textured_materials":[m["name"] for m in textured],"images":len(doc.get("images",[])),"embedded":embedded}
-        ok=magic==b"glTF" and version==2 and total==glb.stat().st_size and kind==b"JSON" and {'Reality_'+k for k in materials}.issubset({m['name'] for m in textured}) and bool(doc.get("images")) and embedded
+        missing_maps=[]
+        by_name={m['name']:m for m in textured}
+        for side,requested in materials.items():
+            exported=by_name.get('Reality_'+side,{})
+            if 'normal' in requested and 'normalTexture' not in exported:
+                missing_maps.append(side+':normal')
+            if 'roughness_map' in requested and 'metallicRoughnessTexture' not in exported.get('pbrMetallicRoughness',{}):
+                missing_maps.append(side+':roughness')
+        audit['missing_requested_maps']=missing_maps
+        ok=not missing_maps and magic==b"glTF" and version==2 and total==glb.stat().st_size and kind==b"JSON" and {'Reality_'+k for k in materials}.issubset({m['name'] for m in textured}) and bool(doc.get("images")) and embedded
     report={"audit":audit,"ok":ok,"parent":src.name,"demo":a.demo,"surfaces":list(materials),"folder":str(out),"limitations":["Fotos deben estar rectificadas previamente","Caras exteriores e interiores, divisiones y pisos de acabado v0.9.1","Cubierta plana opcional; sin render hiperrealista"]}
     (out/"reality_report.json").write_text(json.dumps(report,indent=2),encoding="utf-8");print(json.dumps(report))
     if not ok: sys.exit(1)
