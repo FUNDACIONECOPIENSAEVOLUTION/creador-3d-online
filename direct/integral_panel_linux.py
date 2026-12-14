@@ -110,6 +110,8 @@ def submit(get):
         job['project'],job['revision']=('catalog','0') if op=='projects' else selected(get('source'))
         if op in ('integral','materials'):
             job['reference'],job['reference_revision']=selected(get('reference'))
+        if op=='render':
+            job.update(quality=get('quality') or 'preview',camera=get('camera') or 'active')
         if op=='recolor':
             job.update(piece=get('piece'),color=get('color').removeprefix('#'))
         q.put(job)
@@ -159,6 +161,7 @@ def section(hidden):
     <p>Equipo <code>{q.device}</code><br>Protocolo <code>{PROTOCOL}</code> · Cola privada</p>
     <form method="post">{hidden}<label>Operación <select name="operation">{options}</select></label>
     <p>Origen {select('source')}</p><p>Referencia de materiales {select('reference')}</p>
+    <p>Solo para Render: <label>Calidad <select name="quality"><option value="preview">Previsualización</option><option value="medium">Intermedio</option><option value="final">Final</option></select></label> <label>Cámara <select name="camera"><option value="active">Activa</option><option value="fachada">Fachada</option><option value="jardin">Jardín</option><option value="sala">Sala</option><option value="cocina">Cocina</option><option value="dormitorio">Dormitorio</option><option value="estudio">Estudio</option><option value="bano">Baño</option></select></label></p>
     <label>Acabado por pieza <input name="piece" maxlength="100" placeholder="ID del componente"></label>
     <input type="color" name="color" value="#8aaea2">
     <button name="action" value="integral-new">Agregar para revisión</button></form>
