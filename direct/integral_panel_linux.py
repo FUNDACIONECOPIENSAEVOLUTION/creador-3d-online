@@ -84,7 +84,7 @@ def project_cards(q,sources,labels,hidden):
         cards.append(f"""<article><b>{e(labels.get(key,key))}</b>
         <p><small>{e(key)} · Modificado {date} · Revisión {rev}</small></p>
         <p>Archivos detectados: {e(', '.join(files))}</p>
-        <p><a href="{e(url)}" target="ecoblend_gallery" rel="noopener">Abrir modelo 3D</a></p>
+        <p><a href="{e(url)}" target="ecoblend_gallery" rel="noopener">Abrir modelo 3D</a> · <a href="http://127.0.0.1:8788/renders/{key}?rev={rev}" target="ecoblend_renders" rel="noopener">Renders verificados</a></p>
         <form method="post">{hidden}<input type="hidden" name="source" value="{key}@{rev}">
         <label>Nombre local <input name="label" maxlength="100" required value="{e(labels.get(key,key),quote=True)}"></label>
         <button name="action" value="integral-rename">Guardar nombre</button></form></article>""")
