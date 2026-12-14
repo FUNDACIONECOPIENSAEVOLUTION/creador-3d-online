@@ -74,3 +74,8 @@ Siguiente acción: verificar actualización local y catálogo; validar identidad
 - Operador confirmó de0bc4e: 28 pruebas OK; c558fbf: 31 pruebas OK (4.812 s).
 - 3e657b7 integra el intérprete existente en Integral, con selector de revisión y campo de instrucciones en español. La propuesta queda pendiente; reutiliza POST protegido y autorización de la cola. No añade procesos ni puertos.
 - Dos pruebas de regresión del formulario añadidas; requieren validación en ASUS y reinicio normal del panel cuando no existan tareas activas. No se ha probado interacción de navegador real ni voz. No se modifican proyectos ni rama Windows.
+
+## Atmósfera procedural EcoRender Linux
+- Operador confirmó cc8f09a: 37 pruebas OK y renders sintéticos day, sunset, night e interior correctos; original validado previamente. No son pruebas de hiperrealismo de Casa 48.
+- 4faac16 incorpora Nishita para day/sunset/interior, AgX y exposición por perfil; noche conserva ambiente constante. Disco solar procedural desactivado para evitar duplicación con el sol existente. Configuración artística, sin norte geográfico ni cálculo lumínico certificado.
+- Regresión real amplía comprobación de nodos y exposición reabriendo BLEND. Pendiente ejecutar en ASUS. GLB no garantiza equivalencia de atmósfera o gestión de color con Cycles; no publicar modelos privados.
