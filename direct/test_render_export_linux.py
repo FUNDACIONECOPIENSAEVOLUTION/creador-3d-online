@@ -42,7 +42,9 @@ b.ops.wm.save_as_mainfile(filepath=str(out/'demo.blend'))
 b.ops.export_scene.gltf(filepath=str(out/'demo.glb'),export_format='GLB')
 """
 
-def run():
+def run(lighting='original'):
+    from integral_queue_linux import RENDER_LIGHTING
+    if lighting not in RENDER_LIGHTING: raise ValueError('Unknown lighting')
     from PIL import Image, ImageStat
     blender=locate('blender')
     if not blender:
@@ -62,7 +64,7 @@ def run():
         state=root/'state'
         device=installation(state)
         queue=Queue(state,root,device)
-        job=dict(id='synthetic-render',protocol=PROTOCOL,device=device,action='render',project=pair[0],revision=pair[1],quality='preview',camera='fachada')
+        job=dict(id='synthetic-render',protocol=PROTOCOL,device=device,action='render',project=pair[0],revision=pair[1],quality='preview',camera='fachada',lighting=lighting)
         assert queue.put(job)=='pending'
         assert not queue.process(execute)
         # Explicit consent for synthetic test data only; never the real project store.
@@ -79,6 +81,7 @@ def run():
         profile=manifest['render']['profile']
         assert profile['active_camera']=='Vista_fachada'
         assert profile['quality']=='preview'
+        assert profile['lighting']==lighting
         with Image.open(dest/'render.png') as image:
             image.verify()
         with Image.open(dest/'render.png') as image:
@@ -89,7 +92,11 @@ def run():
         assert manifest['files']['render.png']==checksum(dest/'render.png')
         assert before=={n:checksum(src/n) for n in before}
         assert (dest.name,receipt['revision']) in catalog(root)
-        print(json.dumps({'ok':True,'camera':profile['active_camera'],'resolution':[640,360],'samples':profile['samples'],'cpu_threads':profile['threads'],'png_decoded':True,'nonuniform_pixels':True,'originals_preserved':True,'isolated':True}))
+        print(json.dumps({'ok':True,'lighting':lighting,'camera':profile['active_camera'],'resolution':[640,360],'samples':profile['samples'],'cpu_threads':profile['threads'],'png_decoded':True,'nonuniform_pixels':True,'originals_preserved':True,'isolated':True}))
 
 if __name__=='__main__':
-    run()
+    import argparse
+    from integral_queue_linux import RENDER_LIGHTING
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--lighting',choices=RENDER_LIGHTING,default='original')
+    run(parser.parse_args().lighting)
