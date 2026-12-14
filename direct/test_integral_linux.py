@@ -208,6 +208,23 @@ class Integral(unittest.TestCase):
             with self.assertRaises(ValueError):
                 compare(base,dict(candidate,**change))
 
+    def test_render_comparison_page(self):
+        import gallery_v0926_review as gallery
+        from unittest.mock import patch
+        profile=dict(active_camera='Vista_fachada',width=640,height=360,samples=12,engine='CYCLES CPU',lighting='day')
+        a=dict(project='job-a',revision='1',source='a'*64,parent='job-parent',profile=profile,
+               metrics=dict(opaque_fraction=1,mean_luma_8bit=150,warnings=[]))
+        b=dict(a,project='job-b',revision='2',profile=dict(profile,lighting='night'))
+        with patch.object(gallery,'catalog',return_value=[]),patch('render_compare_linux.load',side_effect=[a,b]),patch.object(gallery,'render_evidence',return_value={'render.png':'a'*64}):
+            page=gallery.comparison_page('job-a@1','job-b@2')
+            self.assertIn('/renders/job-a/render.png?rev=1',page)
+            self.assertIn('/renders/job-b/render.png?rev=2',page)
+            self.assertIn('Propuesta de exposición',page)
+        with patch.object(gallery,'catalog',return_value=[]),patch('render_compare_linux.load',side_effect=ValueError('<script>')):
+            page=gallery.comparison_page('job-a@1','job-b@2')
+            self.assertIn('&lt;script&gt;',page)
+            self.assertNotIn('<script>',page)
+
     def test_render_comparison_verified_files(self):
         from PIL import Image
         from render_compare_linux import load
