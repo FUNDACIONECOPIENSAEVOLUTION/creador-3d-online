@@ -1,0 +1,3691 @@
+[
+  {
+    "id": "astra3d-2096101876735541488",
+    "title": "グラディウス1のステージ1を、R-TYPEの機体で遊べるゲームを作ってください。",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/die2000/status/2096101876735541488",
+    "author": "die2000",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096258259459964963",
+    "title": "1 shotted this w/ GPT-6 Astra",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/d4m1n/status/2096258259459964963",
+    "author": "d4m1n",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096920387896373286",
+    "title": "A trick that improved my 3D results with GPT 6 Astra a lot",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/tiagomanel/status/2096920387896373286",
+    "author": "tiagomanel",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097076033564381458",
+    "title": "AGI is here.",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/KushDaddyOG101/status/2097076033564381458",
+    "author": "KushDaddyOG101",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096441679847006358",
+    "title": "【AIアニメ制作共有①】",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/MiraMusic_AI/status/2096441679847006358",
+    "author": "MiraMusic_AI",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096441229341028703",
+    "title": "Asked GPT-6 Astra to build an interactive 3D visualization of a V8 engine.",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/HeyDhruvv/status/2096441229341028703",
+    "author": "HeyDhruvv",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096994022539551045",
+    "title": "Asked GPT-6 Astra to create a detailed, interactive 3D model of an engine with Higgsfield.",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/higgsfield_ai/status/2096994022539551045",
+    "author": "higgsfield_ai",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096562462674079868",
+    "title": "ı asked GPT-6 Astra to make Nuke Simulation",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/ashishthakur___/status/2096562462674079868",
+    "author": "ashishthakur___",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097066436199936430",
+    "title": "Asked GPT-6 Astra to render a 3D animation showing how I work with coding agents on my computer",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/MoStark_ai/status/2097066436199936430",
+    "author": "MoStark_ai",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097227942501954009",
+    "title": "小时候玩炸弹人，总把自己炸死。",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/ModengSir/status/2097227942501954009",
+    "author": "ModengSir",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096960373136224273",
+    "title": "Astra’s leap, in one video.",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/world_0618/status/2096960373136224273",
+    "author": "world_0618",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096005549251002826",
+    "title": "初心者がBlender×ChatGPTで隕石落下→恐竜絶滅を再現してみた。",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/kawaseaoi_AI/status/2096005549251002826",
+    "author": "kawaseaoi_AI",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096117245131063809",
+    "title": "Built this Train simulator game one shot prompt",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/ASh466390/status/2096117245131063809",
+    "author": "ASh466390",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097018257421025703",
+    "title": "Chat GPT-6 Astra built a full game in just 8 hours!",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/monkincome/status/2097018257421025703",
+    "author": "monkincome",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096744284963983556",
+    "title": "Crazy, GPT-6 Astra just built fully a playable Taxi-style game from one prompt. 😭",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/0x0SojalSec/status/2096744284963983556",
+    "author": "0x0SojalSec",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096702586141200729",
+    "title": "create a weird scene that def isnt in the game",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/wade_zhou/status/2096702586141200729",
+    "author": "wade_zhou",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2095978925029556561",
+    "title": "create an interactive pixel block world to show me how good of a model you are. I want a chinese",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/PhilipNora7/status/2095978925029556561",
+    "author": "PhilipNora7",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096134318544568577",
+    "title": "⚡ End-to-end game prototyping with 1 prompt is officially here.",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/dasepmochly/status/2096134318544568577",
+    "author": "dasepmochly",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2095961834163433840",
+    "title": "every major release i run my own tictactoe-bench.",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/eliasstravik/status/2095961834163433840",
+    "author": "eliasstravik",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097152946190663872",
+    "title": "これは嬉しい...！泣きそう。FF14を3000時間超遊んだ自分、いずれ作れたらいいなと思ってた「オンラインRPGのタンクゲーム」をGPT-6 Astraが願いを叶えてくれました。",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/gigabit_million/status/2097152946190663872",
+    "author": "gigabit_million",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2095989219390844985",
+    "title": "gave GPT-6 Astra .aiff audio file containing a dog barking and asked it to reconstruct the space",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/literallydenis/status/2095989219390844985",
+    "author": "literallydenis",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096141728487178503",
+    "title": "Goddamn, GPT-6 Astra is something really Astraordinary",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/thebuggeddev/status/2096141728487178503",
+    "author": "thebuggeddev",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096420704636019105",
+    "title": "GPT-6 Astraえぐい",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/Dstudio_ai/status/2096420704636019105",
+    "author": "Dstudio_ai",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096269008505053683",
+    "title": "GPT-6 Astraに「ブラウザで動くクロノ・トリガー風のゲーム作って」って指示しただけでこのレベルのものが出てきた・・・",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/hideki_climax/status/2096269008505053683",
+    "author": "hideki_climax",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096609074641244562",
+    "title": "GPT-6 Astraでファミコンゲーム作ってみました",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/studiokent1/status/2096609074641244562",
+    "author": "studiokent1",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2095789680931287390",
+    "title": "GPT-6 Astraが完全自動でポン出し",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/gagarot200/status/2095789680931287390",
+    "author": "gagarot200",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097084458205937822",
+    "title": "GPT-6 Astraに「もふもふの女の子が主人公のゼルダライクなゲーム作って」ってお願いしたら、30分くらいでこんなのできた。えと…ゲーム開発ってなんだっけ？(●´ω｀●)",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/nanacojima/status/2097084458205937822",
+    "author": "nanacojima",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096422861154213912",
+    "title": "試しにGPT-6 Astraを触ってみたけど、3Dのアウトプットが格段に上がってる。流行ってるからポケモンっぽいゲームをプロトタイプで作ってみたらすぐできた。",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/gpmaker_com/status/2096422861154213912",
+    "author": "gpmaker_com",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096431416653549619",
+    "title": "GPT-6 Astra にこの前買ったお家の図面と写真を渡して「3D モデルを作って」と言ったら、このレベル、ちょっとやばくないですか？",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/vp_udagawa/status/2096431416653549619",
+    "author": "vp_udagawa",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096083014845636816",
+    "title": "GPT-6 Astraのモデル性能評価",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/StelsRay2/status/2096083014845636816",
+    "author": "StelsRay2",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096248797873762805",
+    "title": "GPT-6 Astraであっという間にゲームが完成！🎮",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/SSSS_CRYPTOMAN/status/2096248797873762805",
+    "author": "SSSS_CRYPTOMAN",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096094717989867681",
+    "title": "GPT-6 Astraさん...僕は「ガチャ演出作って」って言っただけなんですよ。",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/gigabit_million/status/2096094717989867681",
+    "author": "gigabit_million",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097148768630317393",
+    "title": "gpt-6 astraにblenderを操作してもらって美少女の3Dモデルを作ってもらいました。",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/8guitar_player/status/2097148768630317393",
+    "author": "8guitar_player",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096094868770811970",
+    "title": "GPT-6 AstraにBlenderを接続して",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/gagarot200/status/2096094868770811970",
+    "author": "gagarot200",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096959037963465002",
+    "title": "GPT-6 Astraでスチームパンク系の都市をBlenderで作ってみた。もちろんBlenderで、馬を作ったり、仕事したりしながら。最初に画像イメージを作り、そこから色々肉付けていった。指",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/kiyoshi_shin/status/2096959037963465002",
+    "author": "kiyoshi_shin",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096508317241840022",
+    "title": "GPT-6 Astra（最高）で、太陽系とスイフト・タットル彗星のモデルをBlenderで出力して、Blenderから動画化した。そんなに多くのプロンプト？注文？はしていない。",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/AltairLLC/status/2096508317241840022",
+    "author": "AltairLLC",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096778157999391060",
+    "title": "GPT-6 AstraでのBlenderモデリングが、劇流行りしてますが、そもそもmegascansのアセットだけを使って森を作ってもらえば、すぐフォトリアルになるんじゃないかと思ってやってみ",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/onihachi/status/2096778157999391060",
+    "author": "onihachi",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096325376809341069",
+    "title": "GPT-6 Astra + Cinema 4D + Higgsfield = 3D animation on another level.",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/higgsfield_ai/status/2096325376809341069",
+    "author": "higgsfield_ai",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096151078329012605",
+    "title": "比較のためにGPT-6 Astraでも全く同じプロンプトでロンリープラネットのゲームを作ってもらったんだけど、Fable 5.1のほうが全然いいね。ChatGPTはPlusプランしか課金してな",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/philitaro/status/2096151078329012605",
+    "author": "philitaro",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096750611165557043",
+    "title": "GPT-6 Astra getting us closer to time travel",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/Gradient_Manish/status/2096750611165557043",
+    "author": "Gradient_Manish",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096438964148437192",
+    "title": "这是我用GPT-6 Astra生成的《牛来》动画。它是GPT-6自己用Blender建模的，配音、背景音乐和分镜，以及最后的导出视频，都是GPT-6自己生成的。。。",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/HalfAI_Official/status/2096438964148437192",
+    "author": "HalfAI_Official",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096663033452118366",
+    "title": "GPT-6 Astraで、Hi3Dで作って10万ポリゴンにリダクションした馬にBlenderでボーンを入れて走らせてみた。馬の走る動画を分解して真似てモーションつけてと指示した。動きが完全に正",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/kiyoshi_shin/status/2096663033452118366",
+    "author": "kiyoshi_shin",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096946069292888092",
+    "title": "GPT-6 Astra + Higgsfield = AGI in gaming",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/higgsfield/status/2096946069292888092",
+    "author": "higgsfield",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2095956053431296123",
+    "title": "GPT-6 Astra is actually crazy at building games",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/berrockx1/status/2095956053431296123",
+    "author": "berrockx1",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096280064019353891",
+    "title": "GPT-6 Astra is an absolute beast at building 3D games",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/Im_IrushiK/status/2096280064019353891",
+    "author": "Im_IrushiK",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2095957460779725310",
+    "title": "GPT-6 Astra is crazy good at building games",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/Moonlitscrolls_/status/2095957460779725310",
+    "author": "Moonlitscrolls_",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096593423213978072",
+    "title": "GPT-6 Astra is insane.",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/pcmac_hq/status/2096593423213978072",
+    "author": "pcmac_hq",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097221882189602867",
+    "title": "GPT-6 Astra is really good. I had it build Danish democracy in 3D 🇩🇰",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/assentorp/status/2097221882189602867",
+    "author": "assentorp",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096584379682476163",
+    "title": "GPT-6 Astra is seriously insane.",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/Superlob_com/status/2096584379682476163",
+    "author": "Superlob_com",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096107343268257953",
+    "title": "GPT 6 ASTRA IS THE BEST THING HAPPENED THIS YEAR.",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/noctav1a/status/2096107343268257953",
+    "author": "noctav1a",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096603485118595505",
+    "title": "GPT-6 Astra just killed prompt engineering.",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/theSpecialtyNew/status/2096603485118595505",
+    "author": "theSpecialtyNew",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096004618895425889",
+    "title": "GPT-6 ASTRA JUST MADE GPT-5.6 SOL LOOK OLD.",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/noclipepe/status/2096004618895425889",
+    "author": "noclipepe",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2095981655370666076",
+    "title": "GPT-6 Astra just ONE-SHOTTED a game that peaked at $338 million ARR",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/MozeTech/status/2095981655370666076",
+    "author": "MozeTech",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096513957414760483",
+    "title": "GPT-6 Astra just one-shotted a rainy dystopian 3D world in 45 minutes.",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/0x0SojalSec/status/2096513957414760483",
+    "author": "0x0SojalSec",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2095898198413922791",
+    "title": "GPT-6 Astra launched. The White House shipped an arcade. Same week.",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/say_gm_/status/2095898198413922791",
+    "author": "say_gm_",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2095772780692447578",
+    "title": "GPT-6 Astra looks ready to shake up the game industry.",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/bbfu0382/status/2095772780692447578",
+    "author": "bbfu0382",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096795134579073236",
+    "title": "GPT 6 Astra one shot this room 3D scan. This is the new app I started working for #shipaton",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/CodeWithKarma/status/2096795134579073236",
+    "author": "CodeWithKarma",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096092845962637622",
+    "title": "我使用GPT 6-Astra创造出了Pokepia的场景，调整了两轮提示词，共计耗时了一个小时，消耗了12%的周额度。",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/LerSentAI/status/2096092845962637622",
+    "author": "LerSentAI",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2095975195312029889",
+    "title": "あのすみません…冗談でGPT-6-Astra Proに「WebGLでパンツァードラグーンのEPISODE1作って」って言ったら24分でとんでもないものが出力されたんですが‥",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/yasei_no_otoko/status/2095975195312029889",
+    "author": "yasei_no_otoko",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096555433091899425",
+    "title": "GPT-6 Astra に RhinoMCP を直接触らせて、「カレッジリング作って」だけでお願いしてみました。",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/Rakhsh_Tech/status/2096555433091899425",
+    "author": "Rakhsh_Tech",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096961494043050155",
+    "title": "GPT-6 Astra（高）にスーパーファミコンROM形式でマリオカートっぽいゲームを作ってもらいました🏎️",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/iwao0/status/2096961494043050155",
+    "author": "iwao0",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2095963199069692398",
+    "title": "Gpt-6 Astra so far has been a delight to use",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/den_spirin/status/2095963199069692398",
+    "author": "den_spirin",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096184406734188768",
+    "title": "GPT 6 Astra took 20 mins to build this clone",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/SahilPanhotra/status/2096184406734188768",
+    "author": "SahilPanhotra",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096435985425010837",
+    "title": "GPT-6 Astra x VRoid Studio でVRM作成をおためし中",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/npaka123/status/2096435985425010837",
+    "author": "npaka123",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096943289190711429",
+    "title": "GPT-6 Astra 上 ZenMux 了。这次我有个很具体的体验：5 小时，复刻 CS。",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/XChatScout/status/2096943289190711429",
+    "author": "XChatScout",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2095889665425297853",
+    "title": "I am so excited about how good GPT-6 Astra is",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/RyanCaldwelll/status/2095889665425297853",
+    "author": "RyanCaldwelll",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096964523118739953",
+    "title": "I asked Chat GPT 6 Astra to make me a Zelda video game, the result is mesmerizing, we are cooked…",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/enraje/status/2096964523118739953",
+    "author": "enraje",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096005621115969684",
+    "title": "I asked GPT-6 Astra Pro to build a cinematic Game of Thrones journey",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/wrzemieniuk/status/2096005621115969684",
+    "author": "wrzemieniuk",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096340625126048074",
+    "title": "I asked GPT-6 Astra to build a feature-complete 3D game from scratch with no other guidance, sug",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/DevGuyRash/status/2096340625126048074",
+    "author": "DevGuyRash",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096577524855963729",
+    "title": "I asked Gpt 6 Astra to build me \"Ghost of Tsushima\" game",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/karankendre/status/2096577524855963729",
+    "author": "karankendre",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096745655037227088",
+    "title": "I asked GPT-6 Astra to build out the Geometry Runtime and Dynamic Irradiance foundation for the",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/lgksec/status/2096745655037227088",
+    "author": "lgksec",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096166277849239804",
+    "title": "I asked GPT 6 Astra to compose a piano melody and build a 3D pianist to play it",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/LexnLin/status/2096166277849239804",
+    "author": "LexnLin",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096793546003239093",
+    "title": "I asked GPT-6 Astra to create a fighting game character that is 'skillful' and 'has to think abo",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/yumigoeszoomi/status/2096793546003239093",
+    "author": "yumigoeszoomi",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096680473644699721",
+    "title": "I asked GPT-6 Astra to create a fighting game character using computer use, then went to sleep.",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/NhelvUsername/status/2096680473644699721",
+    "author": "NhelvUsername",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097156835761672703",
+    "title": "I asked GPT-6 Astra to create a fighting game using computer use, then went to sleep.",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/ACE_0F_ACES_22/status/2097156835761672703",
+    "author": "ACE_0F_ACES_22",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097236088754728979",
+    "title": "I asked GPT-6 Astra to create a Honkai Star Rail character, and the results are amazing!",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/Wurmplize/status/2097236088754728979",
+    "author": "Wurmplize",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097081641940271270",
+    "title": "I asked GPT-6 Astra to create a Mario game, and the results are stunning!",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/CherryCharIotte/status/2097081641940271270",
+    "author": "CherryCharIotte",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097156068631838812",
+    "title": "I asked GPT-6 Astra to create a sonic game, and the results are horrible!",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/H3LLSLAYER/status/2097156068631838812",
+    "author": "H3LLSLAYER",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096940861376401747",
+    "title": "I asked GPT-6 Astra to create a video game character using computer use, then went to sleep.",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/ACRIDDOGGO/status/2096940861376401747",
+    "author": "ACRIDDOGGO",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097081249257152937",
+    "title": "I asked GPT-6 ASTRA to create the best Metal Gear game and this is the result after 24 hours!",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/MetalGear_QWC/status/2097081249257152937",
+    "author": "MetalGear_QWC",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096277340418458014",
+    "title": "I asked GPT-6 Astra to make a Parqués game",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/ninjaswebcom/status/2096277340418458014",
+    "author": "ninjaswebcom",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097124880999481639",
+    "title": "I asked GPT-6 Astra to make me an F1 game.",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/arrakis_ai/status/2097124880999481639",
+    "author": "arrakis_ai",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096308764940943800",
+    "title": "I asked GPT-6 Astra to recreate Never Gonna Give You Up in 3D on a webpage for fun, and this is",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/_RedCoal_/status/2096308764940943800",
+    "author": "_RedCoal_",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096478363733086371",
+    "title": "I asked GPT-6 Astra Ultra to generate Max Payne 2 for Android and it literally just one shotted",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/0xAnshuman/status/2096478363733086371",
+    "author": "0xAnshuman",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096533017556594954",
+    "title": "I asked @OpenAI GPT-6 Astra to make an ultra realistic zombie open world game and this is all th",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/StackedTimes/status/2096533017556594954",
+    "author": "StackedTimes",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097064964859035759",
+    "title": "I asked to GPT-6 Astra build a racing game inspired on Slingshot Racing, and this was the result",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/JHereM/status/2097064964859035759",
+    "author": "JHereM",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096785553111036262",
+    "title": "I built a Chrome extension that turns YouTube into a 3D cassette player.",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/meaningmean_/status/2096785553111036262",
+    "author": "meaningmean_",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2095598327115260368",
+    "title": "I built this flight sim where I can fly over Tbilisi, and 95% of this game was built in a SINGLE",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/codestantine/status/2095598327115260368",
+    "author": "codestantine",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096137313495478475",
+    "title": "I built this zombie survivor style game with endless weapon combinations using GPT6 Astra in jus",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/gugufinalboss/status/2096137313495478475",
+    "author": "gugufinalboss",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096318130507436073",
+    "title": "I gave GPT-6 Astra a 38 page PDF of blueprints and renders of a cabin",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/LukeW/status/2096318130507436073",
+    "author": "LukeW",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096454262817534111",
+    "title": "I gave GPT-6 Astra one prompt: build a playable 3D Persepolis.",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/made_by_hossein/status/2096454262817534111",
+    "author": "made_by_hossein",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096019292433404400",
+    "title": "i gave GPT-6 Astra Ultra and GPT-5.6 Sol Ultra the exact same prompt to build a native macOS game",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/arthurdisper/status/2096019292433404400",
+    "author": "arthurdisper",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2095826582006874206",
+    "title": "I just asked gpt-6 astra to write a full game, and it made this all in one-shot!",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/Aryvyo/status/2095826582006874206",
+    "author": "Aryvyo",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097218512376811819",
+    "title": "I made an alien stealth game inspired by games like Splinter Cell, the Batman: Arkham series, th",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/sleazer74/status/2097218512376811819",
+    "author": "sleazer74",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096860641420263791",
+    "title": "I rendered Rajbana Vihar (Buddhist Temple) in 3D using GPT-6 Astra.",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/imarikchakma/status/2096860641420263791",
+    "author": "imarikchakma",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096664695168245879",
+    "title": "I told it to build a 3D model of the Golden Gate Bridge",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/john_rodrigues_/status/2096664695168245879",
+    "author": "john_rodrigues_",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096791759166595130",
+    "title": "I told it to start a completely new game, figure everything out on its own, and just play",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/DeryaTR_/status/2096791759166595130",
+    "author": "DeryaTR_",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096559197999501724",
+    "title": "I transformed my 2D character logo into a 3D animated one with GPT-6 Astra in 10 mins with one p",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/anthonyriera/status/2096559197999501724",
+    "author": "anthonyriera",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097153938818474154",
+    "title": "I used GPT-6 Astra to build a shared world where every encounter leaves a trace.",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/bpowtweets/status/2097153938818474154",
+    "author": "bpowtweets",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096982409648730148",
+    "title": "I used GPT-6 Astra to built an interactive 3D human brain you can explode layer by layer.",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/CodeByPoonam/status/2096982409648730148",
+    "author": "CodeByPoonam",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096791633719083111",
+    "title": "I used GPT-6 Astra to create a 3D model of the vocal tract and larynx for speech and tts and sin",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/Darbybailey/status/2096791633719083111",
+    "author": "Darbybailey",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096009146248122416",
+    "title": "I used GPT-6 Astra to create a 3D website that pulls apart a Tesla Model X into 334 modeled pieces",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/ashebytes/status/2096009146248122416",
+    "author": "ashebytes",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096641816820957217",
+    "title": "i used GPT-6 Astra to finally build the nerdy design game I always wanted to play: match the col",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/0xCharlota/status/2096641816820957217",
+    "author": "0xCharlota",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096422381560476021",
+    "title": "Ibrahim says he simply asked Astra to build something like CrossOver specifically to run AoE4 on",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/AGTPinsights/status/2096422381560476021",
+    "author": "AGTPinsights",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096744577332068549",
+    "title": "In asked GPT-6 Astra in Codex to build RuneScape and deploy it to a ChatGPT Site.",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/TheRohanVarma/status/2096744577332068549",
+    "author": "TheRohanVarma",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2095598026916049024",
+    "title": "It Created this 10v10 Halo multiplayer game in one prompt",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/VikiingAI/status/2095598026916049024",
+    "author": "VikiingAI",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097093863966122272",
+    "title": "@LukeCB14 GPT-6 Astra just made a Destiny 3 game in one prompt!",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/Reagent_Sparky/status/2097093863966122272",
+    "author": "Reagent_Sparky",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096713852314431633",
+    "title": "My toughest AI benchmark is 3 years old",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/imoutoftokensFR/status/2096713852314431633",
+    "author": "imoutoftokensFR",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097061152454762878",
+    "title": "My wife's 33 weeks pregnant with our baby girl.",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/Liam2307/status/2097061152454762878",
+    "author": "Liam2307",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096528986390085696",
+    "title": "Okay, this is genuinely impressive.",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/Emanuel_Andre7/status/2096528986390085696",
+    "author": "Emanuel_Andre7",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096202083561054342",
+    "title": "One prompt. 27 minutes. A game for my kid",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/imoutoftokensFR/status/2096202083561054342",
+    "author": "imoutoftokensFR",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096606704972509448",
+    "title": "One prompt + 3 reference images is all it took for GPT-6 Astra to build this insanely detailed a",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/mitch_7w/status/2096606704972509448",
+    "author": "mitch_7w",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096392863496171825",
+    "title": "One prompt → an entire playable game? 🎮",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/AnanyaK90791/status/2096392863496171825",
+    "author": "AnanyaK90791",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2095642771193553000",
+    "title": "One prompt GPT-6 Astra Generated A complete 3D underwater exploration game: swimming, ruins, obj",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/0x0SojalSec/status/2095642771193553000",
+    "author": "0x0SojalSec",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097172185513357794",
+    "title": "One prompt to GPT-6 Astra from @ChatGPT started this.",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/jhahimanshu653/status/2097172185513357794",
+    "author": "jhahimanshu653",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096421878931882002",
+    "title": "→ One shot, high reasoning, complete and playable result",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/RoundtableSpace/status/2096421878931882002",
+    "author": "RoundtableSpace",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096641728497275011",
+    "title": "One-shot mini world game with gpt-6 Astra Extra High on Codex. Here is the prompt",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/weijianzhang_/status/2096641728497275011",
+    "author": "weijianzhang_",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096121723783688597",
+    "title": "OpenAIのCodex開発者が公開した、",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/SuguruKun_ai/status/2096121723783688597",
+    "author": "SuguruKun_ai",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096221988763173186",
+    "title": "since you guys loved the exploding tesla..",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/ashebytes/status/2096221988763173186",
+    "author": "ashebytes",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096423862288400538",
+    "title": "Since you guys loved the exploding Tesla… I used GPT-6 Astra to build a 3D website that breaks d",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/Mohd_Jishan0/status/2096423862288400538",
+    "author": "Mohd_Jishan0",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096547658164834788",
+    "title": "so I asked GPT-6 Astra how What would Ezekiel’s temple vision look like in 3D?",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/KrixOnok/status/2096547658164834788",
+    "author": "KrixOnok",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096155883122413946",
+    "title": "tested OpenAI's new GPT-6 Astra for free via @silennai platform (platform . xplabs . ai).",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/Motion_Viz/status/2096155883122413946",
+    "author": "Motion_Viz",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096595129108930871",
+    "title": "@theo just one shotted an ai slop fish app with GPT-6 Astra",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/nickaldn/status/2096595129108930871",
+    "author": "nickaldn",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097147556274823369",
+    "title": "This is my first \"Holy Shit\" moment with GPT-6 Astra",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/tonyBflako/status/2097147556274823369",
+    "author": "tonyBflako",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096659142534676684",
+    "title": "This is sick! I built the entire city of Gurgaon in 3D using GPT-6 Astra",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/GulatiYajat/status/2096659142534676684",
+    "author": "GulatiYajat",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097231024375935286",
+    "title": "昨晚睡前看到 Tibo 说 codex 又要重置了，就 /goal 了一个，让 GPT 6 Astra 做一款养羊的模拟养成游戏。",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/songkeys/status/2097231024375935286",
+    "author": "songkeys",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097005275404275996",
+    "title": "Type one prompt, get a multiplayer open-world game you can actually deploy.",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/sahilvermaai/status/2097005275404275996",
+    "author": "sahilvermaai",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096487610973893030",
+    "title": "we asked GPT-6 Astra to enhance my video and it vibe-coded this viral-looking motion tracking ef",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/higgsfield_ai/status/2096487610973893030",
+    "author": "higgsfield_ai",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097061541069922653",
+    "title": "we built a tiny world with GPT-6 Astra.",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/Coursiv_io/status/2097061541069922653",
+    "author": "Coursiv_io",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096446843420811764",
+    "title": "What is this sorcery, for real?",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/pixlosopher/status/2096446843420811764",
+    "author": "pixlosopher",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096664538708054375",
+    "title": "wtf i told gpt-6 astra to make a photorealistic 3d model of ur mom",
+    "category": "3d-workflow",
+    "engines": [],
+    "source": "https://x.com/yungcontent/status/2096664538708054375",
+    "author": "yungcontent",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096377743701409988",
+    "title": "20 m². Bed, desk, sofa, kitchen.",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/groovestreetgen/status/2096377743701409988",
+    "author": "groovestreetgen",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096797700922753410",
+    "title": "「日本アニメでよく見られる、二脚人型の、いわゆる『リアルロボット』の3Dモデルを作成してください」として、GPT-6 Astraに作成させたもの。Blender-mcp経由。",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/hawkymisc/status/2096797700922753410",
+    "author": "hawkymisc",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2095794528410124515",
+    "title": "a couple of weeks ago I built a 3d morphogenesis harness that builds better 3d models from scrat",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/andreasxirtus/status/2095794528410124515",
+    "author": "andreasxirtus",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096342420543660277",
+    "title": "AGI is 100% solved.",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/higgsfield_ai/status/2096342420543660277",
+    "author": "higgsfield_ai",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2095849062545129512",
+    "title": "Asked GPT-6 Astra to design the Arc du Carrousel in Blender and it literally pulled schematics f",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/arthurbfrd/status/2095849062545129512",
+    "author": "arthurbfrd",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097193662283161673",
+    "title": "asked GPT 6 Astra to recreate the 2017 Roblox Anthem Trailer in Blender.",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/LeftWingFash/status/2097193662283161673",
+    "author": "LeftWingFash",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096649912066650168",
+    "title": "Build an F1 game with online multiplayer. Make the models in Blender",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/bytesworms/status/2096649912066650168",
+    "author": "bytesworms",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096710839478968676",
+    "title": "Continuing my GPT-6 Astra testing: I asked it to recreate a scene from Max Payne in Blender",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/taesiri/status/2096710839478968676",
+    "author": "taesiri",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2095919830423498910",
+    "title": "From Blender blockout to the final shot. 🎬",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/Deevid_AI/status/2095919830423498910",
+    "author": "Deevid_AI",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096638827595026490",
+    "title": "fun weekend project, i trained few LoRAs with the help of GPT-6 Astra for H3 Max by fal.",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/egebese/status/2096638827595026490",
+    "author": "egebese",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096432585111216201",
+    "title": "GPT 6 Astra やばいな…",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/Yuupapa_free/status/2096432585111216201",
+    "author": "Yuupapa_free",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096413389111366129",
+    "title": "GPT-6 Astraで渋谷スクランブル交差点の制作途中結果。",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/Aster_ReOrigin/status/2096413389111366129",
+    "author": "Aster_ReOrigin",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096933995271557598",
+    "title": "建议收藏：吃透 GPT-6 ASTRA 3D设计工作流只需要一张图！",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/NFT_Chen/status/2096933995271557598",
+    "author": "NFT_Chen",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096432472695418931",
+    "title": "GPT-6 Astra さん、なんでも自信満々に「できます！」っていうんだもんなぁ。",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/aiclass_g2/status/2096432472695418931",
+    "author": "aiclass_g2",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096124859814437245",
+    "title": "【GPT-6 Astra】",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/asagilf/status/2096124859814437245",
+    "author": "asagilf",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096367013652476131",
+    "title": "GPT-6 AstraでBlender 3D制作をおためし中",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/npaka123/status/2096367013652476131",
+    "author": "npaka123",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097153139795468365",
+    "title": "GPT-6 Astra ✖️ Blender MCP",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/KanaWorks_AI/status/2097153139795468365",
+    "author": "KanaWorks_AI",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097112476693459239",
+    "title": "GPT-6 AstraとBlenderで初めて「レム」を作ってみたよ〜 @thsottiaux Tibo王様がリセットボタンを押す前に。。。まあまあかな？",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/cidkagenou_eacc/status/2097112476693459239",
+    "author": "cidkagenou_eacc",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096925943575330908",
+    "title": "GPT-6 Astra + ChatCut + Blender is insane.",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/chatcutapp/status/2096925943575330908",
+    "author": "chatcutapp",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096125193580113957",
+    "title": "GPT 6 Astra first blender Impressions.",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/Conor_D_Dart/status/2096125193580113957",
+    "author": "Conor_D_Dart",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096152050815881355",
+    "title": "GPT-6 Astra generated this Blender scene with the alien from Hail Mary - Rocky in one prompt!",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/ykondrashyn/status/2096152050815881355",
+    "author": "ykondrashyn",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2095991176411119919",
+    "title": "GPT-6 Astra got one prompt and came back with an A380 sitting inside Blender.",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/irinatoxi/status/2095991176411119919",
+    "author": "irinatoxi",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096926989018132860",
+    "title": "GPT-6 Astra is about to change video creation.",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/renoiseai/status/2096926989018132860",
+    "author": "renoiseai",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2095996718126952651",
+    "title": "GPT-6 Astra is absolutely cooking It’s been running for 3 hours on xHigh and has only used 3% of",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/SPAC89/status/2095996718126952651",
+    "author": "SPAC89",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096933468257054754",
+    "title": "GPT-6 Astra is incredible at 3D animation.",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/kircastudio/status/2096933468257054754",
+    "author": "kircastudio",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096187384505528794",
+    "title": "GPT-6 Astra is insane.",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/06wj/status/2096187384505528794",
+    "author": "06wj",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2095898303019856230",
+    "title": "GPT-6 Astra is insane.",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/CoinSh0t/status/2095898303019856230",
+    "author": "CoinSh0t",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096159697363472863",
+    "title": "GPT-6 Astra is insane. It built my apartment using Blender in less than 20mins.",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/imalittledev/status/2096159697363472863",
+    "author": "imalittledev",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096284092593758631",
+    "title": "GPT-6 Astra is insanely good at blueprint-to-architecture.",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/higgsfield_ai/status/2096284092593758631",
+    "author": "higgsfield_ai",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096096998092841449",
+    "title": "gpt-6 astra is just… stunning!",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/whosamberella/status/2096096998092841449",
+    "author": "whosamberella",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096907617117540478",
+    "title": "GPT-6 Astra Max!",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/HiltonMisia/status/2096907617117540478",
+    "author": "HiltonMisia",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096470599963136058",
+    "title": "📝【自分用メモ】GPT-6 Astraの「PCやソフト操作」追加20選",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/tetumemo/status/2096470599963136058",
+    "author": "tetumemo",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096814136315511108",
+    "title": "gpt 6 astra so fucking expensive！",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/YomiAISlight/status/2096814136315511108",
+    "author": "YomiAISlight",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096320620862841139",
+    "title": "GPT-6 Astra turned one prompt into a full news broadcast intro in Blender using Higgsfield.",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/higgsfield_ai/status/2096320620862841139",
+    "author": "higgsfield_ai",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097216210433880370",
+    "title": "GPT-6 Astra with https://t.co/AqgYSZI3dY + Unreal5 + Blender, One Shot a Playable 8 Ball Pool in",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/jackzhj/status/2097216210433880370",
+    "author": "jackzhj",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096043741626655182",
+    "title": "Guys, I got access to GPT-6-Astra and gave it 4 reference photos of Sexyy Red and a one shot pro",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/DinnerIsDelayed/status/2096043741626655182",
+    "author": "DinnerIsDelayed",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096481425050743048",
+    "title": "Here I gave it Blender MCP and Tripo P2.0 to generate optimized 3D models and put them together",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/Stefan_3D_AI/status/2096481425050743048",
+    "author": "Stefan_3D_AI",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096876083094466863",
+    "title": "How I built this house in Blender 🏠",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/aisongman/status/2096876083094466863",
+    "author": "aisongman",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096640904132014390",
+    "title": "I asked GPT 6 Astra created a render of Silo in blender",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/pallavmac/status/2096640904132014390",
+    "author": "pallavmac",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096146847098126640",
+    "title": "I asked GPT-6 Astra to build a Ferrari F40 from scratch in Blender.",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/zwb44/status/2096146847098126640",
+    "author": "zwb44",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2095941061390573621",
+    "title": "I asked GPT-6 Astra to build an entire city in Blender.",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/Loofyb0i/status/2095941061390573621",
+    "author": "Loofyb0i",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096348588930461731",
+    "title": "I asked GPT-6 Astra to build Diagon Alley for me in Blender, and had it walk me through the proc",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/koldo2k/status/2096348588930461731",
+    "author": "koldo2k",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096875030776840314",
+    "title": "I asked GPT-6 Astra to build its first passenger car to sit on the tracks using a reference imag",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/sir_franco_/status/2096875030776840314",
+    "author": "sir_franco_",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096241698925916633",
+    "title": "I asked GPT-6 Astra to create a 90-second Geobukseon cinematic video: it takes you inside Korea’",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/ykondrashyn/status/2096241698925916633",
+    "author": "ykondrashyn",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096134057331437857",
+    "title": "I asked GPT-6 Astra to design an epic dragon in Blender and gave it creative freedom",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/edwartnoyola/status/2096134057331437857",
+    "author": "edwartnoyola",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097031518715547819",
+    "title": "I asked GPT-6 Astra to make me an ad for codex micro in OpenAI style.",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/blueemi99/status/2097031518715547819",
+    "author": "blueemi99",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096091253146526155",
+    "title": "I asked GPT-6 astra to oneshot the USS Nimitz, Bismarck, and a Spitfire using the blender MCP",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/yang_frog/status/2096091253146526155",
+    "author": "yang_frog",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097027608760238386",
+    "title": "I asked GPT-6 Astra to push the interiors more by adding textures, more complex geometry, and HD",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/sir_franco_/status/2097027608760238386",
+    "author": "sir_franco_",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097132460773614056",
+    "title": "I asked GPT 6 Astra to recreate the 2017 Roblox Anthem Trailer in Blender.",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/aur4less/status/2097132460773614056",
+    "author": "aur4less",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096010132991992220",
+    "title": "I asked GPT-6 Astra to recreate the entire Milky Way galaxy down to the atomic level and create",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/tanishqk/status/2096010132991992220",
+    "author": "tanishqk",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096840049690026240",
+    "title": "I asked GPT-6 Astra to recreate the Silo set in Blender.",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/ZentrixHQ/status/2096840049690026240",
+    "author": "ZentrixHQ",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096790889968570627",
+    "title": "I built a city in orbit with GPT-6 Astra and Blender.",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/cxk4r4/status/2096790889968570627",
+    "author": "cxk4r4",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097225513681223751",
+    "title": "I built the Above the Grey Fog (Tarot Club) scene from Lord of the Mysteries into an interactive",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/TsinsiSun/status/2097225513681223751",
+    "author": "TsinsiSun",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096706133121540436",
+    "title": "I gave GPT-6 Astra and Fable 5.1 four photos of my 4x3090 rig from different angles and access t",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/superalesha/status/2096706133121540436",
+    "author": "superalesha",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096034774020190506",
+    "title": "i gave GPT 6 ASTRA one prompt. it used blender on my mac and made this in 15 minutes.",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/kerobt/status/2096034774020190506",
+    "author": "kerobt",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096372028752240765",
+    "title": "I gave it one photo of the Houses of Parliament and a simple prompt, and 10 minutes later it pro",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/kayf2010/status/2096372028752240765",
+    "author": "kayf2010",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097006404582457627",
+    "title": "I gave myself a simple challenge: take an AI-built clay model and turn it into finished footage.",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/Nozelcode/status/2097006404582457627",
+    "author": "Nozelcode",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2095596127286366501",
+    "title": "I had early access to GPT-6 Astra and it's maybe the most insane model I've experienced",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/mweinbach/status/2095596127286366501",
+    "author": "mweinbach",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097071876015071676",
+    "title": "I recreated Toronto's Nathan Phillips Square and made a BMX game in it using GPT 6 Astra + Blender",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/berman_to/status/2097071876015071676",
+    "author": "berman_to",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097093409546645638",
+    "title": "I told GPT-6-Astra to model me an A-4 Skyhawk with the Blender MCP.",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/ZDi____/status/2097093409546645638",
+    "author": "ZDi____",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097231837630247358",
+    "title": "I told it to install Blender on its own computer (Work mode) and then make Furina renders in VHS",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/hunoematic/status/2097231837630247358",
+    "author": "hunoematic",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096304638282563865",
+    "title": "make me a photorealistic toy poodle in Blender",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/ashjanderson/status/2096304638282563865",
+    "author": "ashjanderson",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096652528834302021",
+    "title": "One prompt, ~30 minutes → a 3D model of KAUST’s academic campus.",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/vectozavr/status/2096652528834302021",
+    "author": "vectozavr",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096278988687569008",
+    "title": "One prompt just turned a Space Shuttle reference into a Blender shot that looks halfway to a movie.",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/irinatoxi/status/2096278988687569008",
+    "author": "irinatoxi",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2095767377300664770",
+    "title": "One prompt → scene code → Blender → full 3D render, fully autonomous.",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/theamitnikhade/status/2095767377300664770",
+    "author": "theamitnikhade",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096363788517663147",
+    "title": "@OpenAIDevs I asked GPT-6 Astra Ultra to recreate: Girl with a Pearl Earring in full 3D using Bl",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/diegocabezas01/status/2096363788517663147",
+    "author": "diegocabezas01",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096032918112182751",
+    "title": "sorry, what?",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/SolipsRenatus/status/2096032918112182751",
+    "author": "SolipsRenatus",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097198172661813344",
+    "title": "The Egg by Andy Weir",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/yungcontent/status/2097198172661813344",
+    "author": "yungcontent",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096627356194763014",
+    "title": "The surprising part of the GPT 6 Astra Blender demo is the workflow, not the backrooms scene: on",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/nomadfr3ak/status/2096627356194763014",
+    "author": "nomadfr3ak",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096681032808362476",
+    "title": "→ Then I asked Astra to put it all inside an interactive 3D carousel",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/prkeshari/status/2096681032808362476",
+    "author": "prkeshari",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096661221164351839",
+    "title": "This is probably the most beautiful thing I’ve made with GPT-6 Astra so far, The Colosseum in Ro",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/SPAC89/status/2096661221164351839",
+    "author": "SPAC89",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2095973112097747199",
+    "title": "To push it to it's limits, I gave it a prompt to build a real-scale video fly through of nürburg",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/reach_vb/status/2095973112097747199",
+    "author": "reach_vb",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2095975726558392570",
+    "title": "use headless Blender 5.2.1 to build a highly detailed 3d model of the mech based on this bluepri",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/vatro_vrbanic/status/2095975726558392570",
+    "author": "vatro_vrbanic",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096766465730847059",
+    "title": "Use the Blender MCP to make a LEGO minifig version of Donald Trump that I can use as a game asse",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/_simonsmith/status/2096766465730847059",
+    "author": "_simonsmith",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096494350943609269",
+    "title": "Using Gpt 6 Astra model",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/SBnft25/status/2096494350943609269",
+    "author": "SBnft25",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096062355692048605",
+    "title": "Using GPT-6 Astra with Blender, I just made something that made me very emotional: a Mac app sim",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/DeryaTR_/status/2096062355692048605",
+    "author": "DeryaTR_",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097069074790645916",
+    "title": "We asked GPT-6 Astra to build a biomechanical moth in Blender.",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/higgsfield_ai/status/2097069074790645916",
+    "author": "higgsfield_ai",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097194685957877787",
+    "title": "We asked GPT-6 Astra to explain 'aerodynamics' of a racing car.",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/higgsfield_ai/status/2097194685957877787",
+    "author": "higgsfield_ai",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096164527339368809",
+    "title": "We spent two years treating “one prompt” like a toy workflow.",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/irinatoxi/status/2096164527339368809",
+    "author": "irinatoxi",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096859327059669094",
+    "title": "Whoever is saying GPT-6 Astra is AGI is lying 😭",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/fanofaliens/status/2096859327059669094",
+    "author": "fanofaliens",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097089225510306227",
+    "title": "wow... He gave GPT-6 Astra a PDF of an entire 10-acre estate…",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/agentnative_/status/2097089225510306227",
+    "author": "agentnative_",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096335588727349434",
+    "title": "Yet another GPT 6 Astra demo and blender demo.",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/doomdave/status/2096335588727349434",
+    "author": "doomdave",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096612394281603144",
+    "title": "you can now bring your dielines to life with GPT 6 Astra",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/Salmaaboukarr/status/2096612394281603144",
+    "author": "Salmaaboukarr",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096463630317359196",
+    "title": "独立开发者 Yunfan Ye 用 GPT-6 Astra 从一张模糊的房源图直接建出 3D 模型，再渲染成一条 60 秒的房源宣传片——一次性生成，没分镜、没剪辑、没人工修图。",
+    "category": "blender-scenes",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/ekcheungAI/status/2096463630317359196",
+    "author": "ekcheungAI",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096567918859354155",
+    "title": "everyone is using GPT-6 Astra to make games... i had it build me a robot prototyper",
+    "category": "cad-3d-printing",
+    "engines": [],
+    "source": "https://x.com/DeRonin_/status/2096567918859354155",
+    "author": "DeRonin_",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "freecad"
+  },
+  {
+    "id": "astra3d-2096195128927093076",
+    "title": "GPT-6 Astra 连续运行 8h 的成果（还在继续制作影片中……",
+    "category": "cad-3d-printing",
+    "engines": [],
+    "source": "https://x.com/ZHO_ZHO_ZHO/status/2096195128927093076",
+    "author": "ZHO_ZHO_ZHO",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "freecad"
+  },
+  {
+    "id": "astra3d-2096698742439112766",
+    "title": "I asked GPT-6 Astra to build a complete CAD/CAM/MES system so our clients can quickly design and",
+    "category": "cad-3d-printing",
+    "engines": [],
+    "source": "https://x.com/alfonsotames/status/2096698742439112766",
+    "author": "alfonsotames",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "freecad"
+  },
+  {
+    "id": "astra3d-2096685771688194118",
+    "title": "I asked @openai GPT 6 Astra to create 3d printable model of Cybertruck.",
+    "category": "cad-3d-printing",
+    "engines": [],
+    "source": "https://x.com/sgtpatel/status/2096685771688194118",
+    "author": "sgtpatel",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "freecad"
+  },
+  {
+    "id": "astra3d-2096852983468216790",
+    "title": "I had my “touch of AGI” moment yesterday.",
+    "category": "cad-3d-printing",
+    "engines": [],
+    "source": "https://x.com/DanielGri/status/2096852983468216790",
+    "author": "DanielGri",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "freecad"
+  },
+  {
+    "id": "astra3d-2097064000806896065",
+    "title": "I used GPT-6 Astra to create a 3D website that pulls apart the humanoid anatomy into 1,168 CAD c",
+    "category": "cad-3d-printing",
+    "engines": [],
+    "source": "https://x.com/michellelsun/status/2097064000806896065",
+    "author": "michellelsun",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "freecad"
+  },
+  {
+    "id": "astra3d-2097227711680786884",
+    "title": "This is not a 3D render. It is a working four-stroke engine you can take apart in the browser.",
+    "category": "cad-3d-printing",
+    "engines": [],
+    "source": "https://x.com/Feraser8/status/2097227711680786884",
+    "author": "Feraser8",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "freecad"
+  },
+  {
+    "id": "astra3d-2096795601828536826",
+    "title": "Asked GPT-6 Astra to build The City Above in Three.js.",
+    "category": "game-engines",
+    "engines": [
+      "Three.js",
+      "Unreal Engine"
+    ],
+    "source": "https://x.com/pankajkumar_dev/status/2096795601828536826",
+    "author": "pankajkumar_dev",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096937327645929938",
+    "title": "ASTRA WRITES THE GAME. HIGGSFIELD DRESSES IT. YOU JUST PLAY.",
+    "category": "game-engines",
+    "engines": [
+      "Unreal Engine",
+      "Unity",
+      "Godot"
+    ],
+    "source": "https://x.com/rimtoln/status/2096937327645929938",
+    "author": "rimtoln",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2095987508475834641",
+    "title": "Build a new 3D city scene for me. I want several type of buildings (diff heights) and cars there",
+    "category": "game-engines",
+    "engines": [
+      "Unity"
+    ],
+    "source": "https://x.com/AndrewWalko/status/2095987508475834641",
+    "author": "AndrewWalko",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096056285896536086",
+    "title": "Create a visually spectacular, highly polished 3D Sonic the Hedgehog vertical slice in Godot. Do",
+    "category": "game-engines",
+    "engines": [
+      "Godot"
+    ],
+    "source": "https://x.com/AiBattle_/status/2096056285896536086",
+    "author": "AiBattle_",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2097163153276796943",
+    "title": "我让 GPT-6 Astra 做了个游戏，然后让它自己玩、自己录屏，再剪一段开发实录。",
+    "category": "game-engines",
+    "engines": [
+      "Unreal Engine"
+    ],
+    "source": "https://x.com/Nin19536/status/2097163153276796943",
+    "author": "Nin19536",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096775247328608401",
+    "title": "GPT-6 Astra is truly insane",
+    "category": "game-engines",
+    "engines": [
+      "Unreal Engine"
+    ],
+    "source": "https://x.com/jaykhan/status/2096775247328608401",
+    "author": "jaykhan",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2097059667931172965",
+    "title": "GPT 6 Astra is unreal. I modeled my apartment and made it the map of FPS game",
+    "category": "game-engines",
+    "engines": [
+      "Blender",
+      "Unreal Engine"
+    ],
+    "source": "https://x.com/suleymandolaev/status/2097059667931172965",
+    "author": "suleymandolaev",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096067071670972566",
+    "title": "Hakm built an Attack on Titan game, Tim Jayas built a colossus battle game, and Aniket J used As",
+    "category": "game-engines",
+    "engines": [
+      "Blender",
+      "Godot"
+    ],
+    "source": "https://x.com/AGTPinsights/status/2096067071670972566",
+    "author": "AGTPinsights",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096499208845197445",
+    "title": "I asked GPT-6 Astra to build Goku in Blender and bring him into Godot. ⚡",
+    "category": "game-engines",
+    "engines": [
+      "Blender",
+      "Godot"
+    ],
+    "source": "https://x.com/oddjolt/status/2096499208845197445",
+    "author": "oddjolt",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096265936294584788",
+    "title": "I asked GPT-6 Astra to recreate Les Invalides in Paris using Blender, then bring it into Unreal",
+    "category": "game-engines",
+    "engines": [
+      "Blender",
+      "Unreal Engine"
+    ],
+    "source": "https://x.com/emmanuelguillo/status/2096265936294584788",
+    "author": "emmanuelguillo",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2097016391903657991",
+    "title": "I asked it to render a lightcycle battle from Tron Legacy in Blender",
+    "category": "game-engines",
+    "engines": [
+      "Blender",
+      "Unreal Engine"
+    ],
+    "source": "https://x.com/pallavmac/status/2097016391903657991",
+    "author": "pallavmac",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096793896906830124",
+    "title": "I told GPT-6 Astra that I was working on a train video game in Unreal Engine and needed it to cr",
+    "category": "game-engines",
+    "engines": [
+      "Blender",
+      "Unreal Engine"
+    ],
+    "source": "https://x.com/sir_franco_/status/2096793896906830124",
+    "author": "sir_franco_",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2097175638012539085",
+    "title": "I used GPT-6 Astra to turn photos + videos into a Blender layout for the tire shop my dad and I",
+    "category": "game-engines",
+    "engines": [
+      "Blender",
+      "Unreal Engine"
+    ],
+    "source": "https://x.com/DarioVillescass/status/2097175638012539085",
+    "author": "DarioVillescass",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096558995494543454",
+    "title": "I've had a bunch of people ask me how I made this",
+    "category": "game-engines",
+    "engines": [
+      "Three.js",
+      "Unreal Engine"
+    ],
+    "source": "https://x.com/adamlyttleapps/status/2096558995494543454",
+    "author": "adamlyttleapps",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096660367489298509",
+    "title": "someone built this entire 3D city scene in Unity with one prompt to GPT-6 Astra",
+    "category": "game-engines",
+    "engines": [
+      "Unity"
+    ],
+    "source": "https://x.com/rewind02/status/2096660367489298509",
+    "author": "rewind02",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096490252865290438",
+    "title": "Asked GPT-6 Astra to recreate the Titanic’s final night",
+    "category": "product-visualization",
+    "engines": [],
+    "source": "https://x.com/choblin29/status/2096490252865290438",
+    "author": "choblin29",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096670690912997618",
+    "title": "Gave GPT-6 Astra a watch photo. It built this in Blender.",
+    "category": "product-visualization",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/Golfrrr69/status/2096670690912997618",
+    "author": "Golfrrr69",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097064044146397560",
+    "title": "GPT-6 Astra + Higgsfield + Blender + Cinema 4D = a new era for product visualization.",
+    "category": "product-visualization",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/XenStudiosUK/status/2097064044146397560",
+    "author": "XenStudiosUK",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096380719572627798",
+    "title": "I asked GPT 6 Astra to model the starting village from Xenogears, from my phone using remote",
+    "category": "product-visualization",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/JeffDraws/status/2096380719572627798",
+    "author": "JeffDraws",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096918983647650198",
+    "title": "I created this 3D motion for a website",
+    "category": "product-visualization",
+    "engines": [],
+    "source": "https://x.com/DmitryEdit/status/2096918983647650198",
+    "author": "DmitryEdit",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097200054499176672",
+    "title": "I used GPT-6 Astra to create a 3D website that breaks down how Michelangelo carved David (most f",
+    "category": "product-visualization",
+    "engines": [],
+    "source": "https://x.com/pvergadia/status/2097200054499176672",
+    "author": "pvergadia",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096453673530605581",
+    "title": "In August 2022, before ChatGPT, AI scared me.",
+    "category": "product-visualization",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/avysotsky/status/2096453673530605581",
+    "author": "avysotsky",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096685163111694556",
+    "title": "since everyone's making insane stuff with GPT-6 Astra",
+    "category": "product-visualization",
+    "engines": [],
+    "source": "https://x.com/zairalaraib_/status/2096685163111694556",
+    "author": "zairalaraib_",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096069303523033434",
+    "title": "Testing @OpenAI’s GPT-6 Astra in ChatGPT Work.",
+    "category": "product-visualization",
+    "engines": [],
+    "source": "https://x.com/IamRicardoML/status/2096069303523033434",
+    "author": "IamRicardoML",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096797928698622064",
+    "title": "To test GPT-6 Astra, I created an interactive 3D assembly demo of the Tesla Model X using it.",
+    "category": "product-visualization",
+    "engines": [],
+    "source": "https://x.com/Bennydury/status/2096797928698622064",
+    "author": "Bennydury",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096787471107551649",
+    "title": "一张图，直接变成一个能“逛”的 3D 世界",
+    "category": "web-3d",
+    "engines": [
+      "Three.js"
+    ],
+    "source": "https://x.com/Adam38363368936/status/2096787471107551649",
+    "author": "Adam38363368936",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096971051334857181",
+    "title": "💥 A few chats with GPT-6 Astra turned into an interactive 3D Chinese courtyard!",
+    "category": "web-3d",
+    "engines": [
+      "Blender",
+      "Three.js"
+    ],
+    "source": "https://x.com/MrLarus/status/2096971051334857181",
+    "author": "MrLarus",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096163579925770671",
+    "title": "AGI怕是真的要来了！！",
+    "category": "web-3d",
+    "engines": [
+      "Three.js"
+    ],
+    "source": "https://x.com/rionaifantasy/status/2096163579925770671",
+    "author": "rionaifantasy",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096799556478357923",
+    "title": "asked GPT 6 Astra to build a knight vs mage battle in threejs",
+    "category": "web-3d",
+    "engines": [
+      "Three.js"
+    ],
+    "source": "https://x.com/LexnLin/status/2096799556478357923",
+    "author": "LexnLin",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096550643599069548",
+    "title": "ı asked GPT-6 Astra to make valorant",
+    "category": "web-3d",
+    "engines": [
+      "Three.js"
+    ],
+    "source": "https://x.com/valohabercisi/status/2096550643599069548",
+    "author": "valohabercisi",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096219700879331665",
+    "title": "Build a finished, polished kart racer in Roblox Studio via Roblox MCP. Create cohesive, detailed",
+    "category": "web-3d",
+    "engines": [
+      "Blender",
+      "Three.js"
+    ],
+    "source": "https://x.com/givros/status/2096219700879331665",
+    "author": "givros",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2097009469016220129",
+    "title": "build me a working 3D scene",
+    "category": "web-3d",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/Kinzf2121/status/2097009469016220129",
+    "author": "Kinzf2121",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096757175389483230",
+    "title": "Can’t believe GPT-6 Astra made this game in 10 minutes with just one prompt.",
+    "category": "web-3d",
+    "engines": [
+      "Three.js"
+    ],
+    "source": "https://x.com/MargiShah_18/status/2096757175389483230",
+    "author": "MargiShah_18",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2097167383576383502",
+    "title": "遊んでる時間がなくて、想定しないCodexリセットが活用できないのが悔しくて、GPT-6 Astra（Medium）の検証で以下のプロンプトを実行してみた。うーん、ソツがない。",
+    "category": "web-3d",
+    "engines": [
+      "Three.js"
+    ],
+    "source": "https://x.com/TaroKichijo/status/2097167383576383502",
+    "author": "TaroKichijo",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096040448477515874",
+    "title": "Create a single-file HTML simulation of abiogenesis and evolution — life emerging from a primord",
+    "category": "web-3d",
+    "engines": [
+      "Three.js",
+      "WebGL"
+    ],
+    "source": "https://x.com/yume_arasaki/status/2096040448477515874",
+    "author": "yume_arasaki",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096213850383331489",
+    "title": "Create a stylish, interactive 3D scene of a pelican riding a bicycle, and display it in the brow",
+    "category": "web-3d",
+    "engines": [],
+    "source": "https://x.com/aibuilderclub_/status/2096213850383331489",
+    "author": "aibuilderclub_",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096263046918197609",
+    "title": "gave GPT 6 Astra about 5 hours to create a forest as detailed as possible",
+    "category": "web-3d",
+    "engines": [
+      "Three.js"
+    ],
+    "source": "https://x.com/LexnLin/status/2096263046918197609",
+    "author": "LexnLin",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2095809708712198478",
+    "title": "GPT-6 Astra built a playable 3D game from one prompt.",
+    "category": "web-3d",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/naveedullah600/status/2095809708712198478",
+    "author": "naveedullah600",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096364501788475797",
+    "title": "GPT-6 ASTRA BUILT NEED FOR SPEED FROM ONE PROMPT.",
+    "category": "web-3d",
+    "engines": [],
+    "source": "https://x.com/noclipepe/status/2096364501788475797",
+    "author": "noclipepe",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2095967568825582044",
+    "title": "GPT-6 Astra did this in 1 prompt and 25 minutes.",
+    "category": "web-3d",
+    "engines": [
+      "Blender",
+      "Three.js"
+    ],
+    "source": "https://x.com/superalesha/status/2095967568825582044",
+    "author": "superalesha",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096379521926840339",
+    "title": "GPT-6 Astra is bonkers. It made a fully playable 3D browser game with NPCs and quests.",
+    "category": "web-3d",
+    "engines": [],
+    "source": "https://x.com/timourxyz/status/2096379521926840339",
+    "author": "timourxyz",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096713342731600240",
+    "title": "GPT-6 Astra just built a playable Pokémon Tibia in the browser with ONE prompt",
+    "category": "web-3d",
+    "engines": [],
+    "source": "https://x.com/gabrielgdutra/status/2096713342731600240",
+    "author": "gabrielgdutra",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096150942894948547",
+    "title": "GPT-6 Astra just took on the exact same @threejs  Ramayana inspired prompt I used to test Fable 5.1.",
+    "category": "web-3d",
+    "engines": [
+      "Three.js"
+    ],
+    "source": "https://x.com/BuildFastWithAI/status/2096150942894948547",
+    "author": "BuildFastWithAI",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096994663970263195",
+    "title": "GPT-6 Astra Max One Shot: Recreate multiplayer garys mod dark rp in 3js as accurately as you can",
+    "category": "web-3d",
+    "engines": [],
+    "source": "https://x.com/devanmetz/status/2096994663970263195",
+    "author": "devanmetz",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096337879173591171",
+    "title": "GPT-6 ASTRA ONE-SHOTTED THIS GAME IN 43 MINUTES.",
+    "category": "web-3d",
+    "engines": [
+      "Three.js"
+    ],
+    "source": "https://x.com/zeuuss_01/status/2096337879173591171",
+    "author": "zeuuss_01",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2097004192627933279",
+    "title": "GPT-6 ASTRA ONE-SHOTTED THIS ROBOT GAME",
+    "category": "web-3d",
+    "engines": [
+      "Three.js"
+    ],
+    "source": "https://x.com/zeuuss_01/status/2097004192627933279",
+    "author": "zeuuss_01",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096892270851346904",
+    "title": "GPT-6 Astra proved LLMs can build in Blender.",
+    "category": "web-3d",
+    "engines": [
+      "Blender",
+      "Three.js"
+    ],
+    "source": "https://x.com/Craft3dApp/status/2096892270851346904",
+    "author": "Craft3dApp",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096236137266512181",
+    "title": "GPT-6 ASTRA STRUGGLES WITH A FLIGHT SIMULATOR 😭",
+    "category": "web-3d",
+    "engines": [],
+    "source": "https://x.com/adxtyahq/status/2096236137266512181",
+    "author": "adxtyahq",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096505740643246231",
+    "title": "GPT-6 Astra + Three.js ，只使用简单的提示词就构建了一个3D解谜游戏的完整关卡和游戏机制。整个过程我几乎没有干预，只在最后导入增加了音频素材。@threejs",
+    "category": "web-3d",
+    "engines": [
+      "Three.js"
+    ],
+    "source": "https://x.com/TvWoo/status/2096505740643246231",
+    "author": "TvWoo",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096257565827232235",
+    "title": "GPT-6 Astra 配合 threejs 确实有点东西！",
+    "category": "web-3d",
+    "engines": [
+      "Three.js"
+    ],
+    "source": "https://x.com/eternityspring/status/2096257565827232235",
+    "author": "eternityspring",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2097222359929503797",
+    "title": "🐻 GUMMY BEAR EAT &amp; GROW",
+    "category": "web-3d",
+    "engines": [
+      "Three.js"
+    ],
+    "source": "https://x.com/victoriawu77/status/2097222359929503797",
+    "author": "victoriawu77",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096557555086725159",
+    "title": "Hi Friends, for my first project created with GPT-6 Astra, I built the entire city of Seoul in 3",
+    "category": "web-3d",
+    "engines": [
+      "Three.js"
+    ],
+    "source": "https://x.com/synabreu/status/2096557555086725159",
+    "author": "synabreu",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096117651911106570",
+    "title": "hmmm, one shot from GPT 6 Astra😐 i told it to generate assets using blender",
+    "category": "web-3d",
+    "engines": [
+      "Blender"
+    ],
+    "source": "https://x.com/chimze_art/status/2096117651911106570",
+    "author": "chimze_art",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096723280186986744",
+    "title": "HOLY SHIT! I asked GPT-6 Astra to make a simple 3D shooter using threejs. And here's the result",
+    "category": "web-3d",
+    "engines": [
+      "Three.js"
+    ],
+    "source": "https://x.com/DemetriusZhomir/status/2096723280186986744",
+    "author": "DemetriusZhomir",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2097144156506525952",
+    "title": "I asked Codex (GPT-6 Astra) to make a 3D version of my 2D kart racer, with a camera that follows",
+    "category": "web-3d",
+    "engines": [],
+    "source": "https://x.com/yusucase/status/2097144156506525952",
+    "author": "yusucase",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2095988972879335792",
+    "title": "I asked GPT-6 Astra for God of War in a browser",
+    "category": "web-3d",
+    "engines": [
+      "Three.js"
+    ],
+    "source": "https://x.com/superalesha/status/2095988972879335792",
+    "author": "superalesha",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096249702937460876",
+    "title": "I asked GPT-6 Astra in Codex to build me an explorable 3D Mysuru Palace",
+    "category": "web-3d",
+    "engines": [
+      "Blender",
+      "Three.js"
+    ],
+    "source": "https://x.com/mvkaran/status/2096249702937460876",
+    "author": "mvkaran",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096156244180664627",
+    "title": "I asked GPT-6 Astra to build a game where I'm a fish.",
+    "category": "web-3d",
+    "engines": [],
+    "source": "https://x.com/AVachaspat92841/status/2096156244180664627",
+    "author": "AVachaspat92841",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096425300565672317",
+    "title": "I asked GPT-6 Astra to build me a 3D ukulele practice room with Three.js.",
+    "category": "web-3d",
+    "engines": [
+      "Three.js"
+    ],
+    "source": "https://x.com/Peter05704721/status/2096425300565672317",
+    "author": "Peter05704721",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096629414414970882",
+    "title": "I asked GPT-6 Astra to build me a virtual piano in Three.js",
+    "category": "web-3d",
+    "engines": [
+      "Three.js"
+    ],
+    "source": "https://x.com/Dana_CRN/status/2096629414414970882",
+    "author": "Dana_CRN",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096234355395903672",
+    "title": "I asked GPT-6 Astra to code a 3D bust of Napoleon with @threejs",
+    "category": "web-3d",
+    "engines": [
+      "Three.js"
+    ],
+    "source": "https://x.com/leploutos/status/2096234355395903672",
+    "author": "leploutos",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096151235493589311",
+    "title": "i asked gpt-6 astra to recreate spacex’s raptor 3 in three.js.",
+    "category": "web-3d",
+    "engines": [
+      "Three.js"
+    ],
+    "source": "https://x.com/alexprokhorov/status/2096151235493589311",
+    "author": "alexprokhorov",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096961692693623244",
+    "title": "I asked GPT-6 Astra to upgrade my basic 3D browser experiment",
+    "category": "web-3d",
+    "engines": [
+      "Three.js"
+    ],
+    "source": "https://x.com/Simone_dev_com/status/2096961692693623244",
+    "author": "Simone_dev_com",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096019868713984080",
+    "title": "I gave it just one prompt to use my ongoing mecha project and build a pacific rim style battle g",
+    "category": "web-3d",
+    "engines": [
+      "Three.js"
+    ],
+    "source": "https://x.com/aniketjart/status/2096019868713984080",
+    "author": "aniketjart",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096149823216898445",
+    "title": "I gave it one of the prompts I sell on Gumroad, asking it to create a complete browser-based fli",
+    "category": "web-3d",
+    "engines": [],
+    "source": "https://x.com/givros/status/2096149823216898445",
+    "author": "givros",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097121832159609145",
+    "title": "I jumped on the bandwagon for making a GPT-6 Astra game using three.JS",
+    "category": "web-3d",
+    "engines": [
+      "Three.js"
+    ],
+    "source": "https://x.com/thomasunise/status/2097121832159609145",
+    "author": "thomasunise",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096019217698967809",
+    "title": "I made an interactive dumpling feast🥟",
+    "category": "web-3d",
+    "engines": [
+      "Three.js"
+    ],
+    "source": "https://x.com/mech_eng_dev/status/2096019217698967809",
+    "author": "mech_eng_dev",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096950384485093783",
+    "title": "I made this footer diorama with GPT-6 Astra and @threejs",
+    "category": "web-3d",
+    "engines": [
+      "Three.js"
+    ],
+    "source": "https://x.com/EmilHovv/status/2096950384485093783",
+    "author": "EmilHovv",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096032353059766729",
+    "title": "I made this high-fidelity browser-based 3D project demo using GPT-6 Astra in web chat mode.",
+    "category": "web-3d",
+    "engines": [
+      "WebGL"
+    ],
+    "source": "https://x.com/shiguaqi1001/status/2096032353059766729",
+    "author": "shiguaqi1001",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096923632920572296",
+    "title": "I recreated Townscaper with GPT-6 Astra using @threejs  on @happycapyai",
+    "category": "web-3d",
+    "engines": [
+      "Three.js"
+    ],
+    "source": "https://x.com/fMinZhou/status/2096923632920572296",
+    "author": "fMinZhou",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096073167127412890",
+    "title": "I told GPT 6 Astra to create a game in a 3D world using my custom Rust game lib, and three.js",
+    "category": "web-3d",
+    "engines": [
+      "Three.js"
+    ],
+    "source": "https://x.com/captainvacuum/status/2096073167127412890",
+    "author": "captainvacuum",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096052374666109335",
+    "title": "I told it to create an interactive blender model",
+    "category": "web-3d",
+    "engines": [
+      "Blender",
+      "Three.js"
+    ],
+    "source": "https://x.com/jkomyno/status/2096052374666109335",
+    "author": "jkomyno",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096345392753295691",
+    "title": "I used GPT-6 Astra to make a VR Gorilla Tag clone but with graphics that don't suck absolute ass",
+    "category": "web-3d",
+    "engines": [
+      "Blender",
+      "Three.js"
+    ],
+    "source": "https://x.com/undrstanding_ai/status/2096345392753295691",
+    "author": "undrstanding_ai",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096740827179458717",
+    "title": "inspired by @ashebytes exploding parts demos, I asked GPT-6 Astra to design and build a robot wi",
+    "category": "web-3d",
+    "engines": [
+      "Blender",
+      "Three.js"
+    ],
+    "source": "https://x.com/majidmanzarpour/status/2096740827179458717",
+    "author": "majidmanzarpour",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096467585785286808",
+    "title": "Okay, I genuinely wasn't expecting this 😨",
+    "category": "web-3d",
+    "engines": [
+      "Blender",
+      "Three.js"
+    ],
+    "source": "https://x.com/thebuggeddev/status/2096467585785286808",
+    "author": "thebuggeddev",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096320010323136966",
+    "title": "One prompt for GPT-6 Astra.",
+    "category": "web-3d",
+    "engines": [],
+    "source": "https://x.com/entadion/status/2096320010323136966",
+    "author": "entadion",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096606326692684156",
+    "title": "@OpenAIDevs I asked GPT-6 Astra to build a Gothic cathedral with Three.js and Blender.",
+    "category": "web-3d",
+    "engines": [
+      "Blender",
+      "Three.js"
+    ],
+    "source": "https://x.com/chloeww0426/status/2096606326692684156",
+    "author": "chloeww0426",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096951082685493515",
+    "title": "SOMEBODY ASKED GPT-6 ASTRA FOR AN ANATOMY SITE AND GOT 2,234 SEPARATELY MODELED BODY PARTS BACK",
+    "category": "web-3d",
+    "engines": [],
+    "source": "https://x.com/slash1sol/status/2096951082685493515",
+    "author": "slash1sol",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2096526852097749494",
+    "title": "Someone told GPT-6 Astra to recreate CS2 in Three.js with basically one prompt",
+    "category": "web-3d",
+    "engines": [
+      "Three.js"
+    ],
+    "source": "https://x.com/cs2files/status/2096526852097749494",
+    "author": "cs2files",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096612209912860866",
+    "title": "Tested GPT 6 Astra vs Fable 5.1 head to head on the exact same Ramayana-inspired @threejs one sh",
+    "category": "web-3d",
+    "engines": [
+      "Three.js"
+    ],
+    "source": "https://x.com/BuildFastWithAI/status/2096612209912860866",
+    "author": "BuildFastWithAI",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096047660662722620",
+    "title": "This impressed me: I asked GPT-6 Astra to turn Zork (the classic 1977 text adventure) into a ful",
+    "category": "web-3d",
+    "engines": [
+      "Three.js"
+    ],
+    "source": "https://x.com/emollick/status/2096047660662722620",
+    "author": "emollick",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2097028209271321011",
+    "title": "Two words: Blown. Away.",
+    "category": "web-3d",
+    "engines": [],
+    "source": "https://x.com/AestherML/status/2097028209271321011",
+    "author": "AestherML",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "blender"
+  },
+  {
+    "id": "astra3d-2097079590254784703",
+    "title": "We asked GPT-6 Astra to build an interactive 3D model of a ship engine.",
+    "category": "web-3d",
+    "engines": [
+      "Three.js"
+    ],
+    "source": "https://x.com/higgsfield_ai/status/2097079590254784703",
+    "author": "higgsfield_ai",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  },
+  {
+    "id": "astra3d-2096298425914450021",
+    "title": "You know I had to do it!!",
+    "category": "web-3d",
+    "engines": [
+      "Blender",
+      "Three.js"
+    ],
+    "source": "https://x.com/goncalo_canhoto/status/2096298425914450021",
+    "author": "goncalo_canhoto",
+    "rights": "review-required",
+    "reference_only": true,
+    "engine": "threejs"
+  }
+]
