@@ -3,7 +3,7 @@ import html,json,pathlib,re,secrets,threading,subprocess,sys,webbrowser,os
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import parse_qs,urlsplit
 from reality_v092 import ROOT,surface_ids
-from reality_painter_v092 import source_revision,check_revision
+from reality_painter_v092 import source_revision,check_revision,input_fingerprints
 def ids(p):
     return surface_ids(json.loads((p/'surface_inventory.json').read_text(encoding='utf-8'))['spec'])
 TOKEN=secrets.token_urlsafe(32)
@@ -18,12 +18,14 @@ def references(p):
     d=p/"photo_references";d.mkdir(exist_ok=True)
     if not d.resolve().is_relative_to(p.resolve()):raise ValueError("Carpeta invalida")
     return d
-def worker(j,m,revision):
+def worker(j,m,revision,fingerprints):
     try:
-        r=subprocess.run([sys.executable,str(pathlib.Path(__file__).with_name("reality_painter_v092.py")),"--project",j,"--manifest",str(m),"--revision",revision],capture_output=True,text=True,timeout=360)
+        r=subprocess.run([sys.executable,str(pathlib.Path(__file__).with_name("reality_painter_v092.py")),"--project",j,"--manifest",str(m),"--revision",revision,"--fingerprints",str(fingerprints)],capture_output=True,text=True,timeout=360)
         STATE.update(status="Completado" if r.returncode==0 else "Error",log=(r.stdout+r.stderr)[-12000:])
     except Exception as e:STATE.update(status="Error",log=str(e))
-    finally:LOCK.release()
+    finally:
+        fingerprints.unlink(missing_ok=True)
+        LOCK.release()
 class Handler(BaseHTTPRequestHandler):
     def reply(self,body,status=200):
         b=body.encode();self.send_response(status);self.send_header("Content-Type","text/html; charset=utf-8");self.send_header("Cache-Control","no-store");self.send_header("X-Frame-Options","DENY");self.send_header("Content-Security-Policy","default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'");self.send_header("Content-Length",str(len(b)));self.end_headers();self.wfile.write(b)
@@ -77,11 +79,20 @@ class Handler(BaseHTTPRequestHandler):
                 manifest[side]={"source":g(side+"_source"),"mode":g(side+"_mode"),"repeat_m":float(g(side+"_repeat","1")),"references":refs}
             if not manifest:raise ValueError("Seleccione al menos una imagen")
             if not LOCK.acquire(False):raise ValueError("Motor ocupado")
+            fingerprints=None
             try:
-                m=folder/("manifest-"+secrets.token_hex(8)+".json");m.write_text(json.dumps(manifest,indent=2),encoding="utf-8")
+                inputs=input_fingerprints(p,folder,manifest)
+                check_revision(p,revision)
+                m=folder/("manifest-"+secrets.token_hex(8)+".json")
+                with m.open("x",encoding="utf-8") as stream: json.dump(manifest,stream,indent=2)
+                fingerprints=m.with_suffix(".sha256.json")
+                fd=os.open(fingerprints,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+                with os.fdopen(fd,"w",encoding="utf-8") as stream: json.dump(inputs,stream)
                 STATE.update(status="Ejecutando",log="")
-                threading.Thread(target=worker,args=(j,m,revision),daemon=True).start()
-            except Exception:LOCK.release();raise
+                threading.Thread(target=worker,args=(j,m,revision,fingerprints),daemon=True).start()
+            except Exception:
+                if fingerprints is not None: fingerprints.unlink(missing_ok=True)
+                LOCK.release();raise
             self.send_response(303);self.send_header("Location","/?project="+j);self.end_headers()
         except Exception as e:return self.reply(html.escape(str(e))+' <a href="/">Volver</a>',400)
 if __name__=="__main__":
