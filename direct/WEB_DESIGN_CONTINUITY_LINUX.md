@@ -38,3 +38,8 @@ Siguiente acción: verificar actualización local y catálogo; validar identidad
 - Validación local comunicada por el operador: 19 pruebas Integral superadas en ASUS, revisión 2046d92.
 - 52a0a72: endurecimiento del rectificador existente (cuadriláteros convexos ordenados y resolución máxima 2048). Reutiliza Reality Painter y no crea otro motor. Nuevos casos en --selftest, pendientes de ejecución en ASUS.
 - Pendiente: vincular fotografías autorizadas a revisión y componente del motor Integral, conservar procedencia y sincronizar BLEND/GLB; no confundir este cambio con integración PBR fotográfica completa.
+
+## Control de revisiones fotográficas
+- Operador confirmó SELFTEST OK de Reality Painter en f33fb32 (perspectiva, esquinas y resolución).
+- 1aec98a y f2e9ede: el panel transmite la revisión GLB seleccionada, el preparador la comprueba antes de procesar y antes de invocar el motor; la salida registra proyecto, revisión y superficies. Se añadió prueba de revisión obsoleta. Pendiente ejecución en ASUS.
+- Limitaciones: revisión basada en mtime GLB, no huella integral de BLEND, inventario y fotos; queda pendiente copia de entradas y comprobación de integridad de todos los activos, integración con cola Integral y ensayo visual. La CLI anterior conserva compatibilidad sin revisión explícita. No se modificaron modelos privados.
