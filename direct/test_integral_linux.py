@@ -168,6 +168,30 @@ class Integral(unittest.TestCase):
         with self.assertRaises(ValueError):
             runner.render_evidence(self.root,{'render_profile':profile,'cameras':{'fachada':{}}},job)
 
+    def test_photographic_metrics_dark_and_bright(self):
+        from PIL import Image
+        png=self.root/'test.png'
+        for level,warning in [(0,'large_dark_region'),(255,'large_bright_region'),(128,'low_luminance_contrast')]:
+            Image.new('RGB',(32,32),(level,)*3).save(png)
+            result=runner.photographic_metrics(png,32,32)
+            self.assertIn(warning,result['warnings'])
+            self.assertEqual(result['mean_luma_8bit'],level)
+        with self.assertRaises(ValueError):
+            runner.photographic_metrics(png,64,32)
+
+    def test_photographic_metrics_transparency(self):
+        from PIL import Image
+        png=self.root/'test.png'
+        im=Image.new('RGBA',(32,32),(255,255,255,0))
+        im.paste((100,100,100,255),(0,0,16,32))
+        im.save(png)
+        result=runner.photographic_metrics(png,32,32)
+        self.assertEqual(result['opaque_fraction'],.5)
+        self.assertEqual(result['mean_luma_8bit'],100)
+        self.assertIn('transparency_excluded',result['warnings'])
+        Image.new('RGBA',(32,32),(0,0,0,0)).save(png)
+        self.assertIn('no_opaque_pixels',runner.photographic_metrics(png,32,32)['warnings'])
+
     def test_render_lighting_contract(self):
         job=dict(self.job,action='render')
         for preset in api.RENDER_LIGHTING:
