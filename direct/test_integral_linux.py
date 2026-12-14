@@ -208,6 +208,14 @@ class Integral(unittest.TestCase):
             with self.assertRaises(ValueError):
                 compare(base,dict(candidate,**change))
 
+    def test_render_comparison_requires_engine_provenance(self):
+        from render_compare_linux import compare
+        for engine in (None,'EEVEE'):
+            profile=dict(active_camera='Vista_fachada',width=640,height=360,samples=12,engine=engine)
+            a=dict(project='job-a',source='a'*64,parent='job-parent',profile=profile,metrics={})
+            with self.assertRaisesRegex(ValueError,'motor'):
+                compare(a,dict(a,project='job-b'))
+
     def test_render_comparison_page(self):
         import gallery_v0926_review as gallery
         from unittest.mock import patch
