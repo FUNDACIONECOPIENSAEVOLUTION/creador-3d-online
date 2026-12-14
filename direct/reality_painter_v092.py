@@ -35,10 +35,21 @@ def prepare(path, corners=None, size=(1024,1024)):
             if j!=i:
                 q=A[j][i];A[j]=[a-q*b for a,b in zip(A[j],A[i])]
     return im.transform(size,Image.Transform.PERSPECTIVE,[r[-1] for r in A],Image.Resampling.BICUBIC)
-def run(project, manifest):
+def source_revision(p):
+    glb=p/'demo.glb'
+    if p.is_symlink() or glb.is_symlink() or not glb.is_file():
+        raise ValueError('Modelo local no disponible')
+    return str(glb.stat().st_mtime_ns)
+
+def check_revision(p,expected):
+    if expected is not None and source_revision(p)!=expected:
+        raise ValueError('La revisión cambió; vuelva a seleccionar el proyecto')
+
+def run(project, manifest, expected_revision=None):
     if not re.fullmatch(r"job-[A-Za-z0-9_-]+",project): raise ValueError("Proyecto invalido")
     p=ROOT/project
     if not p.resolve().is_relative_to(ROOT.resolve()) or not (p/"surface_inventory.json").is_file(): raise ValueError("Proyecto sin inventario")
+    check_revision(p,expected_revision)
     inv=json.loads((p/"surface_inventory.json").read_text(encoding="utf-8"));spec=inv["spec"]
     data=json.loads(manifest.read_text(encoding="utf-8-sig"))
     if not isinstance(data,dict) or not data or set(data)-set(surface_ids(spec)): raise ValueError("Superficies invalidas")
@@ -75,9 +86,11 @@ def run(project, manifest):
             mapping[side]={"image":name,"mode":mode,"repeat_m":entry.get("repeat_m",1),"source":entry["source"],"roughness":entry.get("roughness",.65)}
         validate(mapping,out,surface_ids(spec))
         m=out/"mapping.json";m.write_text(json.dumps(mapping),encoding="utf-8")
+        check_revision(p,expected_revision)
         proc=subprocess.run([sys.executable,str(pathlib.Path(__file__).with_name("reality_v092.py")),"--project",project,"--mapping",str(m)],check=True,capture_output=True,text=True,timeout=300)
         report=json.loads(proc.stdout.strip().splitlines()[-1]); dest=pathlib.Path(report["folder"])
         if not dest.resolve().is_relative_to(ROOT.resolve()) or not report["ok"]: raise RuntimeError("Exportacion no validada")
+        (dest/"painter_source.json").write_text(json.dumps({"project":project,"revision":expected_revision,"surfaces":list(data)},indent=2),encoding="utf-8")
         (dest/"painter_manifest.json").write_text(json.dumps(data,indent=2,ensure_ascii=False),encoding="utf-8")
         print(json.dumps(report))
 def selftest():
@@ -95,9 +108,16 @@ def selftest():
         try: prepare(p,None,(4096,4096))
         except ValueError: pass
         else: raise AssertionError("Oversized output accepted")
-    print("SELFTEST OK: perspective, corner ordering and resolution limits")
+        folder=pathlib.Path(t)/'job-test';folder.mkdir()
+        (folder/'demo.glb').write_bytes(b'test')
+        rev=source_revision(folder)
+        check_revision(folder,rev)
+        try: check_revision(folder,'0')
+        except ValueError: pass
+        else: raise AssertionError('Stale revision accepted')
+    print("SELFTEST OK: perspective, corner ordering, resolution limits and revision guard")
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--project");p.add_argument("--manifest",type=pathlib.Path);p.add_argument("--selftest",action="store_true");a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("--project");p.add_argument("--manifest",type=pathlib.Path);p.add_argument("--selftest",action="store_true");p.add_argument("--revision");a=p.parse_args()
     if a.selftest:selftest()
-    elif a.project and a.manifest:run(a.project,a.manifest.resolve())
+    elif a.project and a.manifest:run(a.project,a.manifest.resolve(),a.revision)
     else:p.error("Use --selftest or --project and --manifest")
