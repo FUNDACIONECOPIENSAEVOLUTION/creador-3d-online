@@ -119,6 +119,33 @@ class Integral(unittest.TestCase):
                     enqueue_integral(self.queue,action,project,revision,options=options)
         self.assertEqual(self.queue.rows(),[])
 
+    def test_ecoia_panel_proposal(self):
+        pair=(self.job['project'],self.job['revision'])
+        data={'action':'integral-ecoia','source':'@'.join(pair),'phrase':'Renderizar fachada en previa'}
+        with patch.object(ui,'queue',return_value=self.queue),patch.object(ui,'catalog',return_value=[pair]),patch.object(runner,'catalog',return_value=[pair]):
+            page=ui.section('')
+            self.assertIn('integral-ecoia',page)
+            ui.submit(lambda key: data.get(key,''))
+            page=ui.section('')
+            self.assertIn('Autorizar una vez',page)
+        row=self.queue.rows()[0]
+        job=json.loads(row['payload'])
+        self.assertEqual(row['state'],'pending')
+        self.assertEqual((job['action'],job['camera'],job['quality']),('render','fachada','preview'))
+        self.assertEqual((job['project'],job['revision']),pair)
+        run=Mock()
+        self.assertFalse(self.queue.process(run))
+        run.assert_not_called()
+
+    def test_ecoia_panel_invalid_instruction(self):
+        pair=(self.job['project'],self.job['revision'])
+        with patch.object(ui,'queue',return_value=self.queue),patch.object(runner,'catalog',return_value=[pair]):
+            for source,phrase in [('@'.join(pair),'no renderizar fachada'),(pair[0]+'@1','auditar'),('','auditar')]:
+                data={'action':'integral-ecoia','source':source,'phrase':phrase}
+                with self.assertRaises(ValueError):
+                    ui.submit(lambda key: data.get(key,''))
+        self.assertEqual(self.queue.rows(),[])
+
     def test_reference_required(self):
         with self.assertRaises(ValueError):
             self.queue.put(dict(self.job,action='materials'))
