@@ -43,6 +43,31 @@ class PromptStudioTests(unittest.TestCase):
         self.assertEqual(p["references"],[])
         self.assertEqual(p["reference_match"],"none")
 
+    def test_revision_command_spanish(self):
+        from prompt_execute import interpret_revision_request
+        for phrase,action,options in [
+            ("Renderisar jardín en media","render",{"camera":"jardin","quality":"medium"}),
+            ("RENDERIZAR BAÑO.","render",{"camera":"bano","quality":"preview"}),
+            ("Exportar GLB","glb",{}),
+            ("Auditar geometría","audit",{})]:
+            p=interpret_revision_request(phrase,"job-test","123")
+            self.assertEqual(p,dict(action=action,project="job-test",revision="123",options=options))
+
+    def test_revision_command_rejects_ambiguity(self):
+        from prompt_execute import interpret_revision_request
+        for phrase in ("no renderizar fachada","renderizar fachada y cocina","exportar todo","renderizar fachada; shell","renderizar fachada en ultra"):
+            with self.assertRaises(ValueError):
+                interpret_revision_request(phrase,"job-test","123")
+        with self.assertRaises(ValueError):
+            interpret_revision_request("auditar","job-test","")
+
+    def test_ecoia_interpret_preview(self):
+        script=Path(__file__).with_name("ecoia_companion.py")
+        result=subprocess.run([sys.executable,str(script),"interpret","renderizar fachada en final","job-test@123"],capture_output=True,text=True,check=True,timeout=15)
+        data=json.loads(result.stdout)
+        self.assertFalse(data["execution_authorized"])
+        self.assertEqual(data["proposal"]["options"],{"camera":"fachada","quality":"final"})
+
     def test_unknown(self):
         with self.assertRaises(ValueError):
             plan("Crear modelo",load_catalog(),"unknown")
