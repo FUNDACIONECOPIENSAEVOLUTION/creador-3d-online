@@ -23,6 +23,31 @@ def prepare(skill_id, request, action, spec, engine=None):
     validate(job)
     return job
 
+def prepare_integral(queue, action, project, revision, *, options=None):
+    """Prepare a typed revision job; never infer project, action or consent."""
+    from integral_queue_linux import PROTOCOL, validate
+    from integral_runner_linux import catalog
+    allowed={'audit','inspect','render','materials','recolor','plan','bim','blend','glb','dxf','ifc','step','walk','repair','services','integral'}
+    if action not in allowed:
+        raise ValueError("Operación Integral no admitida")
+    options={} if options is None else options
+    if not isinstance(options,dict) or set(options)-{'quality','camera','reference','reference_revision','piece','color'}:
+        raise ValueError("Opciones no admitidas")
+    job={'protocol':PROTOCOL,'device':queue.device,'id':'ecoia-'+uuid.uuid4().hex,
+         'action':action,'project':project,'revision':revision,**options}
+    validate(job,queue.device)
+    available=set(catalog(queue.root))
+    if (project,revision) not in available:
+        raise ValueError("Seleccione un proyecto y revisión vigentes")
+    if 'reference' in job and (job['reference'],job['reference_revision']) not in available:
+        raise ValueError("Referencia PBR no vigente")
+    return job
+
+def enqueue_integral(queue, action, project, revision, *, options=None):
+    job=prepare_integral(queue,action,project,revision,options=options)
+    state=queue.put(job)
+    return {'id':job['id'],'state':state,'execution_authorized':False}
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--skill",required=True)
