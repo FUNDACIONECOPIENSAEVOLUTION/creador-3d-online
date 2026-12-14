@@ -68,6 +68,19 @@ class PromptStudioTests(unittest.TestCase):
         self.assertFalse(data["execution_authorized"])
         self.assertEqual(data["proposal"]["options"],{"camera":"fachada","quality":"final"})
 
+    def test_spanish_lighting_profiles(self):
+        from prompt_execute import interpret_revision_request
+        for phrase,preset in [
+            ("Renderizar fachada con luz diurna","day"),
+            ("Renderizar jardín con luz atardecer","sunset"),
+            ("Renderizar fachada con iluminación nocturna","night"),
+            ("Renderizar cocina en final con luz interior","interior"),
+            ("Renderizar sala con luz original","original")]:
+            result=interpret_revision_request(phrase,"job-test","123")
+            self.assertEqual(result["options"]["lighting"],preset)
+        with self.assertRaises(ValueError):
+            interpret_revision_request("Renderizar fachada con luz nocturna y diurna","job-test","123")
+
     def test_unknown(self):
         with self.assertRaises(ValueError):
             plan("Crear modelo",load_catalog(),"unknown")
