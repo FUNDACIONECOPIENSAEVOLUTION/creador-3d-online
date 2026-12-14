@@ -69,12 +69,14 @@ def interpret_revision_request(phrase, project, revision):
     if text in commands:
         action=commands[text]
     else:
-        match=re.fullmatch(r'(?:renderizar|renderisar|render|renderiza)(?: (?:la |el )?(activa|fachada|jardin|sala|cocina|dormitorio|estudio|bano))?(?: (?:en )?(previsualizacion|previa|intermedia|media|final))?',text)
+        match=re.fullmatch(r'(?:renderizar|renderisar|render|renderiza)(?: (?:la |el )?(activa|fachada|jardin|sala|cocina|dormitorio|estudio|bano))?(?: (?:en )?(previsualizacion|previa|intermedia|media|final))?(?: (?:con luz |con iluminacion )(original|diurna|de dia|atardecer|nocturna|interior))?',text)
         if not match:
             raise ValueError("Instrucción no reconocida o ambigua; use una sola operación")
-        camera,quality=match.groups()
+        camera,quality,lighting=match.groups()
         options={'camera':'active' if camera in (None,'activa') else camera,
                  'quality':{'previsualizacion':'preview','previa':'preview','intermedia':'medium','media':'medium','final':'final',None:'preview'}[quality]}
+        if lighting:
+            options['lighting']={'original':'original','diurna':'day','de dia':'day','atardecer':'sunset','nocturna':'night','interior':'interior'}[lighting]
         action='render'
     return {'action':action,'project':project,'revision':revision,'options':options}
 
