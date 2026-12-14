@@ -82,6 +82,30 @@ def run(lighting='original'):
         assert profile['active_camera']=='Vista_fachada'
         assert profile['quality']=='preview'
         assert profile['lighting']==lighting
+        if lighting!='original':
+            details=profile['lighting_details']
+            assert details['atmosphere']==('constant' if lighting=='night' else 'nishita')
+            assert details['view_transform']=='AgX'
+            assert details['exposure_ev']=={'day':-.5,'sunset':0,'night':0,'interior':.5}[lighting]
+            assert details['geographic'] is False
+            verify=root/'verify_atmosphere.py'
+            verify.write_text("""import bpy, sys
+preset=sys.argv[sys.argv.index('--')+1]
+scene=bpy.context.scene
+assert scene.view_settings.view_transform=='AgX'
+assert scene.view_settings.exposure=={'day':-.5,'sunset':0,'night':0,'interior':.5}[preset]
+nodes=[n for n in scene.world.node_tree.nodes if n.type=='TEX_SKY']
+if preset=='night':
+    assert not nodes
+else:
+    assert len(nodes)==1 and nodes[0].sky_type=='NISHITA' and not nodes[0].sun_disc
+    assert nodes[0].outputs['Color'].is_linked
+assert len([o for o in scene.objects if o.type=='LIGHT' and o.get('ecoblend_preset_sun')])==1
+print('ECOBLEND_ATMOSPHERE_OK')
+""")
+            check=subprocess.run([blender,'--background','--factory-startup','--disable-autoexec',str(dest/'demo.blend'),'--threads','2','--python-exit-code','1','--python',str(verify),'--',lighting],capture_output=True,text=True,timeout=180)
+            if check.returncode or 'ECOBLEND_ATMOSPHERE_OK' not in check.stdout:
+                raise RuntimeError(check.stdout[-4000:]+check.stderr[-4000:])
         with Image.open(dest/'render.png') as image:
             image.verify()
         with Image.open(dest/'render.png') as image:
@@ -92,7 +116,7 @@ def run(lighting='original'):
         assert manifest['files']['render.png']==checksum(dest/'render.png')
         assert before=={n:checksum(src/n) for n in before}
         assert (dest.name,receipt['revision']) in catalog(root)
-        print(json.dumps({'ok':True,'lighting':lighting,'camera':profile['active_camera'],'resolution':[640,360],'samples':profile['samples'],'cpu_threads':profile['threads'],'png_decoded':True,'nonuniform_pixels':True,'originals_preserved':True,'isolated':True}))
+        print(json.dumps({'ok':True,'lighting':lighting,'atmosphere':profile.get('lighting_details',{}),'camera':profile['active_camera'],'resolution':[640,360],'samples':profile['samples'],'cpu_threads':profile['threads'],'png_decoded':True,'nonuniform_pixels':True,'originals_preserved':True,'isolated':True}))
 
 if __name__=='__main__':
     import argparse
