@@ -11,10 +11,24 @@ def db(path):
 TARGETS={"blender":["blender"],"freecad":["flatpak","run","org.freecad.FreeCAD"],"godot":["godot3"],"kicad":["kicad"],"ecoblend":["gtk-launch","ecoblend-integral"]}
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument("action",choices=["status","learn","open","list","forget","test","architecture-rules","plan"])
+    p.add_argument("action",choices=["status","learn","open","list","forget","test","architecture-rules","plan","queue"])
     p.add_argument("phrase",nargs="?")
     p.add_argument("target",nargs="?")
     a=p.parse_args()
+    if a.action=="queue":
+        if not a.phrase or a.target is not None: p.error("Indique un objeto JSON con acción, proyecto, revisión y opciones")
+        try:
+            if len(a.phrase)>8192: raise ValueError("Solicitud demasiado larga")
+            data=json.loads(a.phrase)
+            if not isinstance(data,dict) or not {'action','project','revision'}<=set(data) or set(data)-{'action','project','revision','options'}:
+                raise ValueError("Campos de solicitud inválidos")
+            from integral_panel_linux import queue
+            from prompt_execute import enqueue_integral
+            result=enqueue_integral(queue(),**data)
+        except (ValueError,TypeError,OSError) as exc:
+            p.error(str(exc))
+        print(json.dumps(result,ensure_ascii=False))
+        return
     if a.action=="plan":
         if not a.phrase: p.error("Indique el encargo de diseño")
         from prompt_studio import load_catalog, plan
