@@ -33,3 +33,8 @@ Siguiente acción: verificar actualización local y catálogo; validar identidad
 - 59a1d67 y 6d07fb3: galería local de PNG registrados en manifiesto de revisión y verificación SHA-256. No publica archivos ni concede permiso remoto. Solo revisiones con manifiesto render/integral.
 - e01e9bb: prueba de revisión obsoleta, alteración de PNG y enlaces simbólicos. Pendiente ejecución. Las 18 pruebas anteriores pasaron en ASUS; no incluyen esta nueva prueba.
 - EcoRender como servicio independiente y devolución remota siguen pendientes de verificar.
+
+## Reality Painter · preparación fotográfica
+- Validación local comunicada por el operador: 19 pruebas Integral superadas en ASUS, revisión 2046d92.
+- 52a0a72: endurecimiento del rectificador existente (cuadriláteros convexos ordenados y resolución máxima 2048). Reutiliza Reality Painter y no crea otro motor. Nuevos casos en --selftest, pendientes de ejecución en ASUS.
+- Pendiente: vincular fotografías autorizadas a revisión y componente del motor Integral, conservar procedencia y sincronizar BLEND/GLB; no confundir este cambio con integración PBR fotográfica completa.
