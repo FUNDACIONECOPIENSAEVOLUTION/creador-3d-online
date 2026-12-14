@@ -6,11 +6,19 @@ from PIL import Image, ImageOps, ImageChops
 from reality_v092 import validate, ROOT, surface_ids
 Image.MAX_IMAGE_PIXELS=30_000_000
 def prepare(path, corners=None, size=(1024,1024)):
+    if len(size)!=2 or any(type(v) is not int or not 1<=v<=2048 for v in size):
+        raise ValueError("Resolución fuera del perfil local (máximo 2048)")
     with Image.open(path) as src:
         if src.width*src.height>30_000_000: raise ValueError("Imagen demasiado grande")
         im=ImageOps.exif_transpose(src).convert("RGB")
     if corners is None: return im.resize(size,Image.Resampling.LANCZOS)
-    if len(corners)!=4 or any(len(p)!=2 or any(not math.isfinite(v) or not 0<=v<=1 for v in p) for p in corners): raise ValueError("Cuatro esquinas normalizadas requeridas")
+    if not isinstance(corners,(list,tuple)) or len(corners)!=4 or any(not isinstance(p,(list,tuple)) or len(p)!=2 or any(type(v) not in (int,float) or not math.isfinite(v) or not 0<=v<=1 for v in p) for p in corners):
+        raise ValueError("Cuatro esquinas normalizadas requeridas")
+    # Image coordinates: clockwise TL, TR, BR, BL. Reject crossed,
+    # concave and nearly collinear selections before projective solving.
+    edges=[(corners[(i+1)%4][0]-corners[i][0],corners[(i+1)%4][1]-corners[i][1]) for i in range(4)]
+    if any(edges[i][0]*edges[(i+1)%4][1]-edges[i][1]*edges[(i+1)%4][0]<=1e-6 for i in range(4)):
+        raise ValueError("Esquinas cruzadas, invertidas o degeneradas; use TL TR BR BL")
     pts=[(x*im.width,y*im.height) for x,y in corners]
     # Solve projective transform output -> input, TL TR BR BL.
     W,H=size
@@ -53,7 +61,7 @@ def run(project, manifest):
                 ratio=rect[2]/rect[3]
             if mode!='tile' and side.startswith('C01'):
                 oh=spec['roof']['overhang'];ratio=(w+2*oh)/(d+2*oh)
-            size=(max(64,round(int(os.environ.get('ECOBLEND_TEXTURE_PX','1536'))*min(1,ratio))),max(64,round(int(os.environ.get('ECOBLEND_TEXTURE_PX','1536'))*min(1,1/ratio))))
+            size=(max(64,round(min(2048,max(64,int(os.environ.get('ECOBLEND_TEXTURE_PX','1536'))))*min(1,ratio))),max(64,round(min(2048,max(64,int(os.environ.get('ECOBLEND_TEXTURE_PX','1536'))))*min(1,1/ratio))))
             acc=None;total=0
             for ref in refs:
                 f=(manifest.parent/ref["image"]).resolve()
@@ -80,7 +88,14 @@ def selftest():
         try: prepare(p,[[0,0]]*4,(100,50))
         except ValueError: pass
         else: raise AssertionError("Degenerate corners accepted")
-    print("SELFTEST OK: perspective and invalid corners")
+        for invalid in ([[0,0],[1,1],[1,0],[0,1]], [[0,0],[0,1],[1,1],[1,0]], [[0,0],[1,0],[.2,.2],[0,1]], [[0,0],[True,0],[1,1],[0,1]]):
+            try: prepare(p,invalid,(100,50))
+            except ValueError: pass
+            else: raise AssertionError("Invalid quadrilateral accepted")
+        try: prepare(p,None,(4096,4096))
+        except ValueError: pass
+        else: raise AssertionError("Oversized output accepted")
+    print("SELFTEST OK: perspective, corner ordering and resolution limits")
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--project");p.add_argument("--manifest",type=pathlib.Path);p.add_argument("--selftest",action="store_true");a=p.parse_args()
     if a.selftest:selftest()
