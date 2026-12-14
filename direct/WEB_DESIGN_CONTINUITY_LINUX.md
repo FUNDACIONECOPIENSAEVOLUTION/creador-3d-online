@@ -64,3 +64,8 @@ Siguiente acción: verificar actualización local y catálogo; validar identidad
 - Operador confirmó 24 pruebas OK en 152c3ca, pero la consulta de vivienda devolvió referencias irrelevantes por empate de puntuación cero.
 - 5859958: vocabulario bilingüe y filtro de dominio/motor, sin selección automática de coincidencias vacías. Pruebas de regresión añadidas. No es comprensión semántica entrenada; puede omitir referencias pertinentes.
 - prompt_execute.py ya prepara encargos architecture, roof y polygon_frame con especificación explícita y validación del panel histórico. No ejecuta por sí mismo ni sustituye la cola privada Integral Linux. No duplicar adaptador ni publicar encargos privados. Pendiente prueba local y conexión tipada con Integral.
+
+## ECOIA y cola privada Integral
+- Operador confirmó 26 pruebas OK en c9fd793 (5.280 s) y referencias de arquitectura pertinentes para la consulta en español.
+- 6879a66 amplía prompt_execute con propuestas Integral tipadas para proyectos existentes, revisión explícita, catálogo vigente y opciones permitidas. No sustituye los adaptadores de geometría nueva.
+- 0ef5941 añade comando ECOIA queue con JSON explícito. No infiere acción, proyecto ni consentimiento; inserta solicitudes pendientes y conserva la autorización del panel. Dos pruebas de regresión añadidas; pendientes en ASUS. No se envían encargos privados a GitHub ni se inicia Blender por esta interfaz sin aprobación.
