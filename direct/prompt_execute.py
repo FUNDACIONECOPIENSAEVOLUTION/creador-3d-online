@@ -48,6 +48,36 @@ def enqueue_integral(queue, action, project, revision, *, options=None):
     state=queue.put(job)
     return {'id':job['id'],'state':state,'execution_authorized':False}
 
+def interpret_revision_request(phrase, project, revision):
+    """Conservative Spanish command grammar. No free-form execution or guessed dimensions."""
+    import re
+    from prompt_studio import normalize
+    from integral_queue_linux import PROJECT, REV, RENDER_CAMERAS
+    if not isinstance(phrase,str) or not 1<=len(phrase)<=300:
+        raise ValueError("Indique una instrucción breve")
+    if not isinstance(project,str) or not PROJECT.fullmatch(project) or not isinstance(revision,str) or not REV.fullmatch(revision):
+        raise ValueError("Identifique proyecto y revisión")
+    text=" ".join(normalize(phrase).strip().rstrip(".").split())
+    commands={
+        'auditar':'audit','audita':'audit','auditar geometria':'audit',
+        'inspeccionar':'inspect','inspecciona':'inspect','revisar modelo':'inspect',
+        'generar planta':'plan','generar plano':'plan',
+        'exportar blend':'blend','exportar glb':'glb','exportar dxf':'dxf',
+        'exportar ifc':'ifc','exportar step':'step','generar recorrido':'walk',
+    }
+    options={}
+    if text in commands:
+        action=commands[text]
+    else:
+        match=re.fullmatch(r'(?:renderizar|renderisar|render|renderiza)(?: (?:la |el )?(activa|fachada|jardin|sala|cocina|dormitorio|estudio|bano))?(?: (?:en )?(previsualizacion|previa|intermedia|media|final))?',text)
+        if not match:
+            raise ValueError("Instrucción no reconocida o ambigua; use una sola operación")
+        camera,quality=match.groups()
+        options={'camera':'active' if camera in (None,'activa') else camera,
+                 'quality':{'previsualizacion':'preview','previa':'preview','intermedia':'medium','media':'medium','final':'final',None:'preview'}[quality]}
+        action='render'
+    return {'action':action,'project':project,'revision':revision,'options':options}
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--skill",required=True)
