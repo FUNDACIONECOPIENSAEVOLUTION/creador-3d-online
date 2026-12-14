@@ -51,6 +51,8 @@ def render_evidence(out,scene,job):
     expected={'quality':quality,'camera':camera,'width':width,'height':height,'samples':samples,'threads':2,'engine':'CYCLES CPU'}
     if any(profile.get(k)!=v for k,v in expected.items()):
         raise ValueError('Perfil de render no coincide con solicitud')
+    if profile.get('lighting','original')!=job.get('lighting','original'):
+        raise ValueError('Iluminación no coincide con solicitud')
     if not profile.get('active_camera') or (camera!='active' and profile['active_camera']!='Vista_'+camera):
         raise ValueError('Cámara de render no coincide')
     views=list(scene['cameras']) if job['action']=='integral' else ['render']
