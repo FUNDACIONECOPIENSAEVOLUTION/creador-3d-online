@@ -1,17 +1,27 @@
 """Read-only comparison of sibling render revisions from the same source snapshot."""
 import argparse
 import json
-import math
 import re
 from pathlib import Path
-from integral_queue_linux import PROJECT, REV, checksum, project_file
+from integral_queue_linux import PROJECT, REV, checksum
 from integral_runner_linux import catalog, photographic_metrics, RENDER_PROFILES
+
+def evidence_file(root,project,name,limit):
+    if not PROJECT.fullmatch(project) or name not in ('manifest.json','render.png'):
+        raise ValueError('Ruta de evidencia inválida')
+    folder=root/project
+    path=folder/name
+    if folder.is_symlink() or folder.resolve().parent!=root.resolve() or path.is_symlink() or not path.is_file():
+        raise ValueError('Evidencia local no disponible')
+    if not 0<path.stat().st_size<=limit:
+        raise ValueError('Evidencia fuera de límites')
+    return path
 
 def load(root,project,revision):
     if not PROJECT.fullmatch(project) or not REV.fullmatch(revision) or (project,revision) not in catalog(root):
         raise ValueError('Revisión no disponible')
     folder=root/project
-    manifest=project_file(root,project,'manifest.json')
+    manifest=evidence_file(root,project,'manifest.json',1048576)
     if manifest.stat().st_size>1048576:
         raise ValueError('Manifiesto demasiado grande')
     data=json.loads(manifest.read_text(encoding='utf-8'))
@@ -24,7 +34,7 @@ def load(root,project,revision):
     source=data['inputs']['blend']
     if not isinstance(source,str) or not re.fullmatch('[0-9a-f]{64}',source):
         raise ValueError('Huella de origen inválida')
-    png=project_file(root,project,'render.png')
+    png=evidence_file(root,project,'render.png',64*1024*1024)
     if checksum(png)!=data['files']['render.png']:
         raise ValueError('Render alterado')
     metrics=photographic_metrics(png,width,height)
