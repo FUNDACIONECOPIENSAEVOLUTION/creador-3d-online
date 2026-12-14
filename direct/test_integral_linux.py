@@ -192,6 +192,38 @@ class Integral(unittest.TestCase):
         Image.new('RGBA',(32,32),(0,0,0,0)).save(png)
         self.assertIn('no_opaque_pixels',runner.photographic_metrics(png,32,32)['warnings'])
 
+    def test_render_comparison_and_exposure_hint(self):
+        from render_compare_linux import compare
+        profile=dict(active_camera='Vista_fachada',width=640,height=360,samples=12,engine='CYCLES CPU',lighting='day')
+        base=dict(project='job-a',revision='1',source='a'*64,parent='job-parent',profile=profile,
+                  metrics=dict(opaque_fraction=1,mean_luma_8bit=150,contrast_range=142,dark_fraction=0,bright_fraction=0,warnings=[]))
+        candidate=dict(base,project='job-b',metrics=dict(base['metrics'],mean_luma_8bit=40,dark_fraction=.6,warnings=['large_dark_region']))
+        result=compare(base,candidate)
+        self.assertEqual(result['delta_candidate_minus_baseline']['mean_luma_8bit'],-110)
+        self.assertEqual(result['candidate_exposure_hint']['delta_ev'],.5)
+        self.assertFalse(result['execution_authorized'])
+        candidate['profile']=dict(profile,lighting='night')
+        self.assertIsNone(compare(base,candidate)['candidate_exposure_hint']['delta_ev'])
+        for change in ({'source':'b'*64},{'parent':'job-other'},{'profile':dict(profile,active_camera='Vista_sala')},{'project':'job-a'}):
+            with self.assertRaises(ValueError):
+                compare(base,dict(candidate,**change))
+
+    def test_render_comparison_verified_files(self):
+        from PIL import Image
+        from render_compare_linux import load
+        from integral_queue_linux import checksum
+        png=self.root/'job-test'/'render.png'
+        Image.new('RGB',(640,360),(128,128,128)).save(png)
+        profile=dict(quality='preview',width=640,height=360,samples=12,active_camera='Vista_fachada')
+        manifest=dict(job='job-test',revision=self.job['revision'],action='render',parent='job-parent',inputs={'blend':'a'*64},render={'profile':profile},files={'render.png':checksum(png)})
+        (png.parent/'manifest.json').write_text(json.dumps(manifest))
+        with patch('render_compare_linux.catalog',return_value=[('job-test',self.job['revision'])]):
+            result=load(self.root,'job-test',self.job['revision'])
+            self.assertEqual(result['metrics']['mean_luma_8bit'],128)
+            Image.new('RGB',(640,360),(0,0,0)).save(png)
+            with self.assertRaises(ValueError):
+                load(self.root,'job-test',self.job['revision'])
+
     def test_render_lighting_contract(self):
         job=dict(self.job,action='render')
         for preset in api.RENDER_LIGHTING:
