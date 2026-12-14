@@ -63,8 +63,8 @@ def compare(a,b):
     keys=('active_camera','width','height','samples','engine')
     if (a['parent'],a['source'])!=(b['parent'],b['source']) or any(a['profile'].get(k)!=b['profile'].get(k) for k in keys):
         raise ValueError('Comparación requiere mismo origen, cámara y calidad')
-    if not a['profile'].get('active_camera'):
-        raise ValueError('Falta cámara')
+    if not a['profile'].get('active_camera') or a['profile'].get('engine')!='CYCLES CPU':
+        raise ValueError('Falta cámara o motor Cycles CPU verificable')
     fields=('mean_luma_8bit','dark_fraction','bright_fraction','contrast_range')
     delta={k:round(b['metrics'][k]-a['metrics'][k],4) for k in fields if k in a['metrics'] and k in b['metrics']}
     return {'baseline':a,'candidate':b,'delta_candidate_minus_baseline':delta,
