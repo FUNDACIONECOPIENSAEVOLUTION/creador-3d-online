@@ -11,6 +11,7 @@ from mathutils import Vector,Matrix
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
 from integral_rules_linux import layer, partitions, circulation, correction_loop
+from integral_queue_linux import RENDER_PROFILES, RENDER_CAMERAS
 from studio_mesh_audit import audit
 from coord48 import brief, networks, segments, conflicts, build
 
@@ -247,16 +248,28 @@ else:
     metadata['revision_id']=spec['output']
     metadata['source']=spec['project']
     metadata['source_revision']=spec['revision']
+    if render:
+        quality=spec.get('quality','preview')
+        camera=spec.get('camera','active')
+        if quality not in RENDER_PROFILES or camera not in RENDER_CAMERAS:
+            raise ValueError('Unsupported render profile')
+        if not full and camera!='active':
+            chosen=scene.objects.get('Vista_'+camera)
+            if not chosen or chosen.type!='CAMERA': raise ValueError('Camera missing in selected revision')
+            scene.camera=chosen
+        if not scene.camera: raise ValueError('No active camera')
+        metadata['render_profile']={'quality':quality,'camera':camera,'active_camera':scene.camera.name,'width':RENDER_PROFILES[quality][0],'height':RENDER_PROFILES[quality][1],'samples':RENDER_PROFILES[quality][2],'threads':2,'engine':'CYCLES CPU','denoising':scene.cycles.use_denoising}
     save('scene.json',metadata)
     scene['revision_design']=json.dumps({k:v for k,v in metadata.items() if k not in ('components','revision_id','source','source_revision')})
     for obj in scene.objects:
         if obj.name.startswith('RED_'):
             obj.hide_render=True
-    scene.render.resolution_x=640
-    scene.render.resolution_y=360
+    width,height,samples,bounces=RENDER_PROFILES[spec.get('quality','preview') if render else 'preview']
+    scene.render.resolution_x=width
+    scene.render.resolution_y=height
     scene.render.resolution_percentage=100
-    scene.cycles.samples=12
-    scene.cycles.max_bounces=4
+    scene.cycles.samples=samples
+    scene.cycles.max_bounces=bounces
     scene.render.image_settings.file_format='PNG'
     scene.render.filepath='//render.png'
     b.ops.wm.save_as_mainfile(filepath=str(out/'demo.blend'),compress=True)
