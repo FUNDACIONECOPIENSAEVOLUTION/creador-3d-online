@@ -31,7 +31,7 @@ def prepare_integral(queue, action, project, revision, *, options=None):
     if action not in allowed:
         raise ValueError("Operación Integral no admitida")
     options={} if options is None else options
-    if not isinstance(options,dict) or set(options)-{'quality','camera','reference','reference_revision','piece','color'}:
+    if not isinstance(options,dict) or set(options)-{'quality','camera','lighting','reference','reference_revision','piece','color'}:
         raise ValueError("Opciones no admitidas")
     job={'protocol':PROTOCOL,'device':queue.device,'id':'ecoia-'+uuid.uuid4().hex,
          'action':action,'project':project,'revision':revision,**options}
