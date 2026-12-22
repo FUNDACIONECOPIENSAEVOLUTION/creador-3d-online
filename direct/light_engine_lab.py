@@ -185,12 +185,15 @@ def run_process(cmd, cwd, log, limit):
         else:
             try:
                 child.wait(timeout=limit)
+                if sys.platform == "win32":
+                    from windows_ready import windows_peak_mib
+                    peak = windows_peak_mib(child)
             except subprocess.TimeoutExpired:
                 child.kill(); child.wait()
                 raise TimeoutError("Motor excedio tiempo limite")
     if child.returncode:
         raise RuntimeError(f"Motor fallo ({child.returncode}); consulte {log.name}")
-    return {"wall_ms":round((time.monotonic()-start)*1000,3),"peak_rss_mib":peak}
+    return {"wall_ms":round((time.monotonic()-start)*1000,3),"peak_rss_mib":peak,"memory_metric":"windows_peak_working_set" if sys.platform=="win32" else "linux_child_peak_rss"}
 
 
 def blender_cmd(base, mode):
@@ -256,7 +259,7 @@ def evaluate(engine, pieces, surfaces, spec, root, runs, preview, wsl_distro, ws
               "glb":metrics,"sha256":digest,"independent_blender_geometry_check":verify,"render":render,
               "version":(stage/"version.log").read_text(encoding="utf-8",errors="replace").splitlines()[0]}
         (stage/"engine-report.json").write_text(json.dumps(data,indent=2),encoding="utf-8")
-        (stage/"studio_project.json").write_text(json.dumps({"name":f"Vivienda laboratorio {engine}","state":"active"}),encoding="utf-8")
+        (stage/"studio_project.json").write_text(json.dumps({"name":f"Finca - piloto {engine}","state":"active"}),encoding="utf-8")
         # Publish only a validated project; no overwrite of existing jobs.
         target=root/f"job-light-{engine}-{stage.name.removeprefix('.light-')}"
         stage.rename(target)
@@ -274,6 +277,14 @@ def choose_engine(goal, profile, wsl_configured=False):
     if goal == "photo":
         return "bob" if profile == "linux" or wsl_configured else "blender"
     raise ValueError("Objetivo no admitido")
+
+
+def select_engines(selected, profile, wsl_configured=False):
+    if selected != "compare":
+        return (selected,)
+    if profile == "windows" and not wsl_configured:
+        return ("sculta", "blender")
+    return ENGINES
 
 
 def check_finca_reference(manifest, spec, require_photos=False):
@@ -324,7 +335,7 @@ def main():
     pieces,surfaces=architecture(spec)
     root=a.projects.resolve();root.mkdir(parents=True,exist_ok=True)
     selected=a.engine or (choose_engine(a.goal,PROFILE,bool(a.wsl_distro and a.wsl_bin)) if a.goal else "compare")
-    engines=ENGINES if selected=="compare" else (selected,)
+    engines=select_engines(selected,PROFILE,bool(a.wsl_distro and a.wsl_bin))
     reports=[evaluate(e,pieces,surfaces,spec,root,a.runs,a.preview or a.goal in ("preview","photo"),a.wsl_distro,a.wsl_bin) for e in engines]
     for r in reports:
         if r["status"]=="passed":

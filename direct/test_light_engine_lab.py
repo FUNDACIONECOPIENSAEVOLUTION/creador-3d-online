@@ -21,6 +21,11 @@ class LabTests(unittest.TestCase):
         self.assertEqual(lab.choose_engine("photo","windows"),"blender")
         self.assertEqual(lab.choose_engine("photo","windows",True),"bob")
         self.assertEqual(lab.choose_engine("preview","linux"),"sculta")
+    def test_compare_respects_platform(self):
+        self.assertEqual(lab.select_engines("compare","windows"),("sculta","blender"))
+        self.assertEqual(lab.select_engines("compare","windows",True),lab.ENGINES)
+        self.assertEqual(lab.select_engines("compare","linux"),lab.ENGINES)
+        self.assertEqual(lab.select_engines("sculta","windows"),("sculta",))
     def test_report(self):
         pieces,_=lab.architecture(DEMO)
         data={"ok":True,"parts":{k:{"watertight":True,"volume":math.prod(v["size"]),"bbox_min":v["xyz"],"bbox_max":[x+s for x,s in zip(v["xyz"],v["size"])]} for k,v in pieces.items()}}
