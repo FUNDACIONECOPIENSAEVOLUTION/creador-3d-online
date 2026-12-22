@@ -1,0 +1,36 @@
+{
+  "bob": {
+    "version": "1.1",
+    "source": "https://github.com/Bndrwe/bob/tree/v1.1",
+    "license": "MIT",
+    "linux": {
+      "url": "https://github.com/Bndrwe/bob/releases/download/v1.1/bob-linux-x86_64",
+      "sha256": "996f9bdeb44e56fd7c8532d1deaaa36ef7d880e8b76ab030ef9322ab183e7c4e",
+      "format": "raw",
+      "executable": "bob"
+    }
+  },
+  "sculta": {
+    "version": "0.4.7",
+    "source": "https://github.com/wrong-nebula/sculta/tree/v0.4.7",
+    "license": "GPL-3.0 (consultar avisos de la versión)",
+    "linux": {
+      "url": "https://github.com/wrong-nebula/sculta/releases/download/v0.4.7/sculta-linux-x86_64-musl.tar.gz",
+      "sha256": "6372c368ff2fd2c5525d400ef1746ea8765617c0c0f701809933027d6d107f29",
+      "format": "tar.gz",
+      "executable": "sculta"
+    },
+    "windows": {
+      "url": "https://github.com/wrong-nebula/sculta/releases/download/v0.4.7/sculta-windows-x86_64.zip",
+      "sha256": "e3219806d314595138a8cba5ab9cbee6c8dc3f2d212ceaa5bbff75808eb30eea",
+      "format": "zip",
+      "executable": "sculta.exe"
+    }
+  },
+  "rattle": {
+    "source": "https://github.com/anthropics/rattle",
+    "reviewed_commit": "3237c1496bb7566637d2bacf51c67d8c984d4e56",
+    "license": "Apache-2.0 (con excepciones)",
+    "policy": "research-only; no production, no bootstrap on EcoBlend PCs; Bob release is unproved"
+  }
+}
