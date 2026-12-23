@@ -1,0 +1,53 @@
+name: EcoBlend DXF solid pipeline
+on:
+  pull_request:
+    paths:
+      - 'direct/dxf_solid_pipeline.py'
+      - 'direct/test_dxf_solid_pipeline.py'
+      - 'direct/gallery_v0916.py'
+      - 'direct/agent_v04.py'
+      - '.github/workflows/dxf-solid-pipeline.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contracts:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install ezdxf==1.4.5
+      - run: python -m unittest discover -s direct -p test_dxf_solid_pipeline.py -v
+  linux-engines:
+    runs-on: ubuntu-24.04
+    # Ubuntu noble has no FreeCAD package; isolate engines in Debian 13.
+    container: debian:trixie
+    timeout-minutes: 20
+    env:
+      QT_QPA_PLATFORM: offscreen
+      ECOBLEND_TEST_ENGINES: '1'
+      OMP_NUM_THREADS: '2'
+    steps:
+      - name: Install Debian CAD and visual engines
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git python3-venv freecad blender
+          cad="$(command -v freecadcmd || command -v FreeCADCmd)"
+          test -n "$cad"
+          echo "ECOBLEND_FREECAD=$cad" >> "$GITHUB_ENV"
+          echo "ECOBLEND_BLENDER=$(command -v blender)" >> "$GITHUB_ENV"
+          python3 -m venv /tmp/ecoblend-ci
+          /tmp/ecoblend-ci/bin/python -m pip install ezdxf==1.4.5
+          blender --version
+      - uses: actions/checkout@v4
+      - name: Synthetic DXF to FreeCAD, STEP, Blender, GLB and gallery API
+        run: /tmp/ecoblend-ci/bin/python -m unittest discover -s direct -p test_dxf_solid_pipeline.py -v
