@@ -1,5 +1,7 @@
 """Synthetic DXF contracts; no real property files."""
 import json
+import http.client
+import threading
 import os
 from pathlib import Path
 import shutil
@@ -134,6 +136,31 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(json.loads((target/"studio_project.json").read_text())["state"],"active")
         self.assertAlmostEqual(result["cad"]["components"][0]["volume_mm3"],21600000000,places=2)
         self.assertAlmostEqual(result["visual"]["components"][1]["bounds_m"][1][2],3.05,places=4)
+        # Smoke the existing gallery HTTP contract without launching a browser.
+        import gallery_v0916 as gallery
+        with patch.object(gallery,"ROOT",self.root):
+            self.assertIn(result["project"],[row["id"] for row in gallery.catalog()])
+            with gallery.ThreadingHTTPServer(("127.0.0.1",0),gallery.Handler) as server:
+                thread=threading.Thread(target=server.serve_forever,daemon=True)
+                thread.start()
+                connection=http.client.HTTPConnection("127.0.0.1",server.server_port,timeout=5)
+                try:
+                    headers={"Host":"127.0.0.1:8788"}
+                    connection.request("GET","/api/projects",headers=headers)
+                    response=connection.getresponse()
+                    self.assertEqual(response.status,200)
+                    listing=json.loads(response.read())
+                    self.assertIn(result["project"],[row["id"] for row in listing["projects"]])
+                    connection.request("GET",f'/model/{result["project"]}/demo.glb',headers=headers)
+                    response=connection.getresponse()
+                    self.assertEqual(response.status,200)
+                    self.assertEqual(response.getheader("Content-Type"),"model/gltf-binary")
+                    self.assertEqual(response.read(),(target/"demo.glb").read_bytes())
+                finally:
+                    connection.close()
+                    server.shutdown()
+                    thread.join(timeout=5)
+
 
 
 if __name__=="__main__":
