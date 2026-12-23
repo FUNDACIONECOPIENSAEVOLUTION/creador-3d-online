@@ -1,0 +1,38 @@
+# EcoBlend — DXF a sólidos paramétricos (piloto)
+Fecha de implementación: 2026-12-23.
+
+## Auditoría y propósito
+- Linux `feature/direct-engine`: `importar_dwg_linux.py` convierte DWG a DXF; `cad_plan_v0928.py` crea primitivas desde JSON y `cad_visual_v0929.py` convierte primitivas en GLB. Faltaba el puente de contornos explícitos de DXF a sólidos.
+- Windows: el PR #17 incluye `finca_dxf_reference.py`, que crea una referencia alámbrica, no sólidos arquitectónicos. Se conserva el PR sin cambios. El módulo nuevo es portable; la prueba de motores Windows aún está pendiente. PR #18 preserva el piloto Linux BOB/Sculta.
+- Este piloto no reemplaza motores, lanzadores, buzones ni versiones estables. Reutiliza el descubrimiento de ejecutables de `agent_v04.locate` y el contrato de galería `job-*/demo.glb`.
+
+## Uso privado (solo archivos locales)
+Instalar/presenciar `ezdxf==1.4.5` en el entorno Python elegido, y tener FreeCAD CLI y Blender instalados. No publicar el DXF, la selección de componentes, los reportes ni los artefactos de una propiedad real. Usar una carpeta Projects fuera del repositorio.
+
+1. Si el original es DWG, convertir una copia a DXF mediante el importador existente o LibreDWG instalado localmente. La ruta DWG no está probada por este piloto.
+2. Inventariar candidatos, tipos y capas: `python direct/dxf_solid_pipeline.py ruta/privada/plano.dxf`. La salida contiene información privada; no copiarla a una incidencia pública. El identificador (handle) debe corresponder a un contorno real revisado.
+3. Crear un JSON privado de selección. El siguiente ejemplo es ficticio; NO corresponde a una propiedad y los handles son ilustrativos:
+```json
+{"units":"mm","components":[{"handle":"2F","id":"Wall01","base_mm":0,"height_mm":2500,"color":[0.6,0.3,0.2]},{"handle":"30","id":"Column01","base_mm":0,"height_mm":2500,"color":[0.6,0.6,0.6]}]}
+```
+Unidades de origen: mm, cm, m, in, ft; deben coincidir con INSUNITS si no es 0. Si el DXF es unitless, la selección explícita constituye una decisión del operador; contrastar al menos dos cotas primero. Base y altura siempre en mm. No se infieren.
+4. Previsualizar el plan de datos sin ejecutar motores:
+`python direct/dxf_solid_pipeline.py ruta/privada/plano.dxf --spec ruta/privada/seleccion.json`
+5. Autorizar generación local:
+`python direct/dxf_solid_pipeline.py ruta/privada/plano.dxf --spec ruta/privada/seleccion.json --projects ruta/privada/Projects --apply`
+Se puede agregar `--freecad` y `--blender` con rutas absolutas a los ejecutables. En Linux se reconoce el adaptador Flatpak existente cuando es ejecutable; no se instala nada automáticamente.
+6. Abrir el resultado `demo.FCStd` (croquis editable + extrusión por componente), `demo.step`, `demo.blend` o `demo.glb`. Cuando la galería local apunte a la misma carpeta Projects, usar el enlace local devuelto. Si falla una etapa, se conserva una carpeta oculta con sus logs y no se publica un trabajo activo.
+
+## Controles y cobertura
+- Solo LWPOLYLINE cerrada, recta, simple, XY sin elevación, explícitamente seleccionada por handle. Rechaza bulges, grosores, autocruces y geometría de bloque/papel. Permite contornos cóncavos.
+- Conserva referencia de origen XY reversible, unidades, ID, capa y handle. FreeCAD trabaja en mm; Blender exporta a metros. El original no se modifica (SHA-256 antes y después).
+- Reabre FCStd y STEP, verifica inventario, volúmenes y límites de sólidos. Reimporta GLB a Blender y verifica IDs, cotas, presencia de materiales, recursos autocontenidos. El GLB aparece en el catálogo local únicamente después de las verificaciones. No prueba el navegador interactivo.
+- Colores PBR simples de previsualización; no representan texturas reales, material físico certificado ni calidad fotorrealista.
+- No interpreta huecos (agujeros interiores), puertas/ventanas, bloques INSERT, líneas sueltas, curvas, geometría inclinada, cubierta, cruces de elementos, detalles constructivos ni comportamiento estructural. Seleccionar cada perfil deliberadamente; los perfiles solapados no se fusionan. No usar para construcción sin revisión profesional.
+- 512 componentes, 256 vértices por perfil, 20.000 en total, 64 MiB de DXF; proyectos mayores requieren etapas y revisión de origen. El inventario no garantiza que los candidatos sean sólidos válidos.
+
+## Evidencia de esta ejecución
+Pruebas sintéticas ejecutadas en entorno Linux de desarrollo:
+`QT_QPA_PLATFORM=offscreen ECOBLEND_TEST_ENGINES=1 python -m unittest discover -s direct -p test_dxf_solid_pipeline.py -v`
+FreeCAD 1.0.0, Blender 4.3.2, ezdxf 1.4.5. 14 pruebas aprobadas, incluyendo un flujo real con dos sólidos (uno cóncavo), conversión STEP/FCStd y roundtrip GLB con cotas métricas. El área sintética del contorno cóncavo es 8 m² y su volumen 21,6 m³; no son datos de la finca.
+La nueva CI comprueba contratos en Linux/Windows y motores reales en Linux; el resultado remoto se verifica por separado. Windows nativo, realidad aumentada, DWG real y el plano real requieren validación posterior. No publicar material privado ni declarar fidelidad de la finca.
