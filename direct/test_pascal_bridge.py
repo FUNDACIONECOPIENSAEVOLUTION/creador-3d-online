@@ -58,6 +58,29 @@ class BridgeTests(unittest.TestCase):
                 export(src, spec, review, out)
         self.assertEqual(len(ids), 1)
 
+    def test_dwg_review_folder(self):
+        from unittest.mock import patch
+        from dwg_solid_pipeline import convert_dwg
+        import shutil
+        import sys
+
+        src, spec, review, _ = fixture(self.root)
+        dwg = self.root / "fixture.dwg"
+        dwg.write_bytes(b"AC1015 synthetic test")
+        def simulate(args, **kwargs):
+            shutil.copyfile(src, args[2])
+        with patch("dwg_solid_pipeline.subprocess.run", side_effect=simulate):
+            result = convert_dwg(dwg, self.root, sys.executable)
+        folder = Path(result["folder"])
+        out = self.root / "accepted"
+        export(folder, spec, review, out)
+        meta = json.loads((out / "private-map.json").read_text())
+        self.assertEqual(meta["dwg_sha256"], digest(dwg))
+        with (folder / "review.dxf").open("ab") as stream:
+            stream.write(b"changed")
+        with self.assertRaisesRegex(ValueError, "mismatch"):
+            export(folder, spec, review, self.root / "tampered")
+
     def test_rejections(self):
         for case in ("open","concave","wrong_axis","changed","units","missing","nan","duplicate","level"):
             with self.subTest(case=case):

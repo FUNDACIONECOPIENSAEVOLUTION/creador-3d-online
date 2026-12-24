@@ -76,6 +76,8 @@ def export(source, selection, review, destination):
         mapping[key] = dict(id=name, handle=part["handle"])
     provenance = dict(origin_xy_mm=[ox,oy], units=plan["source_units"],
                       dxf_sha256=expected, walls=mapping)
+    if "dwg_import" in plan:
+        provenance["dwg_sha256"] = plan["dwg_import"]["dwg_sha256"]
     if destination.exists():
         raise FileExistsError(destination)
     with tempfile.TemporaryDirectory(dir=destination.parent) as tmp:

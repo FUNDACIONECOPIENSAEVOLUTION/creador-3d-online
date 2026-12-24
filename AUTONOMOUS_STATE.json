@@ -6,7 +6,7 @@
   "status":"in_progress",
   "next":"P1",
   "action":"Revisar Actions Pascal del PR 21 en el SHA actual, corregir incompatibilidades y verificar navegador antes de P2.",
-  "tests":["Linux de desarrollo: 32 aprobadas, 1 omitida (LibreDWG), con ECOBLEND_TEST_ENGINES=1"],
+  "tests":["Linux de desarrollo: 33 aprobadas, 1 omitida (LibreDWG), con ECOBLEND_TEST_ENGINES=1"],
   "verified_stages":[],
   "private_validation":"pending"
 }
