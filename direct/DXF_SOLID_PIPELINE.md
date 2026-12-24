@@ -3,7 +3,7 @@ Fecha de implementación: 2026-12-23.
 
 ## Auditoría y propósito
 - Linux `feature/direct-engine`: `importar_dwg_linux.py` convierte DWG a DXF; `cad_plan_v0928.py` crea primitivas desde JSON y `cad_visual_v0929.py` convierte primitivas en GLB. Faltaba el puente de contornos explícitos de DXF a sólidos.
-- Windows: el PR #17 incluye `finca_dxf_reference.py` (referencia alámbrica) y `architecture_candidate.py` (volúmenes conceptuales a partir de JSON, con Part::Feature). Este módulo complementa ambos con selección por handle DXF, croquis + extrusión paramétrica y exportación STEP. No sustituye ni altera el PR #17. La prueba de motores Windows nativos aún está pendiente. PR #18 preserva el piloto Linux BOB/Sculta.
+- Windows: el PR #17 incluye `finca_dxf_reference.py` (referencia alámbrica) y `architecture_candidate.py` (volúmenes conceptuales a partir de JSON, con Part::Feature). Este módulo complementa ambos con selección por handle DXF, croquis + extrusión paramétrica y exportación STEP. No sustituye ni altera el PR #17. La prueba de motores Windows nativos de la revisión previa 3766fd1 fue aprobada con datos sintéticos; comprobar cada revisión nueva. PR #18 preserva el piloto Linux BOB/Sculta.
 - Este piloto no reemplaza motores, lanzadores, buzones ni versiones estables. Reutiliza el descubrimiento de ejecutables de `agent_v04.locate` y el contrato de galería `job-*/demo.glb`.
 
 ## Uso privado (solo archivos locales)
@@ -24,7 +24,7 @@ Se puede agregar `--freecad` y `--blender` con rutas absolutas a los ejecutables
 6. Abrir el resultado `demo.FCStd` (croquis editable + extrusión por componente), `demo.step`, `demo.blend` o `demo.glb`. Cuando la galería local apunte a la misma carpeta Projects, usar el enlace local devuelto. Si falla una etapa, se conserva una carpeta oculta con sus logs y no se publica un trabajo activo.
 
 ## Controles y cobertura
-- Solo LWPOLYLINE cerrada, recta, simple, XY sin elevación, explícitamente seleccionada por handle. Rechaza bulges, grosores, autocruces y geometría de bloque/papel. Permite contornos cóncavos.
+- Admite LWPOLYLINE y POLYLINE 2D heredada cerradas, rectas, simples, XY sin elevación, explícitamente seleccionadas por handle. Rechaza POLYLINE 3D, mallas, curvas ajustadas y cualquier espesor DXF no nulo; la altura se especifica por separado. Rechaza bulges, grosores, autocruces y geometría de bloque/papel. Permite contornos cóncavos.
 - Conserva referencia de origen XY reversible, unidades, ID, capa y handle. FreeCAD trabaja en mm; Blender exporta a metros. El original no se modifica (SHA-256 antes y después).
 - Reabre FCStd y STEP, verifica inventario, volúmenes y límites de sólidos. Reimporta GLB a Blender y verifica IDs, cotas, presencia de materiales, recursos autocontenidos. El GLB aparece en el catálogo local únicamente después de las verificaciones. La prueba completa consulta la galería HTTP existente, verifica el catálogo y que los bytes GLB servidos coinciden con el archivo. No prueba el navegador interactivo.
 - Colores PBR simples de previsualización; no representan texturas reales, material físico certificado ni calidad fotorrealista.
@@ -43,4 +43,7 @@ Código y pruebas idénticos al PR #19 (HEAD ffd2f18bdb6521e6719b0f1053d90a612b5
 
 
 ## Windows native CI — 2026-12-24
-Run 51515916322: FreeCAD 1.1.4 and Blender 5.3 installed successfully; CAD/STEP/GLB checks reached the gallery assertion, which failed with an empty catalog. Linux engines and both contract jobs passed. Normalize the temporary fixture root to match the gallery production ROOT contract (resolved absolute path), and assert project resolution explicitly before catalog lookup. This is a targeted hypothesis, not a confirmed fix until CI passes. No real property data used.
+Run 51515916322: FreeCAD 1.1.4 and Blender 5.3 installed successfully; CAD/STEP/GLB checks reached the gallery assertion, which failed with an empty catalog. Linux engines and both contract jobs passed. Normalize the temporary fixture root to match the gallery production ROOT contract (resolved absolute path), and assert project resolution explicitly before catalog lookup. The corrected revision 3766fd1 passed all four CI jobs, including the native Windows roundtrip (run 51523517490); a repeat verification also passed. No real property data used.
+
+## Compatibilidad de contornos heredados (2026-12-24)
+El inventario identifica el tipo de entidad en `entity_type`; la selección conserva el tipo y handle en cada componente de `plan.json`. Los contornos 2D antiguos (incluido DXF R12 sin INSUNITS, con unidades explícitas y revisión de cotas) comparten exactamente la validación y extrusión de LWPOLYLINE. No se reconstruyen líneas sueltas, curvas, bloques o agujeros. Se comprueba que los contornos modernos y heredados equivalentes producen las mismas coordenadas, áreas y límites, que el archivo original permanece intacto y que se rechazan contornos abiertos, 3D, ajustados, elevados, con curvatura, ancho o espesor. La prueba con motores usa un perfil moderno y otro heredado; 21 pruebas aprobadas con motores reales en entorno Linux de desarrollo, incluidas las respuestas HTTP 200 del catálogo y GLB. La CI remota de la nueva revisión se verifica por separado.

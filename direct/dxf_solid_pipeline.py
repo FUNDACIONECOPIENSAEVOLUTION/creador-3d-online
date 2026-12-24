@@ -61,6 +61,12 @@ def open_dxf(source):
     return doc, sha
 
 
+def closed_2d_profile(entity):
+    kind = entity.dxftype()
+    return ((kind == "LWPOLYLINE" and entity.closed) or
+            (kind == "POLYLINE" and entity.is_2d_polyline and entity.is_closed))
+
+
 def inventory(source):
     """Local inventory; do not share the report without reviewing its private data."""
     doc, sha = open_dxf(source)
@@ -70,8 +76,8 @@ def inventory(source):
             "types": dict(Counter(e.dxftype() for e in entities)),
             "layers": dict(Counter(e.dxf.layer for e in entities)),
             "candidate_handles": [{"handle": e.dxf.handle, "layer": e.dxf.layer,
-                                   "vertices": len(e)} for e in entities
-                                  if e.dxftype() == "LWPOLYLINE" and e.closed],
+                                   "vertices": len(e), "entity_type": e.dxftype()} for e in entities
+                                  if closed_2d_profile(e)],
             "note": "Candidates are not automatically validated or classified."}
 
 
@@ -95,16 +101,40 @@ def intersects(a, b, c, d):
 
 
 def polygon(entity, scale):
-    if entity.dxftype() != "LWPOLYLINE" or not entity.closed:
-        raise ValueError("Selected handle must be a closed LWPOLYLINE")
+    if not closed_2d_profile(entity):
+        raise ValueError("Selected handle must be a closed LWPOLYLINE or 2D POLYLINE")
     if len(entity) > MAX_VERTICES + 1:
         raise ValueError("Profile vertex limit exceeded")
-    if tuple(entity.dxf.extrusion) != (0, 0, 1) or abs(entity.dxf.elevation * scale) > EPS:
+    if tuple(entity.dxf.extrusion) != (0, 0, 1):
         raise ValueError("Only XY profiles at zero elevation; supply base_mm explicitly")
-    if entity.dxf.const_width != 0:
-        raise ValueError("Polyline width is not a solid footprint")
+    if entity.dxf.thickness != 0:
+        raise ValueError("DXF thickness is not a reviewed extrusion; supply height_mm explicitly")
+    if entity.dxftype() == "LWPOLYLINE":
+        elevation = (entity.dxf.elevation,)
+        if entity.dxf.const_width != 0:
+            raise ValueError("Polyline width is not a solid footprint")
+        raw = entity.get_points("xyseb")
+    else:
+        # Legacy POLYLINE is also used for 3D, fitted curves and meshes.
+        # Accept only ordinary straight 2D vertices (closed + optional PLINEGEN).
+        if entity.dxf.flags & ~(1 | 128) or entity.dxf.smooth_type != 0:
+            raise ValueError("Fitted or non-simple legacy POLYLINE is unsupported")
+        elevation = tuple(entity.dxf.elevation)
+        if entity.dxf.default_start_width != 0 or entity.dxf.default_end_width != 0:
+            raise ValueError("Polyline width is not a solid footprint")
+        raw = []
+        for vertex in entity.vertices:
+            v = vertex.dxf
+            x, y, z = tuple(v.location)
+            if v.flags != 0:
+                raise ValueError("Fitted or non-simple legacy POLYLINE vertex is unsupported")
+            if not math.isfinite(z) or abs(z * scale) > EPS:
+                raise ValueError("Only XY profiles at zero elevation; supply base_mm explicitly")
+            raw.append((x, y, v.start_width, v.end_width, v.bulge))
+    if any(not math.isfinite(v) or abs(v * scale) > EPS for v in elevation):
+        raise ValueError("Only XY profiles at zero elevation; supply base_mm explicitly")
     pts = []
-    for x, y, start, end, bulge in entity.get_points("xyseb"):
+    for x, y, start, end, bulge in raw:
         if start != 0 or end != 0 or bulge != 0:
             raise ValueError("Bulges and variable widths require a reviewed conversion")
         pts.append([number(float(x)*scale, -1e9, 1e9), number(float(y)*scale, -1e9, 1e9)])
@@ -175,7 +205,7 @@ def prepare(source, spec):
             raise ValueError("Expected explicit RGB color")
         color = [number(v, 0, 1) for v in color]
         parts.append({"id": name, "handle": handle, "layer": ent.dxf.layer,
-                      "points_mm": pts, "base_mm": base, "height_mm": height,
+                      "entity_type": ent.dxftype(), "points_mm": pts, "base_mm": base, "height_mm": height,
                       "area_mm2": area, "color": color})
     # Recenter XY only, keeping a reversible source origin (Z is reviewed separately).
     origin = [min(point[axis] for p in parts for point in p["points_mm"]) for axis in range(2)]
