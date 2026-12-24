@@ -354,12 +354,16 @@ def run_engine(command, cwd, name):
                        env={**os.environ, "OMP_NUM_THREADS": "2", "OPENBLAS_NUM_THREADS": "2"})
 
 
-def build(source, spec, root, freecad, blender):
+def build(source, spec, root, freecad, blender, *, expected_source_sha256=None, source_provenance=None):
     source = source.resolve(strict=True)
     root = root.resolve(strict=True)
     if not root.is_dir():
         raise ValueError("Projects must be an existing local directory")
     plan = prepare(source, spec)
+    if expected_source_sha256 is not None and plan["source_sha256"] != expected_source_sha256:
+        raise ValueError("Reviewed DXF SHA-256 mismatch")
+    if source_provenance is not None:
+        plan["dwg_import"] = source_provenance
     stage = Path(tempfile.mkdtemp(prefix=".dxf-solid-", dir=root))
     try:
         dump(stage/"plan.json", plan)
@@ -392,6 +396,8 @@ def build(source, spec, root, freecad, blender):
                   "cad": cad, "visual": visual, "outputs": {n:digest(stage/n) for n in
                        ("demo.FCStd", "demo.step", "demo.blend", "demo.glb", "plan.json")},
                   "limitations": "Explicit profiles only; no holes, openings, roof interpretation, overlap or structural certification."}
+        if source_provenance is not None:
+            report["dwg_import"] = source_provenance
         dump(stage/"audit.json", report)
         dump(stage/"studio_project.json", {"name": "DXF - perfiles extruidos revisados", "state": "active"})
         target = root/("job-dxf-solid-"+stage.name.removeprefix(".dxf-solid-"))

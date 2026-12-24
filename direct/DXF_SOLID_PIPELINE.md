@@ -39,3 +39,25 @@ La primera CI remota aprobó contratos Linux/Windows (13 pruebas por plataforma 
 
 ## Compatibilidad de contornos heredados (2026-12-24)
 El inventario identifica el tipo de entidad en `entity_type`; la selección conserva el tipo y handle en cada componente de `plan.json`. Los contornos 2D antiguos (incluido DXF R12 sin INSUNITS, con unidades explícitas y revisión de cotas) comparten exactamente la validación y extrusión de LWPOLYLINE. No se reconstruyen líneas sueltas, curvas, bloques o agujeros. Se comprueba que los contornos modernos y heredados equivalentes producen las mismas coordenadas, áreas y límites, que el archivo original permanece intacto y que se rechazan contornos abiertos, 3D, ajustados, elevados, con curvatura, ancho o espesor. La prueba con motores usa un perfil moderno y otro heredado; 21 pruebas aprobadas con motores reales en entorno Linux de desarrollo, incluidas las respuestas HTTP 200 del catálogo y GLB. La CI remota de la nueva revisión se verifica por separado.
+
+## Puente DWG local con trazabilidad (2026-12-24)
+
+En ambas ramas, `direct/dwg_solid_pipeline.py` reutiliza el contrato DXF sin tocar el importador Linux anterior, el visor ni los lanzadores. Requiere LibreDWG instalado por separado (dwg2dxf local; versión 0.15 fijada y verificada por hash en la CI), ezdxf, FreeCAD CLI y Blender.
+
+1. Crear una carpeta privada fuera del repositorio para revisiones. Convertir únicamente una copia temporal del DWG:
+
+   `python direct/dwg_solid_pipeline.py convert ruta/privada/plano.dwg --review-root ruta/privada/Revisiones --converter ruta/al/dwg2dxf`
+
+   El resultado contiene `folder`, `dwg_sha256`, `dxf_sha256` e inventario de entidades. El directorio `dwg-review-*` contiene review.dxf, manifest.json, inventory.json y conversion.log. La copia de entrada se elimina; el original no se entrega al conversor. Un error mantiene la etapa oculta y no crea un bundle aprobado.
+2. Revisar manualmente el DXF derivado y sus cotas, unidades y handles. Preparar el JSON privado de selección con el formato de este documento. El SHA-256 esperado debe ser el de ese DXF revisado (no el del DWG).
+3. Previsualizar:
+
+   `python direct/dwg_solid_pipeline.py plan ruta/privada/Revisiones/dwg-review-ID --spec seleccion.json --expect-dxf-sha256 SHA_REVISADO`
+
+4. Solo después de revisar el plan, generar los sólidos:
+
+   `python direct/dwg_solid_pipeline.py build ruta/privada/Revisiones/dwg-review-ID --spec seleccion.json --expect-dxf-sha256 SHA_REVISADO --projects ruta/privada/Projects --freecad ruta/al/FreeCADCmd --blender ruta/al/blender`
+
+El archivo derivado no se reconvierte al construir, para no cambiar los handles. Se verifica la huella antes del plan y dentro de la generación. plan.json y audit.json incluyen las huellas DWG/DXF y del ejecutable, como trazabilidad local (no son una firma criptográfica de autenticidad). No copia el plano al trabajo activo ni lo sube a GitHub; conserva los límites de perfiles y unidades y las comprobaciones del pipeline existente. Un fallo de auditoría DXF requiere reparar una copia y revisar de nuevo; no se ignoran errores.
+
+Pruebas: en desarrollo Linux, 30 pruebas aprobadas con FreeCAD y Blender reales (incluido puente con conversor simulado), una prueba del binario LibreDWG omitida por no estar instalado. La CI incorpora esa prueba real mediante dxf2dwg y dwg2dxf, con un DWG sintético; sus resultados deben verificarse antes de fusionar. No se ha probado el DWG privado de la sede ni el visor interactivo.
