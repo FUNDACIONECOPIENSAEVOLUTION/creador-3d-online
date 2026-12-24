@@ -17,7 +17,7 @@ class PipelineTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        self.root = Path(self.tmp.name)
+        self.root = Path(self.tmp.name).resolve(strict=True)
         self.source = self.root/"synthetic.dxf"
         self.doc = ezdxf.new("R2013", units=6)
         self.msp = self.doc.modelspace()
@@ -30,6 +30,77 @@ class PipelineTests(unittest.TestCase):
     def spec(self, *components):
         self.doc.saveas(self.source)
         return {"units": "m", "components": list(components)}
+
+    def legacy_component(self, points, name="LegacyWall", *, close=True, base=0, height=2700, **attrs):
+        entity = self.msp.add_polyline2d(points, close=close, dxfattribs={"layer": "LEGACY", **attrs})
+        return {"handle": entity.dxf.handle, "id": name, "base_mm": base,
+                "height_mm": height, "color": [.6,.3,.2]}
+
+    def test_legacy_2d_polygon_matches_lwpolyline(self):
+        points = [(100,200),(104,200),(104,201),(102,201),(102,203),(100,203)]
+        a = self.component(points, "Modern", base=0)
+        b = self.legacy_component(points, "Legacy")
+        spec = self.spec(a,b)
+        sha = digest(self.source)
+        candidates = {c["handle"]:c for c in inventory(self.source)["candidate_handles"]}
+        self.assertEqual(candidates[b["handle"]]["entity_type"],"POLYLINE")
+        plan = prepare(self.source,spec)
+        self.assertEqual(plan["parts"][1]["entity_type"],"POLYLINE")
+        for k in ("points_mm","area_mm2","bounds_mm"):
+            self.assertEqual(plan["parts"][0][k],plan["parts"][1][k])
+        self.assertEqual(digest(self.source),sha)
+
+    def test_legacy_r12_unitless(self):
+        self.doc = ezdxf.new("R12")
+        self.msp = self.doc.modelspace()
+        spec = self.spec(self.legacy_component([(0,0),(500,0),(500,200),(0,200)]))
+        spec["units"] = "mm"
+        plan = prepare(self.source,spec)
+        self.assertEqual(plan["unit_header"],0)
+        self.assertEqual(plan["parts"][0]["area_mm2"],100000)
+
+    def test_legacy_reject_3d_and_open(self):
+        entity = self.msp.add_polyline3d([(0,0,0),(1,0,0),(1,1,0)],close=True)
+        c = {"handle":entity.dxf.handle,"id":"ThreeD","base_mm":0,"height_mm":100,"color":[1,1,1]}
+        open_profile = self.legacy_component([(0,0),(1,0),(1,1)],close=False)
+        for item in (c,open_profile):
+            with self.subTest(handle=item["handle"]):
+                spec = self.spec(item)
+                self.assertNotIn(item["handle"],[e["handle"] for e in inventory(self.source)["candidate_handles"]])
+                with self.assertRaisesRegex(ValueError,"closed"):
+                    prepare(self.source,spec)
+
+    def test_legacy_reject_bulges_and_widths(self):
+        for key in ("bulge","start_width","end_width"):
+            with self.subTest(key=key):
+                c = self.legacy_component([(0,0),(1,0),(1,1)])
+                setattr(self.doc.entitydb[c["handle"]].vertices[0].dxf,key,.25)
+                with self.assertRaisesRegex(ValueError,"Bulges and variable widths"):
+                    prepare(self.source,self.spec(c))
+        c = self.legacy_component([(0,0),(1,0),(1,1)],default_start_width=.2)
+        with self.assertRaisesRegex(ValueError,"width"):
+            prepare(self.source,self.spec(c))
+
+    def test_legacy_reject_fitted_curve(self):
+        c = self.legacy_component([(0,0),(1,0),(1,1)],flags=2)
+        with self.assertRaisesRegex(ValueError,"Fitted"):
+            prepare(self.source,self.spec(c))
+
+    def test_legacy_reject_nonzero_elevation(self):
+        c = self.legacy_component([(0,0),(1,0),(1,1)],elevation=(0,0,1))
+        with self.assertRaisesRegex(ValueError,"zero elevation"):
+            prepare(self.source,self.spec(c))
+        c = self.legacy_component([(0,0),(1,0),(1,1)])
+        self.doc.entitydb[c["handle"]].vertices[0].dxf.location = (0,0,1)
+        with self.assertRaisesRegex(ValueError,"zero elevation"):
+            prepare(self.source,self.spec(c))
+
+    def test_reject_dxf_thickness(self):
+        for create in (self.component,self.legacy_component):
+            with self.subTest(kind=create.__name__):
+                c = create([(0,0),(1,0),(1,1)],thickness=1)
+                with self.assertRaisesRegex(ValueError,"thickness"):
+                    prepare(self.source,self.spec(c))
 
     def test_concave_polygon_scale_origin(self):
         c = self.component([(100,200),(104,200),(104,201),(102,201),(102,203),(100,203)])
@@ -123,7 +194,7 @@ class PipelineTests(unittest.TestCase):
         blender=os.environ.get("ECOBLEND_BLENDER") or shutil.which("blender")
         self.assertTrue(freecad and blender, "Engine smoke requested, but engines unavailable")
         a=self.component([(0,0),(4,0),(4,1),(2,1),(2,3),(0,3)],"ConcaveWall")
-        b=self.component([(6,1),(7,1),(7,2),(6,2)],"Column",base=50,height=3000)
+        b=self.legacy_component([(6,1),(7,1),(7,2),(6,2)],"Column",base=50,height=3000)
         spec=self.spec(a,b)
         sha=digest(self.source)
         result=build(self.source,spec,self.root,freecad,blender)
@@ -139,6 +210,7 @@ class PipelineTests(unittest.TestCase):
         # Smoke the existing gallery HTTP contract without launching a browser.
         import gallery_v0916 as gallery
         with patch.object(gallery,"ROOT",self.root):
+            self.assertEqual(gallery.project(result["project"]).resolve(), target.resolve())
             self.assertIn(result["project"],[row["id"] for row in gallery.catalog()])
             with gallery.ThreadingHTTPServer(("127.0.0.1",0),gallery.Handler) as server:
                 thread=threading.Thread(target=server.serve_forever,daemon=True)
