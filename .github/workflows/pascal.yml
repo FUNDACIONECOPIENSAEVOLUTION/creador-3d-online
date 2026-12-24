@@ -1,0 +1,53 @@
+name: EcoBlend Pascal bridge
+on:
+  pull_request:
+    paths:
+      - 'direct/*pascal*'
+      - 'direct/*solid_pipeline.py'
+      - '.github/workflows/pascal.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bridge:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install ezdxf==1.4.5
+      - run: python -m unittest discover -s direct -p "test_pascal_bridge.py" -v
+      - run: python -m unittest discover -s direct -p "test_*solid_pipeline.py" -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check synthetic scene with Pascal Core
+        working-directory: direct
+        shell: bash
+        run: |
+          mkdir ci-pascal
+          python -c "from test_pascal_bridge import *; root=Path('ci-pascal'); export(*fixture(root)[:3],root/'out')"
+          cd ci-pascal
+          npm init -y
+          npm install --ignore-scripts --no-audit --no-fund @pascal-app/core@1.1.6
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs'
+          import assert from 'node:assert/strict'
+          import {SiteNode, BuildingNode, LevelNode, WallNode, useScene} from '@pascal-app/core'
+          const scene = JSON.parse(readFileSync('out/scene.pascal.json','utf8'))
+          const schemas = {site:SiteNode, building:BuildingNode, level:LevelNode, wall:WallNode}
+          for (const node of Object.values(scene.nodes)) schemas[node.type].parse(node)
+          useScene.getState().setScene(scene.nodes, scene.rootNodeIds)
+          const wall = Object.values(useScene.getState().nodes).find(n=>n.type==='wall')
+          assert.equal(wall.thickness,0.2)
+          assert.equal(wall.height,2.7)
+          assert.ok(Math.abs(Math.hypot(...wall.end.map((x,i)=>x-wall.start[i]))-4)<1e-8)
+          JS
