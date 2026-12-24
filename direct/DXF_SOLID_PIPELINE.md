@@ -40,3 +40,7 @@ La primera CI remota aprobó contratos Linux/Windows (13 pruebas por plataforma 
 
 ## Port independiente Windows
 Código y pruebas idénticos al PR #19 (HEAD ffd2f18bdb6521e6719b0f1053d90a612b52545b), cuya CI completa ha pasado: https://github.com/FUNDACIONECOPIENSAEVOLUTION/creador-3d-online/actions/runs/51458089272. El port parte de la rama piloto Windows y conserva sus herramientas previas. Ejecutar con `py -3` y rutas nativas a FreeCADCmd.exe y blender.exe en una carpeta privada; no confundir los contratos Windows con validación nativa de motores.
+
+
+## Windows native CI — 2026-12-24
+Run 51515916322: FreeCAD 1.1.4 and Blender 5.3 installed successfully; CAD/STEP/GLB checks reached the gallery assertion, which failed with an empty catalog. Linux engines and both contract jobs passed. Normalize the temporary fixture root to match the gallery production ROOT contract (resolved absolute path), and assert project resolution explicitly before catalog lookup. This is a targeted hypothesis, not a confirmed fix until CI passes. No real property data used.

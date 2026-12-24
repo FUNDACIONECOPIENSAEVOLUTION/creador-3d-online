@@ -17,7 +17,7 @@ class PipelineTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        self.root = Path(self.tmp.name)
+        self.root = Path(self.tmp.name).resolve(strict=True)
         self.source = self.root/"synthetic.dxf"
         self.doc = ezdxf.new("R2013", units=6)
         self.msp = self.doc.modelspace()
@@ -139,6 +139,7 @@ class PipelineTests(unittest.TestCase):
         # Smoke the existing gallery HTTP contract without launching a browser.
         import gallery_v0916 as gallery
         with patch.object(gallery,"ROOT",self.root):
+            self.assertEqual(gallery.project(result["project"]).resolve(), target.resolve())
             self.assertIn(result["project"],[row["id"] for row in gallery.catalog()])
             with gallery.ThreadingHTTPServer(("127.0.0.1",0),gallery.Handler) as server:
                 thread=threading.Thread(target=server.serve_forever,daemon=True)
