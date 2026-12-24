@@ -51,3 +51,29 @@ jobs:
       - uses: actions/checkout@v4
       - name: Synthetic DXF to FreeCAD, STEP, Blender, GLB and gallery API
         run: /tmp/ecoblend-ci/bin/python -m unittest discover -s direct -p test_dxf_solid_pipeline.py -v
+
+  windows-engines:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    env:
+      QT_QPA_PLATFORM: offscreen
+      ECOBLEND_TEST_ENGINES: '1'
+      OMP_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install ezdxf==1.4.5
+      - name: Install native CAD and visual engines
+        shell: pwsh
+        run: |
+          choco install freecad blender --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "Engine installation failed: $LASTEXITCODE" }
+          $cad = Get-ChildItem "$env:ProgramFiles" -Directory -Filter 'FreeCAD*' | ForEach-Object { Get-ChildItem $_.FullName -Recurse -File -Filter 'FreeCADCmd.exe' } | Select-Object -First 1
+          $blender = Get-ChildItem "$env:ProgramFiles\Blender Foundation" -Recurse -File -Filter 'blender.exe' | Select-Object -First 1
+          if (!$cad -or !$blender) { throw 'Native engine executable not found' }
+          "ECOBLEND_FREECAD=$($cad.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "ECOBLEND_BLENDER=$($blender.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Native Windows synthetic DXF roundtrip
+        run: python -m unittest discover -s direct -p test_dxf_solid_pipeline.py -v
