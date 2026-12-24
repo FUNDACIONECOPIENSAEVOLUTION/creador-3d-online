@@ -1,0 +1,13 @@
+{
+  "module": "pascal",
+  "branch": "feature/pascal-architecture-engine",
+  "base": "feature/dxf-solid-pipeline",
+  "base_sha": "85c60257b3b77bfa283ac62aaa1a66f21f64b571",
+  "plan": "DEVELOPMENT_PLAN.md",
+  "status": "planned",
+  "next": "P1",
+  "action": "Crear direct/pascal_bridge.py y pruebas sintéticas de muro revisado",
+  "verified_stages": [],
+  "tests": [],
+  "private_validation": "pending"
+}
