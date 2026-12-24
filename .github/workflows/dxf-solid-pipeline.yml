@@ -4,6 +4,8 @@ on:
     paths:
       - 'direct/dxf_solid_pipeline.py'
       - 'direct/test_dxf_solid_pipeline.py'
+      - 'direct/dwg_solid_pipeline.py'
+      - 'direct/test_dwg_solid_pipeline.py'
       - 'direct/gallery_v0916.py'
       - 'direct/agent_v04.py'
       - '.github/workflows/dxf-solid-pipeline.yml'
@@ -24,7 +26,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install ezdxf==1.4.5
-      - run: python -m unittest discover -s direct -p test_dxf_solid_pipeline.py -v
+      - run: python -m unittest discover -s direct -p 'test_*solid_pipeline.py' -v
   linux-engines:
     runs-on: ubuntu-24.04
     # Ubuntu noble has no FreeCAD package; isolate engines in Debian 13.
@@ -50,7 +52,7 @@ jobs:
           blender --version
       - uses: actions/checkout@v4
       - name: Synthetic DXF to FreeCAD, STEP, Blender, GLB and gallery API
-        run: /tmp/ecoblend-ci/bin/python -m unittest discover -s direct -p test_dxf_solid_pipeline.py -v
+        run: /tmp/ecoblend-ci/bin/python -m unittest discover -s direct -p 'test_*solid_pipeline.py' -v
 
   windows-engines:
     runs-on: windows-latest
@@ -75,5 +77,19 @@ jobs:
           if (!$cad -or !$blender) { throw 'Native engine executable not found' }
           "ECOBLEND_FREECAD=$($cad.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           "ECOBLEND_BLENDER=$($blender.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-      - name: Native Windows synthetic DXF roundtrip
-        run: python -m unittest discover -s direct -p test_dxf_solid_pipeline.py -v
+      - name: Install pinned upstream LibreDWG 0.15 for native roundtrip
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'libredwg-0.15-win64.zip'
+          $folder = Join-Path $env:RUNNER_TEMP 'ecoblend-libredwg'
+          Invoke-WebRequest -Uri 'https://github.com/LibreDWG/libredwg/releases/download/0.15/libredwg-0.15-win64.zip' -OutFile $zip
+          if ((Get-FileHash -Algorithm SHA256 $zip).Hash.ToLowerInvariant() -ne 'd1470a554df855d6adc6423e6e6dc564ff1ac64506d552c34816ce6b454e23da') { throw 'LibreDWG release hash mismatch' }
+          Expand-Archive -LiteralPath $zip -DestinationPath $folder
+          $dwg = Get-ChildItem $folder -Recurse -File -Filter 'dwg2dxf.exe' | Select-Object -First 1
+          $dxf = Get-ChildItem $folder -Recurse -File -Filter 'dxf2dwg.exe' | Select-Object -First 1
+          if (!$dwg -or !$dxf) { throw 'LibreDWG conversion executables not found' }
+          "ECOBLEND_DWG2DXF=$($dwg.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "ECOBLEND_DXF2DWG=$($dxf.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "ECOBLEND_TEST_LIBREDWG=1" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Native Windows synthetic DXF and DWG roundtrip
+        run: python -m unittest discover -s direct -p 'test_*solid_pipeline.py' -v
