@@ -1,0 +1,66 @@
+name: EcoBlend multimotor contracts and timber
+on:
+  pull_request:
+    paths:
+      - 'direct/multimotor/**'
+      - 'engine-core/**'
+      - '.github/workflows/ecoblend-multimotor.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contracts:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Portable timber contract
+        run: python -m unittest discover -s direct/multimotor -p "test_*.py" -v
+      - name: Rust toolchain (runner only)
+        run: rustup toolchain install 1.85.1 --profile minimal
+      - name: Pure routing contract
+        run: cargo +1.85.1 test --manifest-path engine-core/Cargo.toml --locked --offline
+  linux-timber:
+    runs-on: ubuntu-24.04
+    container: debian:trixie
+    timeout-minutes: 20
+    steps:
+      - name: Install Blender only in Linux CI container
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git ca-certificates blender
+      - uses: actions/checkout@v4
+      - name: Synthetic real Blender round-trip
+        run: |
+          blender --version
+          blender -b --factory-startup -t 2 --python-exit-code 1 --python direct/multimotor/blender_timber_worker.py -- direct/multimotor/fixtures/timber.synthetic.json /tmp/ecoblend-timber
+          cat /tmp/ecoblend-timber/audit.json
+  windows-timber:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender only in native Windows CI runner
+        shell: pwsh
+        run: |
+          choco install blender --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "Engine installation failed: $LASTEXITCODE" }
+          $blender = Get-ChildItem "$env:ProgramFiles\Blender Foundation" -Recurse -File -Filter "blender.exe" | Select-Object -First 1
+          if (!$blender) { throw "Native Blender not found" }
+          "ECOBLEND_TIMBER_BLENDER=$($blender.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Native Windows synthetic Blender round-trip
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP "ecoblend-timber"
+          & $env:ECOBLEND_TIMBER_BLENDER --version
+          if ($LASTEXITCODE -ne 0) { throw "Blender version probe failed" }
+          & $env:ECOBLEND_TIMBER_BLENDER -b --factory-startup -t 2 --python-exit-code 1 --python direct/multimotor/blender_timber_worker.py -- direct/multimotor/fixtures/timber.synthetic.json $out
+          if ($LASTEXITCODE -ne 0) { throw "Geometry round-trip failed" }
+          Get-Content -LiteralPath (Join-Path $out "audit.json")
