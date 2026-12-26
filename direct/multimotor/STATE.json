@@ -1,0 +1,19 @@
+{
+  "schema": "ecoblend.multimotor-state.v1",
+  "phase": "P0",
+  "status": "experimental_ci_pending",
+  "base": "feature/dxf-solid-pipeline",
+  "next": "Verify current CI for both OS contracts and both Blender smoke jobs; fix failures; then P1",
+  "project_validation": "private_pending",
+  "user_pc_installation": "not_authorized_yet",
+  "baku_real_adapter": "pending_P2",
+  "rust_runtime_bridge": "pending_P1",
+  "tests": {
+    "python_contracts_cloud_linux": "9 passed",
+    "blender_cloud_linux": "4.3.2; synthetic 6 members; BLEND and GLB reopened; bounds error 0 m",
+    "rust_cloud_local": "not run: toolchain absent",
+    "github_actions": "pending",
+    "windows_user_pc": "not run",
+    "linux_user_pc": "not run"
+  }
+}

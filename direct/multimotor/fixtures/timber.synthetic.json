@@ -1,0 +1,52 @@
+{
+  "schema": "ecoblend.roof-timber.v1",
+  "roof_module_id": "synthetic-roof",
+  "revision": "r1",
+  "units": "mm",
+  "reviewed_geometry": true,
+  "rectangular_facet": {
+    "eave_start_mm": [
+      100,
+      200,
+      300
+    ],
+    "eave_end_mm": [
+      2500,
+      200,
+      300
+    ],
+    "horizontal_run_mm": 1800,
+    "slope_percent": 25,
+    "uphill_side": 1,
+    "max_spacing_mm": 600,
+    "rafter_section_mm": [
+      45,
+      95
+    ]
+  },
+  "reviewed_support_members": [
+    {
+      "id": "support-1",
+      "role": "perimeter_beam",
+      "start_mm": [
+        100,
+        200,
+        200
+      ],
+      "end_mm": [
+        2500,
+        200,
+        200
+      ],
+      "section_mm": [
+        85,
+        170
+      ],
+      "width_axis": [
+        0,
+        1,
+        0
+      ]
+    }
+  ]
+}
