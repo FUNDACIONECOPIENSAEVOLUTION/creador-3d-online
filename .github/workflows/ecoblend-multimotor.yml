@@ -35,11 +35,12 @@ jobs:
       - name: Install Blender only in Linux CI container
         run: |
           apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git ca-certificates blender
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git ca-certificates blender python3-numpy
       - uses: actions/checkout@v4
       - name: Synthetic real Blender round-trip
         run: |
           blender --version
+          blender -b --factory-startup --python-exit-code 1 --python-expr 'import numpy; print(numpy.__version__)'
           blender -b --factory-startup -t 2 --python-exit-code 1 --python direct/multimotor/blender_timber_worker.py -- direct/multimotor/fixtures/timber.synthetic.json /tmp/ecoblend-timber
           cat /tmp/ecoblend-timber/audit.json
   windows-timber:
